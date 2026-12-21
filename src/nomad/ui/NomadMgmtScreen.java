@@ -133,7 +133,7 @@ public final class NomadMgmtScreen {
   }
 
   private static int tenantRank(String modId) {
-    if ("nomadic_fleet".equals(modId)) {
+    if ("nomadic_fleet_fork".equals(modId)) {
       return 0;
     }
     if ("liminal".equals(modId)) {

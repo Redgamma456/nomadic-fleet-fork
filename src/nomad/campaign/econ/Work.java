@@ -8,7 +8,7 @@ public final class Work {
   private Work() {
   }
 
-  public static final String MOD_ID = "nomadic_fleet";
+  public static final String MOD_ID = "nomadic_fleet_fork";
 
   public static final String TAG_ITEM = "nomad_colony_item";
 

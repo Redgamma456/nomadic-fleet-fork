@@ -8,7 +8,7 @@ import nomad.campaign.econ.model.Difficulty;
 
 public class NomadSettings {
 
-  public static final String MOD_ID = "nomadic_fleet";
+  public static final String MOD_ID = "nomadic_fleet_fork";
 
   public static float getFloat(String key, float fallback) {
     return Global.getSettings() == null ? fallback : Global.getSettings().optFloat(key, fallback);

@@ -9,7 +9,7 @@ public final class Works {
   private Works() {
   }
 
-  public static final String MOD_ID = "nomadic_fleet";
+  public static final String MOD_ID = "nomadic_fleet_fork";
 
   public static final String HYDROPONIC_FARM = "hydroponic_farm";
   public static final String DOMESTIC_GOODS_PLANT = "domestic_goods_plant";

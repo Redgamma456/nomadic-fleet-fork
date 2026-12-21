@@ -8,7 +8,7 @@ public final class NomadMgmtKey {
   public static final int LABEL_NAME_MAX = 5;
 
   public static final String[][] SETTINGS = {
-      {"nomadic_fleet", "nomad_mgmt_key"},
+      {"nomadic_fleet_fork", "nomad_mgmt_key"},
       {"liminal", "liminal_mgmt_key"},
       {"captains_quarters", "cq_mgmt_key"},
       {"arondight", "arondight_mgmt_key"}};

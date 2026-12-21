@@ -41,7 +41,7 @@ public class NomadMgmtInjector implements EveryFrameScript {
   private static final String DK_VERSION = "version";
   private static final String DK_SEAM = "seam";
 
-  private static final String MOD_ID = "nomadic_fleet";
+  private static final String MOD_ID = "nomadic_fleet_fork";
   private static final String SEAM_CLASS = "nomad.topbar.NomadMgmtInjector";
   private static final String SHELL_NAME = "NomadMgmtTabShell";
   private static MethodHandle shellCtorCache;

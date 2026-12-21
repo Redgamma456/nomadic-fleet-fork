@@ -1,6 +1,6 @@
 {
-  "id": "nomadic_fleet",
-  "name": "Nomad Flotilla",
+  "id": "nomadic_fleet_fork",
+  "name": "Nomad Flotilla (Fork)",
   "author": "Mamick",
   "utility": "false",
   "version": "2.0.2",
@@ -10,5 +10,5 @@
     "jars/NomadicFleet.jar"
   ],
   "dependencies": [],
-  "modPlugin": "nomad.plugins.NomadModPlugin"
+  "modPlugin": "nomad.plugins.NomadForkModPlugin"
 }
