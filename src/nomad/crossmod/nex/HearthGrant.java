@@ -13,13 +13,27 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.fleet.RepairTrackerAPI;
 import com.fs.starfarer.api.loading.VariantSource;
 
+import nomad.NomadStrings;
+import nomad.campaign.NomadColonies;
+import nomad.campaign.NomadDedication;
+import nomad.campaign.NomadHistory;
 import nomad.campaign.NomadManager;
+import nomad.campaign.NomadModel;
+import nomad.campaign.econ.Commod;
+import nomad.campaign.econ.model.WorkCatalog;
+import nomad.campaign.econ.model.WorkState;
+import nomad.campaign.econ.model.Works;
+import nomad.data.NomadColony;
+import nomad.data.NomadFleetData;
 
 // Hands the Keeper of the Hearth start its ship in two steps, both driven by sector memory flags
 // so a save in between picks up where it left off:
 // 1. On the first campaign frame: the Hearth joins as the player's flagship, without the Nomad Flagship.
 // 2. On a frame after the first economy tick that follows: the Nomad Flagship is fitted, which
-//    founds the Flotilla through the hullmod's normal path.
+//    founds the Flotilla through the hullmod's normal path. On that same frame the Hearth is
+//    centralised: a colony of its own with its Heart of the Fleet, a farm, a mining rig, its pops
+//    and three months of food. Founding comes after, so the Flotilla starts with none of the
+//    Hearth's Space or Housing, and its founders wait until some other ship gives it Housing.
 // Not earlier: Theory of Toolbox runs an economy step inside its new-game onGameLoad, where a
 // founded Flotilla tries to open its screen before the campaign screen exists (a crash).
 // No Nexerelin classes here: the mod plugin loads this class with or without Nexerelin.
@@ -36,6 +50,16 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
   static final int CREW = 250;
   static final float SUPPLIES = 100f;
   static final float FUEL = 500f;
+
+  // The Hearth's colony at the start. 1,200 pops staff the Heart (1,000), Farm 2 (96) and Rig 2
+  // (81); a share of 50% cargo and 70% quarters gives them 1,500 Space and 1,400 Housing.
+  static final float CARGO_SHARE = 50f;
+  static final float QUARTERS_SHARE = 70f;
+  static final float POPS = 1200f;
+  static final float FOOD = 36f;
+  static final int HEART_SIZE = 1;
+  static final int FARM_SIZE = 2;
+  static final int RIG_SIZE = 2;
 
   private boolean done;
   private boolean listening;
@@ -88,7 +112,10 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     }
     // Fit on a frame after the one the tick ran in, never inside the tick.
     if (fitNextFrame) {
-      fitFlagship();
+      FleetMemberAPI hearth = fitFlagship();
+      if (hearth != null) {
+        centralise(hearth);
+      }
       mem.unset(FLAG_AWAITING_HQ);
       finish();
     } else if (tickFinished) {
@@ -123,23 +150,24 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     return true;
   }
 
-  private static void fitFlagship() {
+  // The Hearth, or null if it is not in the player fleet.
+  private static FleetMemberAPI fitFlagship() {
     CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
     FleetMemberAPI hearth = fleet == null ? null : findHearth(fleet);
     if (hearth == null) {
       Global.getLogger(HearthGrant.class).info("Nomad Flotilla: the Hearth is not in the player"
           + " fleet; the Nomad Flagship is not fitted");
-      return;
+      return null;
     }
     ShipVariantAPI variant = hearth.getVariant();
     if (variant.hasHullMod(NomadManager.FLAGSHIP_HULLMOD_ID)) {
-      return;
+      return hearth;
     }
     NomadManager manager = NomadManager.getInstance();
     if (manager != null && manager.flagshipExists()) {
       Global.getLogger(HearthGrant.class).info("Nomad Flotilla: another ship already carries the"
           + " Nomad Flagship; it is not fitted to the Hearth");
-      return;
+      return hearth;
     }
     float maxCrBefore = hearth.getRepairTracker().getMaxCR();
     if (variant.isStockVariant() || variant.getSource() != VariantSource.REFIT) {
@@ -158,6 +186,45 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     fleet.getFleetData().setSyncNeeded();
     fleet.getFleetData().syncIfNeeded();
     fleet.forceSync();
+    return hearth;
+  }
+
+  private static void centralise(FleetMemberAPI hearth) {
+    NomadFleetData data = NomadFleetData.getInstance();
+    if (data.getColony(hearth.getId()) != null) {
+      return;
+    }
+    ShipVariantAPI variant = hearth.getVariant();
+    if (variant.isStockVariant() || variant.getSource() != VariantSource.REFIT) {
+      variant = variant.clone();
+      variant.setSource(VariantSource.REFIT);
+      hearth.setVariant(variant, false, true);
+    }
+    NomadDedication.write(hearth, variant, CARGO_SHARE, QUARTERS_SHARE);
+    hearth.updateStats();
+    NomadColony colony = NomadColonies.open(data, hearth);
+    WorkCatalog catalog = NomadModel.catalog();
+    preinstall(colony, Works.HEART_OF_THE_FLEET, HEART_SIZE, catalog);
+    preinstall(colony, Works.HYDROPONIC_FARM, FARM_SIZE, catalog);
+    preinstall(colony, Works.MINING_RIG, RIG_SIZE, catalog);
+    colony.setPops(POPS);
+    colony.addStock(Commod.FOOD, FOOD);
+    // Held as the store's target, so Out does not send the three months to cargo.
+    colony.setTarget(Commod.FOOD, FOOD);
+    NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_enabled",
+        hearth.getShipName(), String.valueOf(Math.round(POPS))));
+  }
+
+  private static void preinstall(NomadColony colony, String workId, int size,
+      WorkCatalog catalog) {
+    if (catalog.size(workId, size) == null) {
+      Global.getLogger(HearthGrant.class).warn("Nomad Flotilla: no " + workId + " size " + size
+          + " in the Works table; the Hearth starts without it");
+      return;
+    }
+    WorkState w = new WorkState(workId, colony.nextWorkOrder());
+    w.size = size;
+    colony.getWorks().add(w);
   }
 
   // The flagship if it is a Hearth, else the first Hearth in the fleet. A Hearth with d-mods has

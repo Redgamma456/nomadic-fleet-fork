@@ -546,7 +546,8 @@
     "store_flag_distribute_tip": "Hand out %s to the pops as upkeep. Switched off, the pops do not use it, and its bonus to global efficiency is lost.",
     "ui3_tip_upkeep": "Pops' upkeep",
     "store_row_handed_out": "Handed out to the pops as upkeep.",
-    "store_row_not_handed_out": "Not handed out to the pops."
+    "store_row_not_handed_out": "Not handed out to the pops.",
+    "hover_desc_heart_of_the_fleet": "The Hearth's own Work, found on no other ship. Makes Supplies from Ore, Fuel from Volatiles and credits from Rare Ore, each on its own line. It can not be built, upgraded or scrapped."
   },
   "nomad_stores": {
     "st_crew_out_all_tip": "Move out as many pops as possible, %s per person, down to the reserve of %s.",
@@ -651,7 +652,8 @@
     "wk_label_purchasing_office": "%s rebate on purchases",
     "wk_label_tug_bay": "Maximum burn level +%s",
     "wk_label_restoration_bay": "D-mod repair anywhere",
-    "wk_label_domain_parts_workshop": "Unlocks Domain-grade Parts"
+    "wk_label_domain_parts_workshop": "Unlocks Domain-grade Parts",
+    "wk_name_heart_of_the_fleet": "Heart of the Fleet"
   },
   "nomad_items": {
     "it_empty": "No colony items are installed. Dock at a spaceport or station and install one.",

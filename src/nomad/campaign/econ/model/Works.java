@@ -61,6 +61,9 @@ public final class Works {
   public static final String THEATER = "theater";
   public static final String LUXURY_QUARTERS = "luxury_quarters";
 
+  // The Hearth's unique Work, only ever pre-installed on it (centralised ships).
+  public static final String HEART_OF_THE_FLEET = "heart_of_the_fleet";
+
   public static final List<String> PRODUCTION = Collections.unmodifiableList(Arrays.asList(
       HYDROPONIC_FARM, DOMESTIC_GOODS_PLANT, SUPPLIES_FACTORY, LUXURY_GOODS_FACTORY, FUEL_PLANT, REFINERY, MACHINERY_FACTORY,
       MINING_RIG, FOUNDRY, BROKERAGE, MILITARY_FABRICATOR, DRUG_LAB, ORGAN_HARVESTER,

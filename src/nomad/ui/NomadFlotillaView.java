@@ -182,7 +182,7 @@ public final class NomadFlotillaView {
   private static List<WorkDef> unbuiltWorks(TickSheet sheet) {
     List<WorkDef> out = new ArrayList<WorkDef>();
     for (WorkDef def : sheet.catalog.works()) {
-      if (sheet.work(def.id) == null) {
+      if (sheet.work(def.id) == null && !def.isUnique()) {
         out.add(def);
       }
     }

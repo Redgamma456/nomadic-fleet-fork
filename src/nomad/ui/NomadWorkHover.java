@@ -259,6 +259,8 @@ public final class NomadWorkHover {
     switch (def.id) {
       case Works.HYDROPONIC_FARM:
         return NomadStrings.get("nomad_flotilla", "hover_desc_hydroponic_farm");
+      case Works.HEART_OF_THE_FLEET:
+        return NomadStrings.get("nomad_flotilla", "hover_desc_heart_of_the_fleet");
       case Works.DOMESTIC_GOODS_PLANT:
         return NomadStrings.get("nomad_flotilla", "hover_desc_domestic_goods_plant");
       case Works.SUPPLIES_FACTORY:
