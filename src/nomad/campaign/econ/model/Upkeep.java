@@ -103,6 +103,10 @@ public final class Upkeep {
     return Math.max(0f, pops) / popsPerUnit * Math.max(0f, factor);
   }
 
+  public static boolean optional(String good) {
+    return Commod.DOMESTIC_GOODS.equals(good) || Commod.LUXURY_GOODS.equals(good);
+  }
+
   public static boolean handedOut(String good, int flags) {
     return Commod.FOOD.equals(good) || StoreFlags.has(flags, StoreFlags.DISTRIBUTE);
   }

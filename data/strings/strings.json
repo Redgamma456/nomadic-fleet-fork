@@ -577,7 +577,7 @@
     "upkeep_state_covered": "Covered",
     "upkeep_state_short": "Short",
     "upkeep_state_off": "Switched off",
-    "needs_tip_off": "The Hand out checkbox on the Stores list switches consumer goods or luxury goods off. A good that is switched off is not used and gives no bonus.",
+    "needs_tip_off": "Domestic goods and luxury goods can be switched off with Hand out to pops in their store's orders on the Stores list. A good that is switched off is not used and gives no bonus.",
     "needs_tip_short": "The pops are short of food. The population does not grow, no migrants join, and support Works have no effect.",
     "needs_tip_fed": "The pops have food. The population grows by %s a cycle while there is free Housing, and migrants can join.",
     "ui2_tip_source_food": "Food",
@@ -585,7 +585,12 @@
     "ui2_tip_source_domestic": "Consumer goods",
     "ui2_tip_source_luxury": "Luxury goods",
     "ui4_upkeep_line": "%s: %s a month, %s",
-    "ui4_short": "The pops would be short of food. Global efficiency would be %s."
+    "ui4_short": "The pops would be short of food. Global efficiency would be %s.",
+    "store_flag_distribute": "Hand out to pops",
+    "store_flag_distribute_tip": "Hand out %s to the pops as upkeep. Switched off, the pops do not use it, and its bonus to global efficiency is lost.",
+    "ui3_tip_upkeep": "Pops' upkeep",
+    "store_row_handed_out": "Handed out to the pops as upkeep.",
+    "store_row_not_handed_out": "Not handed out to the pops."
   },
   "nomad_stores": {
     "st_crew_out_all_tip": "Move out as many pops as possible, %s per person, down to the reserve of %s.",

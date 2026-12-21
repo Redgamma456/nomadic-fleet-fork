@@ -15,6 +15,7 @@ import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.Staffing;
 import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkSize;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.WorkStatus;
@@ -288,6 +289,7 @@ public final class NomadPanelFigures {
     static final float ROWS_Y = 42f;
     static final float CAPTION_EXTRA = 15f;
     public static final float ORDERS_H = 56f;
+    public static final float HAND_OUT_H = 23f;
 
     static final float NAME_X = 26f;
     static final float MARK_X = 152f;
@@ -321,6 +323,7 @@ public final class NomadPanelFigures {
     static final float CHECK_H = 19f;
     static final float CHECK_GAP = 4f;
     static final float[] CHECK_W = { 57f, 65f, 67f, 107f };
+    static final float HAND_OUT_W = 160f;
     public static final float TICK_X = 5f;
     public static final float TICK_PX = 12f;
 
@@ -329,6 +332,7 @@ public final class NomadPanelFigures {
     public final boolean wide;
     public final int rows;
     public final int open;
+    public final float ordersH;
     public final float height;
 
     public final NomadGrid.Box head;
@@ -352,17 +356,20 @@ public final class NomadPanelFigures {
     public final NomadGrid.Box set;
     public final NomadGrid.Box flagsLabel;
     public final NomadGrid.Box[] check;
+    public final NomadGrid.Box handOut;
 
     private final float rowsY;
 
-    private Ledger(float w, float rowH, int rows, int open, float[] stepWordW) {
+    private Ledger(float w, float rowH, int rows, int open, float[] stepWordW,
+        boolean handOut) {
       this.w = w;
       this.rowH = rowH;
       this.wide = isWide(w);
       this.rows = Math.max(0, rows);
       this.open = open >= 0 && open < this.rows ? open : -1;
       this.rowsY = top(w);
-      this.height = rowsY + this.rows * rowH + (this.open >= 0 ? ORDERS_H : 0f);
+      this.ordersH = ORDERS_H + (handOut ? HAND_OUT_H : 0f);
+      this.height = rowsY + this.rows * rowH + (this.open >= 0 ? ordersH : 0f);
 
       int flags = FLAG_COLUMNS.length;
       float[] flagX = new float[flags];
@@ -417,10 +424,17 @@ public final class NomadPanelFigures {
         check[i] = new NomadGrid.Box(x, CHECK_Y, CHECK_W[i], CHECK_H);
         x += CHECK_W[i] + CHECK_GAP;
       }
+      this.handOut = handOut ? new NomadGrid.Box(STEP_X, CHECK_Y + HAND_OUT_H,
+          Math.min(HAND_OUT_W, w - STEP_X), CHECK_H) : null;
     }
 
     public static Ledger of(float w, float rowH, int rows, int open, float[] stepWordW) {
-      return new Ledger(w, rowH, rows, open, stepWordW);
+      return new Ledger(w, rowH, rows, open, stepWordW, false);
+    }
+
+    public static Ledger of(float w, float rowH, int rows, int open, float[] stepWordW,
+        boolean handOut) {
+      return new Ledger(w, rowH, rows, open, stepWordW, handOut);
     }
 
     public static boolean isWide(float w) {
@@ -432,12 +446,13 @@ public final class NomadPanelFigures {
     }
 
     public static float rowHeight(float w, float maxH, int rows, boolean crewOpen) {
-      float full = top(w) + rows * NomadGrid.Screen.LEDGER_ROW_H + (crewOpen ? 0f : ORDERS_H);
+      float full = top(w) + rows * NomadGrid.Screen.LEDGER_ROW_H
+          + (crewOpen ? 0f : ORDERS_H + HAND_OUT_H);
       return full <= maxH ? NomadGrid.Screen.LEDGER_ROW_H : NomadGrid.Screen.LEDGER_ROW_SHORT_H;
     }
 
     public float rowY(int i) {
-      return rowsY + i * rowH + (open >= 0 && i > open ? ORDERS_H : 0f);
+      return rowsY + i * rowH + (open >= 0 && i > open ? ordersH : 0f);
     }
 
     public float ordersY() {
@@ -573,10 +588,16 @@ public final class NomadPanelFigures {
 
     public final String workId;
     public final float perMonth;
+    public final boolean upkeep;
 
     NetLine(String workId, float perMonth) {
+      this(workId, perMonth, false);
+    }
+
+    NetLine(String workId, float perMonth, boolean upkeep) {
       this.workId = workId;
       this.perMonth = perMonth;
+      this.upkeep = upkeep;
     }
   }
 
@@ -602,6 +623,10 @@ public final class NomadPanelFigures {
       if (ships > 1e-4f) {
         out.add(new NetLine(null, -ships));
       }
+    }
+    Upkeep.Line upkeep = sheet.s.paused ? null : sheet.upkeep.line(good);
+    if (upkeep != null && !upkeep.off && upkeep.perMonth > 1e-4f) {
+      out.add(new NetLine(null, -upkeep.perMonth, true));
     }
     return out;
   }

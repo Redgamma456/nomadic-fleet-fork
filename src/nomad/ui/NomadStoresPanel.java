@@ -243,7 +243,7 @@ public final class NomadStoresPanel {
     }
     float rowH = NomadPanelFigures.Ledger.rowHeight(w, maxH, stores.size(), crewOpen);
     NomadPanelFigures.Ledger at = NomadPanelFigures.Ledger.of(w, rowH, stores.size(), open,
-        wordW);
+        wordW, open >= 0 && Upkeep.optional(stores.get(open).good));
 
     Paint paint = new Paint();
     CustomPanelAPI own = panel.createCustomPanel(w, at.height, paint);
@@ -370,7 +370,7 @@ public final class NomadStoresPanel {
     boolean outOf = stopped != null;
 
     if (open) {
-      float boxH = at.rowH + NomadPanelFigures.Ledger.ORDERS_H;
+      float boxH = at.rowH + at.ordersH;
       paint.rect(0f, y, at.w, boxH, NomadUi.dark(), OPEN_ALPHA);
       paint.frame(0f, y, at.w, boxH, openEdge(), 255);
     } else {
@@ -476,7 +476,7 @@ public final class NomadStoresPanel {
       t.addPara(NomadStrings.get("nomad_flotilla", "store_flag_no_brokerage"),
           NomadUi.warn(), PAD * 2f);
     }
-    if (!view.state.flagsAct()) {
+    if (!view.state.flagsAct() && bit != StoreFlags.DISTRIBUTE) {
       t.addPara(NomadStrings.get("nomad_flotilla", "panels_store_tip_flags_idle"),
           NomadUi.warn(), PAD * 2f);
     }
@@ -506,6 +506,9 @@ public final class NomadStoresPanel {
     for (int i = 0; i < at.check.length; i++) {
       flag(own, paint, at.check[i], y, good, NomadPanelFigures.FLAG_COLUMNS[i], flags, brokerage,
           view);
+    }
+    if (at.handOut != null) {
+      flag(own, paint, at.handOut, y, good, StoreFlags.DISTRIBUTE, flags, brokerage, view);
     }
   }
 
@@ -609,6 +612,9 @@ public final class NomadStoresPanel {
   }
 
   static String flagArg(int bit) {
+    if (bit == StoreFlags.DISTRIBUTE) {
+      return NomadWorkActions.FLAG_DISTRIBUTE;
+    }
     if (bit == StoreFlags.IN) {
       return NomadWorkActions.FLAG_IN;
     }
@@ -622,6 +628,9 @@ public final class NomadStoresPanel {
   }
 
   private static String flagName(int bit) {
+    if (bit == StoreFlags.DISTRIBUTE) {
+      return NomadStrings.get("nomad_flotilla", "store_flag_distribute");
+    }
     if (bit == StoreFlags.IN) {
       return NomadStrings.get("nomad_flotilla", "store_flag_in");
     }
@@ -635,7 +644,10 @@ public final class NomadStoresPanel {
   }
 
   private static void flagTip(TooltipMakerAPI t, int bit, String goodName) {
-    if (bit == StoreFlags.IN) {
+    if (bit == StoreFlags.DISTRIBUTE) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "store_flag_distribute_tip"), 0f, NomadUi.hl(),
+          goodName);
+    } else if (bit == StoreFlags.IN) {
       t.addPara(NomadStrings.get("nomad_flotilla", "store_flag_in_tip"), 0f, NomadUi.hl(),
           goodName);
     } else if (bit == StoreFlags.OUT) {
@@ -674,7 +686,8 @@ public final class NomadStoresPanel {
       t.beginGridFlipped(ROW_TIP_W - 2f * NomadText.INSET, 1, NomadUi.text(), 50f, OPAD);
       int at = 0;
       for (NomadPanelFigures.NetLine line : lines) {
-        String who = line.workId == null ? NomadStrings.get("nomad_flotilla", "ui3_tip_ships")
+        String who = line.upkeep ? NomadStrings.get("nomad_flotilla", "ui3_tip_upkeep")
+            : line.workId == null ? NomadStrings.get("nomad_flotilla", "ui3_tip_ships")
             : view.workName(line.workId);
         t.addToGrid(0, at++, who, NomadPanelFigures.flowText(line.perMonth),
             NomadUi.colorFor(line.perMonth));
@@ -708,6 +721,10 @@ public final class NomadStoresPanel {
     } else {
       t.addPara(NomadStrings.get("nomad_flotilla", "ui2_tip_flags_on"), PAD, NomadUi.hl(),
           names.toString());
+    }
+    if (Upkeep.optional(good)) {
+      t.addPara(NomadStrings.get("nomad_flotilla", StoreFlags.has(view.state.flags(good),
+          StoreFlags.DISTRIBUTE) ? "store_row_handed_out" : "store_row_not_handed_out"), PAD);
     }
     if (!view.state.flagsAct()) {
       t.addPara(NomadStrings.get("nomad_flotilla", "panels_store_tip_flags_idle"),

@@ -45,6 +45,7 @@ public final class NomadWorkActions {
   public static final String FLAG_OUT = "OUT";
   public static final String FLAG_SELL = "SELL";
   public static final String FLAG_SELL_CARGO = "SELL_CARGO";
+  public static final String FLAG_DISTRIBUTE = "DISTRIBUTE";
 
   public enum Verb {
     SELECT,
@@ -550,6 +551,9 @@ public final class NomadWorkActions {
     }
     if (FLAG_SELL_CARGO.equals(name)) {
       return StoreFlags.SELL_CARGO;
+    }
+    if (FLAG_DISTRIBUTE.equals(name)) {
+      return StoreFlags.DISTRIBUTE;
     }
     return 0;
   }
