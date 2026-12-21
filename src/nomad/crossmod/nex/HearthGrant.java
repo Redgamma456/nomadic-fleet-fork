@@ -15,7 +15,6 @@ import com.fs.starfarer.api.loading.VariantSource;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadColonies;
-import nomad.campaign.NomadDedication;
 import nomad.campaign.NomadHistory;
 import nomad.campaign.NomadManager;
 import nomad.campaign.NomadModel;
@@ -52,9 +51,8 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
   static final float FUEL = 500f;
 
   // The Hearth's colony at the start. 1,200 pops staff the Heart (1,000), Farm 2 (96) and Rig 2
-  // (81); a share of 50% cargo and 70% quarters gives them 1,500 Space and 1,400 Housing.
-  static final float CARGO_SHARE = 50f;
-  static final float QUARTERS_SHARE = 70f;
+  // (81); centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew as Space and
+  // Housing, and keeps 600 cargo and 400 crew for the fleet.
   static final float POPS = 1200f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
@@ -194,14 +192,6 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     if (data.getColony(hearth.getId()) != null) {
       return;
     }
-    ShipVariantAPI variant = hearth.getVariant();
-    if (variant.isStockVariant() || variant.getSource() != VariantSource.REFIT) {
-      variant = variant.clone();
-      variant.setSource(VariantSource.REFIT);
-      hearth.setVariant(variant, false, true);
-    }
-    NomadDedication.write(hearth, variant, CARGO_SHARE, QUARTERS_SHARE);
-    hearth.updateStats();
     NomadColony colony = NomadColonies.open(data, hearth);
     WorkCatalog catalog = NomadModel.catalog();
     preinstall(colony, Works.HEART_OF_THE_FLEET, HEART_SIZE, catalog);

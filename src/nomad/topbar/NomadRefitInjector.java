@@ -203,6 +203,10 @@ public class NomadRefitInjector implements EveryFrameScript {
   }
 
   private UIPanelAPI nomadRow(List<?> items) throws Exception {
+    // A centralised ship converts no share: no share panel on its Nomad hullmod.
+    if (member != null && NomadCapacityUtil.isCentralised(member.getVariant())) {
+      return null;
+    }
     boolean founded = NomadFleetData.exists() && NomadFleetData.getInstance().isFounded();
     for (String id : NomadManager.ALL_HULLMOD_IDS) {
       if (!founded && !NomadManager.FLAGSHIP_HULLMOD_ID.equals(id)) {

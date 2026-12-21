@@ -73,11 +73,25 @@ public final class NomadColonies {
     return spec != null && spec.getHullSize() == HullSize.CAPITAL_SHIP && !m.isFighterWing();
   }
 
-  // Cargo + max crew of the base hull with the ship's own hullmods, read off a fresh fleet member
-  // with no fleet and no commander: no skills, no fleet-wide bonuses, no Nomad hullmods.
+  // Cargo + max crew of the base hull with the ship's own hullmods: the eligibility figure.
   public static float figure(FleetMemberAPI m) {
+    float[] f = figures(m);
+    return f[0] + f[1];
+  }
+
+  // A centralised ship's colony gets all of it: Space = cargo, Housing = max crew, by figures().
+  public static NomadCapacity.Capacity ownCapacity(FleetMemberAPI m) {
+    float[] f = figures(m);
+    return new NomadCapacity.Capacity(f[0], f[1]);
+  }
+
+  // {cargo, max crew} of the base hull with the ship's own hullmods, read off a fresh fleet
+  // member with no fleet and no commander: no skills, no fleet-wide bonuses, and neither the
+  // Nomad hullmods nor nomad_centralised's own cut.
+  public static float[] figures(FleetMemberAPI m) {
     ShipHullSpecAPI spec = m.getHullSpec();
-    float base = spec == null ? 0f : spec.getCargo() + spec.getMaxCrew();
+    float[] base = spec == null ? new float[] {0f, 0f}
+        : new float[] {spec.getCargo(), spec.getMaxCrew()};
     try {
       ShipVariantAPI v = m.getVariant().clone();
       for (String id : OWN_IDS) {
@@ -90,7 +104,7 @@ public final class NomadColonies {
       } catch (RuntimeException e) {
         warnFigure(e);
       }
-      return fresh.getCargoCapacity() + fresh.getMaxCrew();
+      return new float[] {fresh.getCargoCapacity(), fresh.getMaxCrew()};
     } catch (RuntimeException e) {
       warnFigure(e);
       return base;
@@ -169,7 +183,7 @@ public final class NomadColonies {
     s.migrantsOff = true;
     s.elapsedDays = elapsedDays;
     s.ticksPerMonth = NomadModel.ticksPerMonth();
-    NomadCapacity.Capacity cap = NomadCapacityUtil.forCentralised(m);
+    NomadCapacity.Capacity cap = ownCapacity(m);
     s.space = cap.space;
     s.berths = cap.berths;
     for (WorkState w : GlueRules.defined(c.getWorks(), catalog)) {
@@ -379,9 +393,7 @@ public final class NomadColonies {
     float back = 0f;
     if (flotillaWithPlayer()) {
       FlotillaState s = NomadModel.snapshot(data, playerFleet(), 0f);
-      if (carriesNomadMod(m)) {
-        s.berths += NomadCapacityUtil.forCentralised(m).berths;
-      }
+      s.berths += returnedBerths(m);
       TickSheet after = FlotillaTick.preview(s, NomadModel.catalog(), NomadModel.rules(),
           NomadEcon.constants());
       back = Math.max(0f, Math.min(pops, after.berths - after.residents));
@@ -412,7 +424,10 @@ public final class NomadColonies {
     Release r = release(data, c, m);
     data.getColonies().remove(m.getId());
     setMark(m, false);
-    data.movePops(data.getResidents() + r.popsBack);
+    // With the ship's capacity back in the Flotilla, its free Housing is read, not forecast.
+    float back = flotillaWithPlayer() ? Math.min(c.getPops(), flotillaRoom(data)) : 0f;
+    float leave = Math.max(0f, c.getPops() - back);
+    data.movePops(data.getResidents() + back);
     CampaignFleetAPI fleet = playerFleet();
     CargoAPI cargo = fleet == null ? null : fleet.getCargo();
     if (cargo != null) {
@@ -427,8 +442,21 @@ public final class NomadColonies {
       }
     }
     NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_disabled",
-        m.getShipName(), pops(r.popsBack), pops(r.popsLeave)));
+        m.getShipName(), pops(back), pops(leave)));
     data.markChanged();
+  }
+
+  // The Housing the ship gives the Flotilla once it is no longer centralised: its Nomad
+  // hullmod's share of its quarters, or nothing without one. Skills are left out (a forecast).
+  private static float returnedBerths(FleetMemberAPI m) {
+    ShipHullSpecAPI spec = m.getHullSpec();
+    if (!carriesNomadMod(m) || spec == null) {
+      return 0f;
+    }
+    float[] pair = NomadDedication.forMemberMod(m, m.getVariant());
+    float[] f = figures(m);
+    return NomadCapacity.shipDelta(new NomadCapacity.ShipStats(f[0], spec.getMinCrew(), f[1],
+        pair[0], pair[1])).berths;
   }
 
   static boolean carriesNomadMod(FleetMemberAPI m) {
