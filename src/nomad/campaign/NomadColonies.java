@@ -1,0 +1,551 @@
+package nomad.campaign;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignClockAPI;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.combat.ShipAPI.HullSize;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.fleet.FleetMemberType;
+import com.fs.starfarer.api.loading.VariantSource;
+
+import nomad.NomadStrings;
+import nomad.campaign.econ.Commod;
+import nomad.campaign.econ.EconConstants;
+import nomad.campaign.econ.NomadCapacity;
+import nomad.campaign.econ.ShellRules;
+import nomad.campaign.econ.model.FlotillaState;
+import nomad.campaign.econ.model.FlotillaTick;
+import nomad.campaign.econ.model.GlueRules;
+import nomad.campaign.econ.model.Rules;
+import nomad.campaign.econ.model.StoreFlags;
+import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
+import nomad.campaign.econ.model.WorkCatalog;
+import nomad.campaign.econ.model.WorkDef;
+import nomad.campaign.econ.model.WorkOrders;
+import nomad.campaign.econ.model.WorkState;
+import nomad.campaign.econ.model.Works;
+import nomad.campaign.works.WorkCatalogTable;
+import nomad.data.NomadColony;
+import nomad.data.NomadFleetData;
+
+// Centralised ships: a capital with room enough becomes a colony of its own, like a planet in
+// Stellaris. The hidden hullmod nomad_centralised marks the ship; its colony (NomadColony: pops,
+// stores, Works) is kept in NomadFleetData by fleet member id. A colony runs the Flotilla's own
+// tick (FlotillaTick) over a FlotillaState made from it, so upkeep, staffing, production and the
+// stores work exactly as for the Flotilla. It ticks only while its ship is in the player's fleet,
+// after the Flotilla's tick, whether the Flotilla is paused or detached or not.
+public final class NomadColonies {
+
+  private NomadColonies() {
+  }
+
+  public static final String HULLMOD_ID = NomadManager.CENTRALISED_HULLMOD_ID;
+  // Cargo + max crew a capital needs, from its base hull and its own hullmods only.
+  public static final float ELIGIBLE_AT = 2000f;
+  // The Works a colony can build. Others are only ever pre-installed (the Hearth's).
+  public static final List<String> BUILDABLE = Collections.singletonList(Works.HYDROPONIC_FARM);
+
+  private static final String INCOME_ROW_PREFIX = "node_id_nomad_colony_";
+  // Hullmods left out of the eligibility figure: Nomad's own capacity changes.
+  private static final String[] OWN_IDS = { NomadManager.FLAGSHIP_HULLMOD_ID,
+      NomadManager.MEMBER_HULLMOD_ID, HULLMOD_ID };
+
+  private static boolean warnedFigure;
+
+  // ---------- which ships
+
+  public static boolean isCentralised(FleetMemberAPI m) {
+    return m != null && NomadCapacityUtil.isCentralised(m.getVariant());
+  }
+
+  public static boolean isCapital(FleetMemberAPI m) {
+    ShipHullSpecAPI spec = m == null ? null : m.getHullSpec();
+    return spec != null && spec.getHullSize() == HullSize.CAPITAL_SHIP && !m.isFighterWing();
+  }
+
+  // Cargo + max crew of the base hull with the ship's own hullmods, read off a fresh fleet member
+  // with no fleet and no commander: no skills, no fleet-wide bonuses, no Nomad hullmods.
+  public static float figure(FleetMemberAPI m) {
+    ShipHullSpecAPI spec = m.getHullSpec();
+    float base = spec == null ? 0f : spec.getCargo() + spec.getMaxCrew();
+    try {
+      ShipVariantAPI v = m.getVariant().clone();
+      for (String id : OWN_IDS) {
+        v.removePermaMod(id);
+        v.removeMod(id);
+      }
+      FleetMemberAPI fresh = Global.getFactory().createFleetMember(FleetMemberType.SHIP, v);
+      fresh.updateStats();
+      return fresh.getCargoCapacity() + fresh.getMaxCrew();
+    } catch (RuntimeException e) {
+      if (!warnedFigure) {
+        warnedFigure = true;
+        Global.getLogger(NomadColonies.class).warn("Nomad Flotilla: could not read a ship's"
+            + " cargo and crew with its hullmods (" + e + "); using its base hull's", e);
+      }
+      return base;
+    }
+  }
+
+  public static boolean eligible(FleetMemberAPI m) {
+    return isCapital(m) && figure(m) + 1e-3f >= ELIGIBLE_AT;
+  }
+
+  // The Centralised tab's list: eligible capitals in the player's fleet, and any already
+  // centralised.
+  public static List<FleetMemberAPI> listed(CampaignFleetAPI fleet) {
+    List<FleetMemberAPI> out = new ArrayList<FleetMemberAPI>();
+    if (fleet == null || fleet.getFleetData() == null) {
+      return out;
+    }
+    for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+      if (isCentralised(m) || eligible(m)) {
+        out.add(m);
+      }
+    }
+    return out;
+  }
+
+  public static FleetMemberAPI member(CampaignFleetAPI fleet, String memberId) {
+    if (fleet == null || fleet.getFleetData() == null || memberId == null) {
+      return null;
+    }
+    for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+      if (memberId.equals(m.getId())) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  public static CampaignFleetAPI playerFleet() {
+    return Global.getSector() == null ? null : Global.getSector().getPlayerFleet();
+  }
+
+  // A colony that holds a unique Work (the Hearth's Heart of the Fleet) can't be switched off.
+  public static boolean locked(NomadColony c) {
+    if (c == null) {
+      return false;
+    }
+    WorkCatalog catalog = NomadModel.catalog();
+    for (WorkState w : c.getWorks()) {
+      WorkDef def = catalog.work(w.id);
+      if (def != null && def.isUnique()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ---------- the model
+
+  public static FlotillaState snapshot(NomadColony c, FleetMemberAPI m, CampaignFleetAPI fleet,
+      float elapsedDays) {
+    WorkCatalog catalog = NomadModel.catalog();
+    EconConstants shared = NomadEcon.constants();
+    FlotillaState s = new FlotillaState();
+    s.residents = c.getPops();
+    s.normalOrStory = NomadSettings.isNormalOrStory();
+    s.storyDifficulty = NomadSettings.isStoryDifficulty();
+    s.priorTier = Upkeep.Tier.of(c.getLastUpkeepTier());
+    s.migrantsOff = true;
+    s.elapsedDays = elapsedDays;
+    s.ticksPerMonth = NomadModel.ticksPerMonth();
+    NomadCapacity.Capacity cap = NomadCapacityUtil.forCentralised(m);
+    s.space = cap.space;
+    s.berths = cap.berths;
+    for (WorkState w : GlueRules.defined(c.getWorks(), catalog)) {
+      s.works.add(w.copy());
+    }
+    for (String good : Commod.STORED) {
+      s.stock.put(good, Float.valueOf(c.stock(good)));
+      s.flags.put(good, Integer.valueOf(c.flags(good)));
+      float target = c.target(good);
+      if (target > 0f) {
+        s.target.put(good, Float.valueOf(target));
+      }
+      if (fleet != null) {
+        s.cargoSpare.put(good, Float.valueOf(NomadModel.cargoSpare(fleet, good)));
+      }
+    }
+    if (fleet != null && fleet.getCargo() != null) {
+      CargoAPI hold = fleet.getCargo();
+      s.cargoRoom = hold.getMaxCapacity() - hold.getSpaceUsed();
+      s.fuelRoom = hold.getMaxFuel() - hold.getFuel();
+      s.fleetMarines = hold.getMarines();
+      s.fleetCrewRoom = hold.getFreeCrewSpace();
+    }
+    s.priorCargoFull = c.isLastCargoFull();
+    s.priorFuelFull = c.isLastFuelFull();
+    s.site = NomadMiningResolver.site(null, fleet, s.work(Works.MINING_RIG), catalog,
+        shared.basePrice, NomadModel.rules());
+    return s;
+  }
+
+  public static TickSheet preview(NomadColony c, FleetMemberAPI m) {
+    return FlotillaTick.preview(snapshot(c, m, playerFleet(), 0f), NomadModel.catalog(),
+        NomadModel.rules(), NomadEcon.constants());
+  }
+
+  // Called from the economy tick, after the Flotilla's own tick.
+  public static void tickAll(NomadFleetData data) {
+    CampaignFleetAPI fleet = playerFleet();
+    if (data == null || fleet == null || fleet.getFleetData() == null) {
+      return;
+    }
+    keepMarks(data, fleet);
+    if (data.getColonies().isEmpty()) {
+      return;
+    }
+    long now = Global.getSector().getClock().getTimestamp();
+    WorkCatalog catalog = NomadModel.catalog();
+    Rules k = NomadModel.rules();
+    EconConstants shared = NomadEcon.constants();
+    for (NomadColony c : new ArrayList<NomadColony>(data.getColonies().values())) {
+      FleetMemberAPI m = member(fleet, c.getMemberId());
+      if (m == null) {
+        continue;
+      }
+      c.setShipName(m.getShipName());
+      TickSheet sheet = FlotillaTick.tick(snapshot(c, m, fleet, elapsedDays(c)), catalog, k,
+          shared);
+      apply(c, sheet, fleet);
+      c.setLastTickTimestamp(now);
+    }
+    data.markChanged();
+  }
+
+  private static float elapsedDays(NomadColony c) {
+    CampaignClockAPI clock = Global.getSector().getClock();
+    long last = c.getLastTickTimestamp();
+    return GlueRules.elapsedDays(last == 0L, last == 0L ? 0f : clock.getElapsedDaysSince(last),
+        NomadModel.ticksPerMonth());
+  }
+
+  private static void apply(NomadColony c, TickSheet sheet, CampaignFleetAPI fleet) {
+    c.setPops(sheet.residents);
+    c.setWorks(ShellRules.withDormant(sheet.works,
+        ShellRules.dormant(c.getWorks(), sheet.catalog, WorkCatalogTable.named())));
+    c.setStock(sheet.stock);
+    c.setLastUpkeepTier(sheet.upkeep.tier.key);
+    c.setLastHoldFull(sheet.cargoFull, sheet.fuelFull);
+    NomadModel.moveCargo(fleet.getCargo(), GlueRules.cargoNet(sheet));
+    if (!(sheet.credits > 0f)) {
+      return;
+    }
+    for (Map.Entry<String, Float> e : GlueRules
+        .creditRows(sheet, Collections.<String, Float>emptyMap()).entrySet()) {
+      NomadModel.payIncome(INCOME_ROW_PREFIX + c.getMemberId() + "_" + e.getKey(),
+          NomadStrings.get("nomad_central", "ct_income_row", c.getShipName(),
+              NomadModel.workName(e.getKey(), sheet.catalog)),
+          e.getValue().floatValue());
+    }
+  }
+
+  // The hullmod follows the colony: a ship in the fleet with a colony and no hullmod gets it
+  // back, a ship with the hullmod and no colony (its colony was dropped) loses it.
+  private static void keepMarks(NomadFleetData data, CampaignFleetAPI fleet) {
+    for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+      boolean marked = isCentralised(m);
+      boolean colony = data.getColony(m.getId()) != null;
+      if (marked != colony) {
+        setMark(m, colony);
+      }
+    }
+  }
+
+  // Once a month: a colony whose ship no longer exists anywhere is dropped.
+  public static void monthEnd(NomadFleetData data) {
+    if (data == null || data.getColonies().isEmpty()) {
+      return;
+    }
+    Set<String> live = null;
+    for (NomadColony c : new ArrayList<NomadColony>(data.getColonies().values())) {
+      if (member(playerFleet(), c.getMemberId()) != null) {
+        continue;
+      }
+      if (live == null) {
+        live = NomadDedicationHeal.liveMemberIds();
+      }
+      if (!live.contains(c.getMemberId())) {
+        data.getColonies().remove(c.getMemberId());
+        NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_gone",
+            String.valueOf(c.getShipName()), pops(c.getPops())));
+        data.markChanged();
+      }
+    }
+  }
+
+  // ---------- switching on and off
+
+  static void setMark(FleetMemberAPI m, boolean on) {
+    ShipVariantAPI v = m.getVariant();
+    if (v == null || v.hasHullMod(HULLMOD_ID) == on) {
+      return;
+    }
+    if (v.isStockVariant() || v.getSource() != VariantSource.REFIT) {
+      v = v.clone();
+      v.setSource(VariantSource.REFIT);
+    }
+    if (on) {
+      v.addPermaMod(HULLMOD_ID, false);
+    } else {
+      v.removePermaMod(HULLMOD_ID);
+      v.removeMod(HULLMOD_ID);
+    }
+    m.setVariant(v, false, true);
+    m.updateStats();
+    CampaignFleetAPI fleet = playerFleet();
+    if (fleet != null && fleet.getFleetData() != null) {
+      fleet.getFleetData().setSyncNeeded();
+      fleet.getFleetData().syncIfNeeded();
+      fleet.forceSync();
+    }
+  }
+
+  // Marks the ship and opens an empty colony for it. No pops move.
+  public static NomadColony open(NomadFleetData data, FleetMemberAPI m) {
+    NomadColony c = data.getColony(m.getId());
+    if (c == null) {
+      c = new NomadColony(m.getId(), m.getShipName());
+      c.setLastTickTimestamp(Global.getSector().getClock().getTimestamp());
+      data.getColonies().put(m.getId(), c);
+    }
+    setMark(m, true);
+    data.markChanged();
+    return c;
+  }
+
+  // The player switches centralisation on. The pops the Flotilla can no longer house once the
+  // ship's capacity leaves it move aboard, as many as the ship's Housing takes.
+  public static NomadColony enable(NomadFleetData data, FleetMemberAPI m) {
+    if (data == null || m == null || isCentralised(m) || !eligible(m)) {
+      return null;
+    }
+    NomadColony c = open(data, m);
+    if (flotillaWithPlayer()) {
+      TickSheet flotilla = NomadModel.preview(data, playerFleet());
+      float over = flotilla.residents - flotilla.berths;
+      float moved = Math.min(over, roomAboard(c, m));
+      if (moved > 0f) {
+        c.setPops(c.getPops() + moved);
+        data.movePops(data.getResidents() - moved);
+      }
+    }
+    NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_enabled",
+        m.getShipName(), pops(c.getPops())));
+    return c;
+  }
+
+  public static final class Release {
+
+    public final float popsBack;
+    public final float popsLeave;
+    public final float refund;
+    public final List<String> works = new ArrayList<String>();
+
+    Release(float popsBack, float popsLeave, float refund) {
+      this.popsBack = popsBack;
+      this.popsLeave = popsLeave;
+      this.refund = refund;
+    }
+  }
+
+  // What switching centralisation off does: how many pops the Flotilla takes back (its free
+  // Housing once the ship's capacity returns to it), how many leave, which Works are scrapped and
+  // what their scrapping pays back.
+  public static Release release(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
+    float pops = c.getPops();
+    float back = 0f;
+    if (flotillaWithPlayer()) {
+      FlotillaState s = NomadModel.snapshot(data, playerFleet(), 0f);
+      if (carriesNomadMod(m)) {
+        s.berths += NomadCapacityUtil.forCentralised(m).berths;
+      }
+      TickSheet after = FlotillaTick.preview(s, NomadModel.catalog(), NomadModel.rules(),
+          NomadEcon.constants());
+      back = Math.max(0f, Math.min(pops, after.berths - after.residents));
+    }
+    WorkCatalog catalog = NomadModel.catalog();
+    EconConstants shared = NomadEcon.constants();
+    float refund = 0f;
+    List<String> lost = new ArrayList<String>();
+    for (WorkState w : c.getWorks()) {
+      refund += WorkOrders.scrapRefund(catalog, w.id, w.size, shared);
+      if (w.isBuilding()) {
+        refund += WorkOrders.stepCost(catalog, w.id, w.buildTo);
+      }
+      String name = NomadModel.workName(w.id, catalog);
+      lost.add(w.isBuilt() ? NomadStrings.get("nomad_central", "ct_work_sized", name,
+          String.valueOf(w.size)) : name);
+    }
+    Release r = new Release(back, Math.max(0f, pops - back), refund);
+    r.works.addAll(lost);
+    return r;
+  }
+
+  public static void disable(NomadFleetData data, FleetMemberAPI m) {
+    NomadColony c = data == null || m == null ? null : data.getColony(m.getId());
+    if (c == null || locked(c)) {
+      return;
+    }
+    Release r = release(data, c, m);
+    data.getColonies().remove(m.getId());
+    setMark(m, false);
+    data.movePops(data.getResidents() + r.popsBack);
+    CampaignFleetAPI fleet = playerFleet();
+    CargoAPI cargo = fleet == null ? null : fleet.getCargo();
+    if (cargo != null) {
+      for (String good : Commod.STORED) {
+        float units = (float) Math.floor(c.stock(good) + 1e-3f);
+        if (units > 0f) {
+          cargo.addCommodity(good, units);
+        }
+      }
+      if (r.refund > 0f) {
+        cargo.getCredits().add(r.refund);
+      }
+    }
+    NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_disabled",
+        m.getShipName(), pops(r.popsBack), pops(r.popsLeave)));
+    data.markChanged();
+  }
+
+  static boolean carriesNomadMod(FleetMemberAPI m) {
+    ShipVariantAPI v = m == null ? null : m.getVariant();
+    return v != null && (v.hasHullMod(NomadManager.FLAGSHIP_HULLMOD_ID)
+        || v.hasHullMod(NomadManager.MEMBER_HULLMOD_ID));
+  }
+
+  // ---------- moving pops
+
+  // Pops move between the Flotilla and a ship only while the Flotilla sails with the player.
+  public static boolean flotillaWithPlayer() {
+    CampaignFleetAPI carrier = NomadModel.flotillaFleet();
+    return carrier != null && carrier.isPlayerFleet();
+  }
+
+  public static float roomAboard(NomadColony c, FleetMemberAPI m) {
+    TickSheet t = preview(c, m);
+    return Math.max(0f, t.berths - t.residents);
+  }
+
+  public static float flotillaRoom(NomadFleetData data) {
+    TickSheet t = NomadModel.preview(data, playerFleet());
+    return Math.max(0f, t.berths - t.residents);
+  }
+
+  // Whole pops that can move aboard (from the Flotilla) and ashore (back to the Flotilla).
+  public static int canMoveIn(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
+    if (!flotillaWithPlayer()) {
+      return 0;
+    }
+    return (int) Math.floor(Math.min(data.getResidents(), roomAboard(c, m)) + 1e-3f);
+  }
+
+  public static int canMoveOut(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
+    if (!flotillaWithPlayer()) {
+      return 0;
+    }
+    return (int) Math.floor(Math.min(c.getPops(), flotillaRoom(data)) + 1e-3f);
+  }
+
+  // n above 0 moves pops aboard the ship, below 0 back to the Flotilla.
+  public static void movePops(NomadFleetData data, NomadColony c, FleetMemberAPI m, int n) {
+    int moved = n >= 0 ? Math.min(n, canMoveIn(data, c, m))
+        : -Math.min(-n, canMoveOut(data, c, m));
+    if (moved == 0) {
+      return;
+    }
+    c.setPops(c.getPops() + moved);
+    data.movePops(data.getResidents() - moved);
+    data.markChanged();
+  }
+
+  // ---------- Works and stores
+
+  public static WorkOrders.Quote quoteBuild(NomadColony c, FleetMemberAPI m, String workId) {
+    return WorkOrders.quoteBuild(snapshot(c, m, playerFleet(), 0f), workId, credits(),
+        NomadModel.catalog(), NomadModel.rules(), NomadEcon.constants());
+  }
+
+  public static WorkOrders.Quote quoteUpgrade(NomadColony c, FleetMemberAPI m, String workId) {
+    return WorkOrders.quoteUpgrade(snapshot(c, m, playerFleet(), 0f), workId, credits(),
+        NomadModel.catalog(), NomadModel.rules(), NomadEcon.constants());
+  }
+
+  public static boolean build(NomadFleetData data, NomadColony c, FleetMemberAPI m,
+      String workId) {
+    if (!BUILDABLE.contains(workId)) {
+      return false;
+    }
+    WorkOrders.Quote q = quoteBuild(c, m, workId);
+    if (!q.allowed() || !charge(q.credits)) {
+      return false;
+    }
+    WorkOrders.build(c.getWorks(), workId, c.nextWorkOrder(), NomadModel.catalog());
+    data.markChanged();
+    return true;
+  }
+
+  public static boolean upgrade(NomadFleetData data, NomadColony c, FleetMemberAPI m,
+      String workId) {
+    if (!BUILDABLE.contains(workId)) {
+      return false;
+    }
+    WorkOrders.Quote q = quoteUpgrade(c, m, workId);
+    if (!q.allowed() || !charge(q.credits)) {
+      return false;
+    }
+    WorkOrders.upgrade(c.getWorks(), workId, NomadModel.catalog());
+    data.markChanged();
+    return true;
+  }
+
+  public static void toggleFlag(NomadFleetData data, NomadColony c, String good, int bit) {
+    if (!Commod.STORED.contains(good) || bit == 0) {
+      return;
+    }
+    int flags = c.flags(good);
+    c.setFlags(good, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
+    data.markChanged();
+  }
+
+  public static void changeTarget(NomadFleetData data, NomadColony c, String good, float by) {
+    c.setTarget(good, Math.max(0f, (float) Math.ceil(c.target(good)) + by));
+    data.markChanged();
+  }
+
+  private static float credits() {
+    CampaignFleetAPI fleet = playerFleet();
+    return fleet == null || fleet.getCargo() == null ? 0f : fleet.getCargo().getCredits().get();
+  }
+
+  private static boolean charge(float credits) {
+    CampaignFleetAPI fleet = playerFleet();
+    if (fleet == null || fleet.getCargo() == null) {
+      return false;
+    }
+    if (credits > 0f) {
+      if (fleet.getCargo().getCredits().get() < credits) {
+        return false;
+      }
+      fleet.getCargo().getCredits().subtract(credits);
+    }
+    return true;
+  }
+
+  static String pops(float pops) {
+    return String.valueOf(Math.round(Math.max(0f, pops)));
+  }
+}

@@ -23,6 +23,9 @@ public class NomadManager {
   public static final String FLAGSHIP_HULLMOD_ID = "nomad_flagship";
   public static final String MEMBER_HULLMOD_ID = "nomad_member";
   public static final String[] ALL_HULLMOD_IDS = { FLAGSHIP_HULLMOD_ID, MEMBER_HULLMOD_ID };
+  // Hidden; marks a centralised ship (NomadColonies). Not in ALL_HULLMOD_IDS: it does not make a
+  // ship part of the Flotilla.
+  public static final String CENTRALISED_HULLMOD_ID = "nomad_centralised";
   public static final String NOMAD_FLEET_FLAG = "$nomad_isNomadFleet";
 
   public static NomadManager getInstance() {

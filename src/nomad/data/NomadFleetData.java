@@ -114,6 +114,11 @@ public class NomadFleetData {
     changeResidents(residents, 0f, 0f, 0f, 0f);
   }
 
+  // Pops moved to or from a centralised ship: no month counts, they neither joined nor left.
+  public void movePops(float after) {
+    this.residents = Math.max(0f, after);
+  }
+
   public void changeResidents(float after, float in, float out, float made, float consumed) {
     float before = this.residents;
     this.residents = after;
@@ -733,6 +738,20 @@ public class NomadFleetData {
 
   public void setCarrierReading(nomad.campaign.econ.ShellRules.Carrier reading) {
     this.carrierReading = reading;
+  }
+
+  // Centralised ships' colonies by fleet member id (NomadColony).
+  private Map<String, NomadColony> colonies;
+
+  public Map<String, NomadColony> getColonies() {
+    if (colonies == null) {
+      colonies = new LinkedHashMap<String, NomadColony>();
+    }
+    return colonies;
+  }
+
+  public NomadColony getColony(String memberId) {
+    return colonies == null || memberId == null ? null : colonies.get(memberId);
   }
 
   private List<String> activeWorkEffects;

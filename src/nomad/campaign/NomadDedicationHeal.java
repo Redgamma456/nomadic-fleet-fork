@@ -51,7 +51,24 @@ public class NomadDedicationHeal implements CoreUITabListener, RefitScreenListen
     if (sector == null || data == null) {
       return;
     }
+    Set<String> live = liveMemberIds();
+    heal();
+    int dropped = data.reconcileDedication(live);
+    if (dropped > 0) {
+      Global.getLogger(NomadDedicationHeal.class).warn("Nomad Flotilla: dropped " + dropped
+          + " stored ship dedication(s) for ships that no longer exist (most likely lost in battle);"
+          + " every ship still in the fleet keeps its own percentages.");
+    }
+  }
+
+  // Fleet member ids of the ships that still exist: in any fleet, or in a storage or player-owned
+  // submarket. A ship that is in none of them is taken as gone (lost, sold, scuttled).
+  public static Set<String> liveMemberIds() {
+    SectorAPI sector = Global.getSector();
     Set<String> live = new LinkedHashSet<String>();
+    if (sector == null) {
+      return live;
+    }
     collect(live, sector.getPlayerFleet());
     for (com.fs.starfarer.api.campaign.StarSystemAPI sys : sector.getStarSystems()) {
       collectFleets(live, sys.getFleets());
@@ -62,13 +79,7 @@ public class NomadDedicationHeal implements CoreUITabListener, RefitScreenListen
         collectMarket(live, market);
       }
     }
-    heal();
-    int dropped = data.reconcileDedication(live);
-    if (dropped > 0) {
-      Global.getLogger(NomadDedicationHeal.class).warn("Nomad Flotilla: dropped " + dropped
-          + " stored ship dedication(s) for ships that no longer exist (most likely lost in battle);"
-          + " every ship still in the fleet keeps its own percentages.");
-    }
+    return live;
   }
 
   private static void healFleet(CampaignFleetAPI fleet) {

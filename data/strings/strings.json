@@ -1035,5 +1035,12 @@
   "nomad_mgmt_bar": {
     "shortcut_key_in_use": "The game already uses %s, so the Manage button has no shortcut.",
     "button_not_added": "The Manage button could not be added on this game version. Each mod's screen opens from its intel screen entry instead."
+  },
+  "nomad_central": {
+    "ct_income_row": "%s: %s",
+    "ct_work_sized": "%s %s",
+    "ct_hist_enabled": "Centralised the %s: it is now a colony of its own with %s pops.",
+    "ct_hist_disabled": "Ended centralisation on the %s: %s pops returned to the Flotilla and %s left.",
+    "ct_hist_gone": "The %s is gone, and with it its colony of %s pops."
   }
 }

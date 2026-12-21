@@ -219,7 +219,7 @@ public final class NomadModel {
     return GlueRules.spare(fleet.getCargo().getCommodityQuantity(good), reserve);
   }
 
-  private static int ticksPerMonth() {
+  static int ticksPerMonth() {
     return Math.max(1, (int) Global.getSettings().getFloat("economyIterPerMonth"));
   }
 
@@ -316,7 +316,7 @@ public final class NomadModel {
     }
   }
 
-  private static void moveCargo(CargoAPI cargo, Map<String, Float> net) {
+  static void moveCargo(CargoAPI cargo, Map<String, Float> net) {
     if (cargo == null || net.isEmpty()) {
       return;
     }

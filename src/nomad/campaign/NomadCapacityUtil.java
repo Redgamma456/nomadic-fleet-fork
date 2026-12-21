@@ -17,8 +17,17 @@ public class NomadCapacityUtil {
 
   private static final float EPS = 1e-4f;
 
+  // The hullmods that convert cargo and crew: the Nomad hullmods, then the hidden Centralised
+  // hullmod, which converts only a ship that carries neither of them.
+  private static final String[] CONVERTING_IDS = { NomadManager.FLAGSHIP_HULLMOD_ID,
+      NomadManager.MEMBER_HULLMOD_ID, NomadManager.CENTRALISED_HULLMOD_ID };
+
+  public static boolean isCentralised(ShipVariantAPI variant) {
+    return variant != null && variant.hasHullMod(NomadManager.CENTRALISED_HULLMOD_ID);
+  }
+
   private static String nomadModId(ShipVariantAPI variant) {
-    for (String id : NomadManager.ALL_HULLMOD_IDS) {
+    for (String id : CONVERTING_IDS) {
       if (variant.hasHullMod(id)) {
         return id;
       }
@@ -75,6 +84,9 @@ public class NomadCapacityUtil {
           continue;
         }
         ShipVariantAPI variant = m.getVariant();
+        if (isCentralised(variant)) {
+          continue;
+        }
         float[] pair = NomadDedication.of(m, variant);
         String ourId = pair == null ? null : nomadModId(variant);
         ShipHullSpecAPI spec = variant.getHullSpec();
@@ -87,6 +99,19 @@ public class NomadCapacityUtil {
       }
     }
     return new NomadCapacity.Capacity(space, berths);
+  }
+
+  // A centralised ship's own Space and Housing: its converted cargo and crew, by the same
+  // dedication math as a Flotilla ship's share.
+  public static NomadCapacity.Capacity forCentralised(FleetMemberAPI m) {
+    ShipVariantAPI variant = m == null ? null : m.getVariant();
+    ShipHullSpecAPI spec = variant == null ? null : variant.getHullSpec();
+    String ourId = variant == null ? null : nomadModId(variant);
+    if (spec == null || ourId == null) {
+      return new NomadCapacity.Capacity(0f, 0f);
+    }
+    float[] pair = NomadDedication.forMemberMod(m, variant);
+    return delta(m.getStats(), spec, pair[0], pair[1], pair, ourId);
   }
 
   public static NomadCapacity.Capacity forFlotilla(nomad.data.NomadFleetData data,
@@ -138,7 +163,7 @@ public class NomadCapacityUtil {
     }
     String carriedId = null;
     MutableStat.StatMod carried = null;
-    for (String id : NomadManager.ALL_HULLMOD_IDS) {
+    for (String id : CONVERTING_IDS) {
       MutableStat.StatMod mod = b.getMultBonus(id);
       if (mod != null) {
         carriedId = id;

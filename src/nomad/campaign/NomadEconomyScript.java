@@ -39,6 +39,7 @@ public class NomadEconomyScript implements EconomyTickListener {
 
     TickSheet sheet = NomadModel.economyTick(data);
     afterTick(data, sheet, NomadModel.flotillaFleet());
+    NomadColonies.tickAll(data);
   }
 
   private static void afterTick(NomadFleetData data, TickSheet sheet, CampaignFleetAPI fleet) {
@@ -119,6 +120,7 @@ public class NomadEconomyScript implements EconomyTickListener {
       WorksCampaign.onMonthEnd(data);
     }
     WorksCampaign.closeGateMonth(data);
+    NomadColonies.monthEnd(data);
 
     if (data.isPaused() && data.getResidents() >= 1f) {
       MessageIntel intel = new MessageIntel(

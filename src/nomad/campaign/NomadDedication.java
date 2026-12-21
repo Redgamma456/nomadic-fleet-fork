@@ -67,7 +67,8 @@ public final class NomadDedication {
   public static boolean isEditable(ShipVariantAPI variant) {
     return variant != null
         && (variant.hasHullMod(NomadManager.FLAGSHIP_HULLMOD_ID)
-            || variant.hasHullMod(NomadManager.MEMBER_HULLMOD_ID));
+            || variant.hasHullMod(NomadManager.MEMBER_HULLMOD_ID)
+            || variant.hasHullMod(NomadManager.CENTRALISED_HULLMOD_ID));
   }
 
   public static void write(FleetMemberAPI member, ShipVariantAPI variant, float cargoPct,

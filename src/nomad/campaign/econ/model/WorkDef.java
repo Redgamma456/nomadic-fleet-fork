@@ -59,6 +59,14 @@ public final class WorkDef {
     return SCOPE_FLEET.equals(scope);
   }
 
+  // A unique Work (params unique:1) is only ever pre-installed: never built, upgraded or
+  // scrapped by the player. Heart of the Fleet is one.
+  public boolean isUnique() {
+    return sizes.length > 0 && sizes[0].param(PARAM_UNIQUE, 0f) > 0f;
+  }
+
+  public static final String PARAM_UNIQUE = "unique";
+
   public boolean isProduction() {
     for (WorkSize s : sizes) {
       if (!s.makes.isEmpty() || !s.uses.isEmpty()) {
