@@ -195,8 +195,10 @@ public final class NomadColonies {
     }
     s.priorCargoFull = c.isLastCargoFull();
     s.priorFuelFull = c.isLastFuelFull();
-    s.site = NomadMiningResolver.site(null, fleet, s.work(Works.MINING_RIG), catalog,
-        shared.basePrice, NomadModel.rules());
+    // The Flotilla's mining cache: same fleet and system, and the one the survey listener marks.
+    NomadFleetData data = NomadFleetData.getOrNull();
+    s.site = NomadMiningResolver.site(data == null ? null : data.getMiningCache(), fleet,
+        s.work(Works.MINING_RIG), catalog, shared.basePrice, NomadModel.rules());
     return s;
   }
 
