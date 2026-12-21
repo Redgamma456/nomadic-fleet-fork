@@ -406,7 +406,7 @@ public final class NomadWorkHover {
     String why = st.why == NomadWorkCardModel.Why.NEEDS_PREREQ && st.prereq != null
         ? NomadPrereqText.sentence(st.prereq, WorkPrereqChecks.NAMES, NomadFlotillaView.FLOTILLA)
         : NomadWorkCardModel.capFirst(NomadWorkCardModel.whyText(st.why, good,
-            NomadFlotillaView.levelName(view.sheet.needs.level), NomadFlotillaView.FLOTILLA));
+            NomadFlotillaView.FLOTILLA));
     if (!why.isEmpty()) {
       t.addPara(why, NomadWorkCard.toneColor(NomadWorkCardModel.tone(st.shown)), PAD);
     }
@@ -443,13 +443,6 @@ public final class NomadWorkHover {
       }
       case UNSTAFFED:
         t.addPara(NomadStrings.get("nomad_flotilla", "card_unstaffed_tip", name), PAD);
-        if (!view.paused && nomad.campaign.econ.model.Staffing.unstaffedByMin(view.sheet,
-            view.state, w.id, view.catalog, view.rules, view.shared)) {
-          String min = NomadFlotillaView.levelName(view.state.minLevel);
-          String kept = NomadPanelFigures.heads(view.sheet.needs.holdResidents);
-          NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "card_unstaffed_min_tip",
-              min, kept), NomadUi.hl(), min, kept);
-        }
         break;
       case MOTHBALLED:
         t.addPara(NomadStrings.get("nomad_flotilla", "card_mothballed_tip", name), PAD);
@@ -457,7 +450,7 @@ public final class NomadWorkHover {
       case STOPPED:
         if (def.isProduction()) {
           t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_none_run"), PAD);
-        } else if (!view.sheet.needs.level.atLeastSpartan()) {
+        } else if (!view.sheet.upkeep.fed()) {
           t.addPara(NomadStrings.get("nomad_flotilla", "hover_support_rule"), PAD);
         }
         break;
@@ -508,16 +501,9 @@ public final class NomadWorkHover {
         break;
       case NO_SPACE: {
         float heldF = Capacity.spaceHeld(w, view.catalog);
-        float freeF = view.sheet.spaceNeeds();
+        float freeF = view.sheet.spaceFree();
         String held = NomadUi.i(heldF);
         String free = NomadUi.i(freeF);
-        if (heldF <= freeF + 0.01f && view.sheet.needs.holdSpace > 0f) {
-          String min = NomadFlotillaView.levelName(view.state.minLevel);
-          String kept = NomadUi.i(view.sheet.needs.holdSpace);
-          NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "fixui_suspended_min", held,
-              free, min, kept), NomadUi.hl(), held, free, min, kept);
-          break;
-        }
         NomadWorkActions.para(t,
             NomadStrings.get("nomad_flotilla", "fixui_suspended_no_space", held, free),
             NomadUi.hl(), held, free);
@@ -805,8 +791,6 @@ public final class NomadWorkHover {
         return NomadStrings.get("nomad_flotilla", "hover_param_cr");
       case "efficiency":
         return NomadStrings.get("nomad_flotilla", "hover_param_efficiency");
-      case "spartan_efficiency":
-        return NomadStrings.get("nomad_flotilla", "hover_param_spartan_efficiency");
       case "repair_mult":
         return NomadStrings.get("nomad_flotilla", "hover_param_repair_mult");
       case "pd_range":

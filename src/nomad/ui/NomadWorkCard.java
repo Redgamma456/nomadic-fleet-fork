@@ -228,8 +228,7 @@ public final class NomadWorkCard {
     String good = NomadFlotillaView.reasonName(st, line.w);
     String text = st.residentsShort > 0
         ? NomadWorkCardModel.shortLine(st.residentsShort, NomadFlotillaView.FLOTILLA)
-        : NomadWorkCardModel.lineReason(st.why, good,
-            NomadFlotillaView.levelName(view.sheet.needs.level), NomadFlotillaView.FLOTILLA);
+        : NomadWorkCardModel.lineReason(st.why, good, NomadFlotillaView.FLOTILLA);
     ReasonLine at = NomadWorkCardModel.reasonLine(text, good,
         st.good != null && NomadWorkHover.goodIcon(st.good) != null, line.w, NomadUi.PARA);
     if (!at.before.isEmpty()) {

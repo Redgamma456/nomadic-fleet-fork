@@ -2,7 +2,6 @@ package nomad.ui;
 
 import java.util.List;
 
-import nomad.campaign.econ.model.BasicNeeds;
 
 public final class NomadBuildPickerLayout {
 
@@ -254,28 +253,5 @@ public final class NomadBuildPickerLayout {
 
   public static float sumLabelWidth(float gridW) {
     return Math.max(0f, gridW - 2f * SUM_FIGURE_W - SUM_REQUIRES_W);
-  }
-
-  public static final class Sum {
-
-    public final float spaceNow;
-    public final float spaceAfter;
-    public final float spaceRequired;
-    public final float residentsNow;
-    public final float residentsAfter;
-    public final float residentsRequired;
-
-    private Sum(BasicNeeds.Reading now, BasicNeeds.Reading after) {
-      this.spaceNow = now.haveSpace;
-      this.spaceAfter = after.haveSpace;
-      this.spaceRequired = after.wantSpace;
-      this.residentsNow = now.haveResidents;
-      this.residentsAfter = after.haveResidents;
-      this.residentsRequired = after.wantResidents;
-    }
-  }
-
-  public static Sum sum(BasicNeeds.Reading now, BasicNeeds.Reading after) {
-    return new Sum(now, after);
   }
 }

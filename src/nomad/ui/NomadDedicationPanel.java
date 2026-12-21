@@ -29,7 +29,7 @@ import nomad.campaign.econ.ShareOutcome;
 import nomad.campaign.econ.ShellRules;
 import nomad.campaign.econ.SplitShortfall;
 import nomad.campaign.econ.model.FlotillaState;
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.data.NomadFleetData;
@@ -74,7 +74,7 @@ public class NomadDedicationPanel implements CustomUIPanelPlugin {
   private CustomPanelAPI outcomeSeat;
   private TooltipMakerAPI outcomeLines;
   private NomadNeedsPicture picture;
-  private NeedsLevel pictureLevel;
+  private Upkeep.Tier pictureTier;
   private boolean pictureMade;
   private boolean flotillaRead;
   private FlotillaState flotillaAtOpen;
@@ -455,21 +455,21 @@ public class NomadDedicationPanel implements CustomUIPanelPlugin {
           NomadDedicationLayout.OUTCOME_LINE_CHARS);
     }
     outcomeSeat.addUIElement(outcomeLines).inTL(NomadDedicationLayout.OUTCOME_TEXT_X, textY);
-    showPicture(o == null ? null : o.shortfall.levelAfter, o != null);
+    showPicture(o == null ? null : o.shortfall.tierAfter, o != null);
   }
 
-  private void showPicture(NeedsLevel level, boolean predicted) {
+  private void showPicture(Upkeep.Tier tier, boolean predicted) {
     if (!predicted) {
       picture = null;
       pictureMade = false;
       return;
     }
-    if (pictureMade && level == pictureLevel) {
+    if (pictureMade && tier == pictureTier) {
       return;
     }
-    picture = NomadNeedsPicture.of(level,
+    picture = NomadNeedsPicture.of(tier,
         NomadDedicationLayout.PICTURE_W / NomadDedicationLayout.PICTURE_H);
-    pictureLevel = level;
+    pictureTier = tier;
     pictureMade = true;
   }
 
@@ -530,25 +530,19 @@ public class NomadDedicationPanel implements CustomUIPanelPlugin {
       float firstPad, float linePad, int lineChars) {
     SplitShortfall s = o.shortfall;
     WorkCatalog catalog = NomadModel.catalog();
-    String level = NomadFlotillaView.levelName(s.levelAfter);
+    String level = NomadFlotillaView.tierName(s.tierAfter);
     float pad = firstPad;
     for (ShareOutcome.Line line : lines) {
       switch (line) {
-        case LEVEL_LEAVE: {
-          String leaving = NomadUi.pct(s.leavePerMonthAfter);
-          say(t, pad, NomadUi.warn(),
-              NomadStrings.get("nomad_flotilla", "confirm_leave", level, leaving), level, leaving);
+        case TIER_DOWN:
+          say(t, pad, s.tierAfter.fed() ? NomadUi.warn() : NomadUi.bad(),
+              NomadStrings.get("nomad_flotilla", "needs_after_down", level), level);
           break;
-        }
-        case LEVEL_DOWN:
-          say(t, pad, NomadUi.warn(), NomadStrings.get("nomad_flotilla", "needs_after_down", level),
-              level);
-          break;
-        case LEVEL_UP:
+        case TIER_UP:
           say(t, pad, NomadUi.good(), NomadStrings.get("nomad_flotilla", "needs_after_up", level),
               level);
           break;
-        case LEVEL_SAME:
+        case TIER_SAME:
           say(t, pad, NomadUi.hl(), NomadStrings.get("nomad_flotilla", "needs_after_same", level),
               level);
           break;

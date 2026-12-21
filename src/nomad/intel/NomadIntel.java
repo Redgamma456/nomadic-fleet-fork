@@ -130,9 +130,9 @@ public class NomadIntel extends BaseIntelPlugin {
         && view.status != NomadEconView.Status.DETACHED;
     if (live) {
       info.addPara(NomadStrings.get("nomad_flotilla", "ui4_intel_needs"), 3f,
-          new Color[] {NomadHomeColumn.levelColor(view.level),
+          new Color[] {NomadHomeColumn.tierColor(view.tier),
               NomadHomeColumn.efficiencyColor(view.efficiency)},
-          NomadFlotillaView.levelName(view.level), NomadUi.pct(view.efficiency));
+          NomadFlotillaView.tierName(view.tier), NomadUi.pct(view.efficiency));
     } else {
       info.addPara(statusLine(view), statusColor(view), 3f);
     }

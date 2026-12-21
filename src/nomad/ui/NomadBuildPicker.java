@@ -17,9 +17,8 @@ import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
-import nomad.campaign.econ.model.BasicNeeds;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Staffing;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.works.WorkPrereqChecks;
@@ -40,11 +39,11 @@ public final class NomadBuildPicker {
 
   public static void build(CustomPanelAPI panel, float w, float h, NomadFlotillaView view) {
     String noteText = text("ui2_picker_note", NomadUi.i(view.shared.workBuildDays));
-    NeedsLevel now = view.sheet == null ? null : view.sheet.needs.level;
+    Upkeep.Tier now = view.sheet == null ? null : view.sheet.upkeep.tier;
     NomadNeedsTag.Common common = common(view, now);
     String once = common.sayOnce()
-        ? NomadNeedsTag.once(now, common.after(), common.leave(), common.effNow(),
-            common.effAfter(), NomadFlotillaView.FLOTILLA)
+        ? NomadNeedsTag.once(now, common.after(), common.effNow(), common.effAfter(),
+            NomadFlotillaView.FLOTILLA)
         : null;
     int onceLines = once == null ? 0 : 1;
     int noteLines = Math.max(1, Math.min(NomadBuildPickerLayout.NOTE_MAX_LINES - 1 - onceLines,
@@ -64,7 +63,7 @@ public final class NomadBuildPicker {
       if (once != null) {
         NomadCell.box(panel, at.note.x, at.note.y + noteH, at.note.w,
             NomadBuildPickerLayout.LINE_H, NomadText.fit(once, at.note.w, NomadUi.PARA),
-            toneColor(NomadNeedsTag.tone(now, common.after(), common.leave())), Alignment.TL,
+            toneColor(NomadNeedsTag.tone(now, common.after())), Alignment.TL,
             0f);
         noteH += NomadBuildPickerLayout.LINE_H;
       }
@@ -155,25 +154,15 @@ public final class NomadBuildPicker {
     NomadCell.place(panel, el, cols.x[col], y);
   }
 
-  private static NomadNeedsTag.Common common(NomadFlotillaView view, NeedsLevel now) {
+  private static NomadNeedsTag.Common common(NomadFlotillaView view, Upkeep.Tier now) {
     NomadNeedsTag.Common common = new NomadNeedsTag.Common();
     for (WorkDef def : view.unbuilt()) {
       WorkOrders.Quote q = view.quoteBuild(def.id);
       if (!reasonInstead(q)) {
-        BasicNeeds.Reading after = view.needsAfterBuild(def.id);
-        common.add(view.paused, now, after.level, view.wouldStartLeaving(after), effNow(view),
-            effAt(view, after.level));
+        common.add(view.paused, now, q.after.tier, q.efficiencyBefore, q.efficiencyAfter);
       }
     }
     return common;
-  }
-
-  private static float effNow(NomadFlotillaView view) {
-    return view.sheet == null ? 0f : view.sheet.efficiency;
-  }
-
-  private static float effAt(NomadFlotillaView view, NeedsLevel level) {
-    return view.sheet == null || level == null ? 0f : BasicNeeds.efficiencyAt(view.sheet, level);
   }
 
   private static boolean reasonInstead(WorkOrders.Quote q) {
@@ -186,14 +175,13 @@ public final class NomadBuildPicker {
     WorkSize first = def.size(1);
     final WorkOrders.Quote q = view.quoteBuild(def.id);
     final boolean canBuild = view.live && q.allowed();
-    NeedsLevel now = view.sheet == null ? null : view.sheet.needs.level;
+    Upkeep.Tier now = view.sheet == null ? null : view.sheet.upkeep.tier;
     boolean lacking = q.refusal == WorkOrders.Refusal.NEEDS_PREREQ && !q.unmet.isEmpty();
     boolean noSpace = q.refusal == WorkOrders.Refusal.NO_SPACE;
     final NomadPanelFigures.BuildOutlook outlook = view.outlookBuild(def.id);
-    BasicNeeds.Reading after = view.needsAfterBuild(def.id);
     NomadNeedsTag level = lacking || noSpace ? null
-        : NomadNeedsTag.of(view.paused, now, after.level, view.wouldStartLeaving(after),
-            effNow(view), effAt(view, after.level), NomadFlotillaView.FLOTILLA, NomadUi.PARA,
+        : NomadNeedsTag.of(view.paused, now, q.after.tier, q.efficiencyBefore,
+            q.efficiencyAfter, NomadFlotillaView.FLOTILLA, NomadUi.PARA,
             NomadBuildPickerLayout.NEEDS_W);
     boolean unstaffed = !lacking && !noSpace && outlook != null && outlook.unstaffed();
     TooltipMakerAPI.TooltipCreator hover = lacking || noSpace || outlook == null
@@ -216,7 +204,7 @@ public final class NomadBuildPicker {
             NomadFlotillaView.FLOTILLA)
         : noSpace ? text("ui2_picker_needs_space",
             NomadPanelFigures.heads(Math.max(1f,
-                (float) Math.ceil(q.space - (q.spaceFree - q.holdSpace)))))
+                (float) Math.ceil(q.space - q.spaceFree))))
         : null;
     String shortOf = !tagged || !unstaffed ? null : NomadText.fit(
         NomadWorkCardModel.shortLine(Math.max(1, (int) Math.ceil(outlook.staffShort)),
@@ -438,9 +426,8 @@ public final class NomadBuildPicker {
         NomadWorkHover.write(t, view, def.id);
         t.addSectionHeading(text("hover_picker_col_needs"), NomadUi.base(), NomadUi.dark(),
             Alignment.MID, OPAD);
-        cause(t, view, q, outlook.running);
         notes(t, view, outlook);
-        NomadCrewPanel.levelAfter(t, view, outlook.running);
+        NomadCrewPanel.upkeepAfter(t, view, q.after);
         String needs = NomadWorkPanel.needsLine(q);
         if (needs != null) {
           t.addPara(needs, NomadUi.text(), PAD);
@@ -465,28 +452,6 @@ public final class NomadBuildPicker {
     for (NomadPanelFigures.StaffMove stop : outlook.stops) {
       t.addPara(text("ui2_picker_stops", view.workName(stop.workId)), NomadUi.warn(), PAD);
     }
-  }
-
-  private static void cause(TooltipMakerAPI t, NomadFlotillaView view, WorkOrders.Quote q,
-      BasicNeeds.Reading after) {
-    NomadNeedsTag.Taken taken = NomadNeedsTag.taken(
-        NomadBuildPickerLayout.sum(view.sheet.needs, after), q.space);
-    if (taken == null) {
-      return;
-    }
-    String space = NomadPanelFigures.heads(taken.space);
-    String residents = NomadPanelFigures.heads(taken.residents);
-    LabelAPI l;
-    if (taken.split()) {
-      String work = NomadPanelFigures.heads(taken.work);
-      String stores = NomadPanelFigures.heads(taken.stores);
-      l = t.addPara(text("ui2_picker_needs_cause_stores", space, work, stores, residents), OPAD);
-      l.setHighlight(space, work, stores, residents);
-    } else {
-      l = t.addPara(text("ui2_picker_needs_cause", space, residents), OPAD);
-      l.setHighlight(space, residents);
-    }
-    l.setHighlightColor(NomadUi.hl());
   }
 
   private static void buildTip(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def,
@@ -522,26 +487,24 @@ public final class NomadBuildPicker {
   private static void sum(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def,
       WorkOrders.Quote q, float width) {
     NomadPanelFigures.BuildOutlook outlook = view.outlookBuild(def.id);
-    BasicNeeds.Reading after = view.needsAfterBuild(def.id);
-    NomadBuildPickerLayout.Sum s = NomadBuildPickerLayout.sum(view.sheet.needs, after);
+    Upkeep.Reading now = view.sheet.upkeep;
+    Upkeep.Reading after = q.after;
     t.addSectionHeading(text("hover_picker_col_needs"), NomadUi.base(), NomadUi.dark(),
         Alignment.MID, OPAD);
-    String normal = NomadFlotillaView.levelName(NeedsLevel.NORMAL);
     sumRow(t, width, PAD, "", NomadUi.gray(), text("ui2_tip_col_now"), NomadUi.gray(),
-        text("ui2_tip_col_after"), NomadUi.gray(), text("ui2_tip_col_requires", normal),
-        NomadUi.gray());
-    sumRow(t, width, 0f, text("panels_space_title"), NomadUi.text(),
-        NomadPanelFigures.heads(s.spaceNow), NomadUi.text(),
-        NomadPanelFigures.heads(s.spaceAfter), NomadUi.hl(),
-        NomadPanelFigures.heads(s.spaceRequired), NomadUi.text());
-    sumRow(t, width, 0f, text("panels_residents_title"), NomadUi.text(),
-        NomadPanelFigures.heads(s.residentsNow), NomadUi.text(),
-        NomadPanelFigures.heads(s.residentsAfter), NomadUi.hl(),
-        NomadPanelFigures.heads(s.residentsRequired), NomadUi.text());
+        text("ui2_tip_col_after"), NomadUi.gray(), text("ui2_tip_col_stock"), NomadUi.gray());
+    for (String good : Upkeep.GOODS) {
+      Upkeep.Line was = now.line(good);
+      Upkeep.Line then = after.line(good);
+      sumRow(t, width, 0f, NomadUi.commodityName(good), NomadUi.text(),
+          NomadNeedsTip.amount(was.perMonth), NomadUi.text(),
+          NomadNeedsTip.amount(then.perMonth), NomadNeedsTip.stateColor(then),
+          NomadPanelFigures.heads((float) Math.floor(then.stock)), NomadUi.text());
+    }
     if (outlook != null) {
       notes(t, view, outlook);
     }
-    NomadCrewPanel.levelAfter(t, view, after);
+    NomadCrewPanel.upkeepAfter(t, view, after);
     String needs = NomadWorkPanel.needsLine(q);
     if (needs != null) {
       t.addPara(needs, NomadUi.text(), PAD);

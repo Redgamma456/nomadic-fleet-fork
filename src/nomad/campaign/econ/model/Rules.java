@@ -9,20 +9,18 @@ import nomad.campaign.econ.SurvivalRules;
 
 public final class Rules {
 
-  public float needsSpacePerResident;
-  public float needsStaffPerResident;
-  public float needsNormalDifficultyWantMult;
-  public float needsStoryDifficultyWantMult;
+  public float upkeepFoodPopsPerUnit;
+  public float upkeepDomesticPopsPerUnit;
+  public float upkeepLuxuryPopsPerUnit;
+  public float upkeepFoodShortEfficiency;
+  public float upkeepDomesticBonus;
+  public float upkeepLuxuryBonus;
+  public float upkeepGrowthPerYear;
 
   public float needsTierRelief;
   public float needsReliefCap;
   public float needsItemTiers;
   public float needsRequirementFloor;
-
-  private final float[] provision = new float[NeedsLevel.values().length];
-  private final float[] efficiency = new float[NeedsLevel.values().length];
-  private final float[] leavePerMonth = new float[NeedsLevel.values().length];
-  private final float[] growthPerYear = new float[NeedsLevel.values().length];
 
   public float storeSpacePerUnit;
   public float fullereneSpoolSpace;
@@ -52,22 +50,17 @@ public final class Rules {
 
   public static Rules build(EconConstants.FloatSource src) {
     Rules k = new Rules();
-    k.needsSpacePerResident = src.get("nomad_bn_space_per_resident", 1.0f);
-    k.needsStaffPerResident = src.get("nomad_bn_staff_per_resident", 0.35f);
-    k.needsNormalDifficultyWantMult = src.get("nomad_bn_normal_difficulty_want_mult", 0.80f);
-    k.needsStoryDifficultyWantMult = src.get("nomad_bn_story_difficulty_want_mult", 0.64f);
+    k.upkeepFoodPopsPerUnit = src.get("nomad_upkeep_food_pops_per_unit", 100f);
+    k.upkeepDomesticPopsPerUnit = src.get("nomad_upkeep_domestic_pops_per_unit", 200f);
+    k.upkeepLuxuryPopsPerUnit = src.get("nomad_upkeep_luxury_pops_per_unit", 500f);
+    k.upkeepFoodShortEfficiency = src.get("nomad_upkeep_food_short_efficiency", 0.20f);
+    k.upkeepDomesticBonus = src.get("nomad_upkeep_domestic_bonus", 0.22f);
+    k.upkeepLuxuryBonus = src.get("nomad_upkeep_luxury_bonus", 0.22f);
+    k.upkeepGrowthPerYear = src.get("nomad_upkeep_growth_per_year", 0.02f);
     k.needsTierRelief = src.get("nomad_bn_tier_relief", 0.01f);
     k.needsReliefCap = src.get("nomad_bn_tier_relief_cap", 0.40f);
     k.needsItemTiers = src.get("nomad_bn_item_tiers", 1f);
     k.needsRequirementFloor = src.get("nomad_bn_requirement_floor", 0.25f);
-
-    level(k, src, NeedsLevel.NON_EXISTENT, 0.0f, 0.0f, 0.10f, 0.0f);
-    level(k, src, NeedsLevel.DECREPIT, 0.40f, 0.30f, 0.04f, 0.0f);
-    level(k, src, NeedsLevel.SPARTAN, 0.70f, 0.70f, 0.0f, 0.0f);
-    level(k, src, NeedsLevel.NORMAL, 1.00f, 1.00f, 0.0f, 0.02f);
-    level(k, src, NeedsLevel.NICE, 1.25f, 1.05f, 0.0f, 0.04f);
-    level(k, src, NeedsLevel.LAVISH, 1.60f, 1.10f, 0.0f, 0.06f);
-    level(k, src, NeedsLevel.OPULENT, 2.00f, 1.15f, 0.0f, 0.08f);
 
     k.survivalFuelInputStep = src.get("nomad_survival_fuel_plant_input_step", 1.1628f);
     k.productionMult = src.get("nomad_yield_mult_override", 1.0f);
@@ -89,34 +82,19 @@ public final class Rules {
     return k;
   }
 
-  private static void level(Rules k, EconConstants.FloatSource src, NeedsLevel level,
-      float provision, float efficiency, float leave, float growth) {
-    String p = "nomad_bn_" + level.key;
-    int i = level.ordinal();
-    k.provision[i] = src.get(p + "_provision", provision);
-    k.efficiency[i] = src.get(p + "_efficiency", efficiency);
-    k.leavePerMonth[i] = src.get(p + "_leave_per_month", leave);
-    k.growthPerYear[i] = src.get(p + "_growth_per_year", growth);
-  }
-
   public Map<String, Float> flatten() {
     Map<String, Float> m = new LinkedHashMap<String, Float>();
-    m.put("nomad_bn_space_per_resident", needsSpacePerResident);
-    m.put("nomad_bn_staff_per_resident", needsStaffPerResident);
-    m.put("nomad_bn_normal_difficulty_want_mult", needsNormalDifficultyWantMult);
-    m.put("nomad_bn_story_difficulty_want_mult", needsStoryDifficultyWantMult);
+    m.put("nomad_upkeep_food_pops_per_unit", upkeepFoodPopsPerUnit);
+    m.put("nomad_upkeep_domestic_pops_per_unit", upkeepDomesticPopsPerUnit);
+    m.put("nomad_upkeep_luxury_pops_per_unit", upkeepLuxuryPopsPerUnit);
+    m.put("nomad_upkeep_food_short_efficiency", upkeepFoodShortEfficiency);
+    m.put("nomad_upkeep_domestic_bonus", upkeepDomesticBonus);
+    m.put("nomad_upkeep_luxury_bonus", upkeepLuxuryBonus);
+    m.put("nomad_upkeep_growth_per_year", upkeepGrowthPerYear);
     m.put("nomad_bn_tier_relief", needsTierRelief);
     m.put("nomad_bn_tier_relief_cap", needsReliefCap);
     m.put("nomad_bn_item_tiers", needsItemTiers);
     m.put("nomad_bn_requirement_floor", needsRequirementFloor);
-    for (NeedsLevel level : NeedsLevel.values()) {
-      String p = "nomad_bn_" + level.key;
-      int i = level.ordinal();
-      m.put(p + "_provision", provision[i]);
-      m.put(p + "_efficiency", efficiency[i]);
-      m.put(p + "_leave_per_month", leavePerMonth[i]);
-      m.put(p + "_growth_per_year", growthPerYear[i]);
-    }
     m.put("nomad_survival_fuel_plant_input_step", survivalFuelInputStep);
     m.put("nomad_yield_mult_override", productionMult);
     m.put("nomad_autoforge_yield_mult_override", foundryMult);
@@ -133,48 +111,25 @@ public final class Rules {
     return m;
   }
 
-  public float provision(NeedsLevel level) {
-    return provision[level.ordinal()];
-  }
-
-  public float efficiency(NeedsLevel level) {
-    return efficiency[level.ordinal()];
-  }
-
-  public float leavePerMonth(NeedsLevel level) {
-    return leavePerMonth[level.ordinal()];
-  }
-
-  public float growthPerYear(NeedsLevel level) {
-    return growthPerYear[level.ordinal()];
-  }
-
-  public NeedsLevel levelFor(float provisionValue) {
-    NeedsLevel[] levels = NeedsLevel.values();
-    NeedsLevel found = NeedsLevel.NON_EXISTENT;
-    for (NeedsLevel level : levels) {
-      if (provisionValue >= provision[level.ordinal()]) {
-        found = level;
-      }
+  public float upkeepPopsPerUnit(String good) {
+    if (Commod.FOOD.equals(good)) {
+      return upkeepFoodPopsPerUnit;
     }
-    return found;
-  }
-
-  public float wantMult(boolean normalOrStory, boolean storyDifficulty) {
-    return storyDifficulty ? needsStoryDifficultyWantMult
-        : normalOrStory ? needsNormalDifficultyWantMult : 1f;
+    if (Commod.DOMESTIC_GOODS.equals(good)) {
+      return upkeepDomesticPopsPerUnit;
+    }
+    if (Commod.LUXURY_GOODS.equals(good)) {
+      return upkeepLuxuryPopsPerUnit;
+    }
+    return 0f;
   }
 
   public void applyPlayerSettings(float productionMult, float foundryMult,
       float normalGrowthPerYear) {
     this.productionMult = productionMult;
     this.foundryMult = foundryMult;
-    float normal = growthPerYear[NeedsLevel.NORMAL.ordinal()];
-    if (normal > 0f && normalGrowthPerYear >= 0f) {
-      float factor = normalGrowthPerYear / normal;
-      for (int i = 0; i < growthPerYear.length; i++) {
-        growthPerYear[i] *= factor;
-      }
+    if (normalGrowthPerYear >= 0f) {
+      this.upkeepGrowthPerYear = normalGrowthPerYear;
     }
   }
 

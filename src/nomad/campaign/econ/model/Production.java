@@ -452,16 +452,7 @@ public final class Production {
 
   public static float detachedRoom(TickSheet t) {
     if (Float.isNaN(t.detachedRoomAtFit)) {
-      float perUnit = Stores.spacePerUnit(t.s.storyDifficulty, t.k, t.shared);
-      float targets = 0f;
-      for (TickSheet.Store store : t.stores.values()) {
-        targets += store.target * perUnit;
-      }
-      NeedsLevel level = BasicNeeds.read(t.space - t.spaceWorks - targets,
-          t.residentsInNeeds(), t.residents, t.s.normalOrStory, t.s.storyDifficulty,
-          t.requirementFactor(), t.k).level;
-      t.detachedRoomAtFit = t.spaceNeeds() - BasicNeeds.spaceWanted(level, t.residents,
-          t.s.normalOrStory, t.s.storyDifficulty, t.requirementFactor(), t.k);
+      t.detachedRoomAtFit = t.spaceFree();
     }
     return Math.max(0f, t.detachedRoomAtFit - t.spaceTaken);
   }

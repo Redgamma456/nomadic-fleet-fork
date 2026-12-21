@@ -118,7 +118,7 @@ storm_shielding_workshop_1,storm_shielding_workshop,1,Storm Shielding Workshop,C
 passenger_terminal_1,passenger_terminal,1,Passenger Terminal,Fortune,flotilla,75,25,25000,,,,,,
 purchasing_office_1,purchasing_office,1,Purchasing Office,Fortune,flotilla,70,20,15000,,,,,,
 tug_bay_1,tug_bay,1,Tug Bay,Fleet,fleet,90,25,25000,,,,,,
-panopticon_1,panopticon,1,Panopticon,Fortune,flotilla,70,25,25000,,,spartan_efficiency:0.30;needs_raise:1,,,
+panopticon_1,panopticon,1,Panopticon,Fortune,flotilla,70,25,25000,,,needs_raise:1,,,
 restoration_bay_1,restoration_bay,1,Restoration Bay,Fleet,fleet,70,25,25000,,,,,,
 domain_parts_workshop_1,domain_parts_workshop,1,Domain Parts Workshop,Economy,flotilla,70,25,25000,,,,,,
 gate_freight_office_1,gate_freight_office,1,Gate Freight Office,Economy,flotilla,75,75,3500,,,credits_per_month:300,,,

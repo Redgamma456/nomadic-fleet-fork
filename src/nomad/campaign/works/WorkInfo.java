@@ -170,6 +170,9 @@ public final class WorkInfo {
   }
 
   private static String amenityLine(String id, WorkSize at) {
+    if (Works.PANOPTICON.equals(id)) {
+      return card("wk_card_panopticon", pct(at.param(Requirement.PARAM_RAISE, 0f) * tierRelief()));
+    }
     if (!Works.AMENITIES.contains(id)) {
       return null;
     }
@@ -224,8 +227,6 @@ public final class WorkInfo {
         return card(key(label, "purchasing_office"), pct(l.rebateFrac));
       case Works.TUG_BAY:
         return card(key(label, "tug_bay"), n(l.burn));
-      case Works.PANOPTICON:
-        return card("wk_card_panopticon", pct(l.spartanEfficiency));
       case Works.RESTORATION_BAY:
         return card(key(label, "restoration_bay"));
       case Works.DOMAIN_PARTS_WORKSHOP:

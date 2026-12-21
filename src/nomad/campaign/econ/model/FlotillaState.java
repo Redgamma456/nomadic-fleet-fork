@@ -18,8 +18,7 @@ public final class FlotillaState {
   public boolean priorPaused;
   public boolean detached;
   public float detachedSuppliesPerMonth;
-  public NeedsLevel priorLevel;
-  public NeedsLevel minLevel = NeedsLevel.NON_EXISTENT;
+  public Upkeep.Tier priorTier;
   public boolean migrantsOff;
 
   public List<WorkState> works = new ArrayList<WorkState>();
@@ -103,8 +102,7 @@ public final class FlotillaState {
     c.priorPaused = priorPaused;
     c.detached = detached;
     c.detachedSuppliesPerMonth = detachedSuppliesPerMonth;
-    c.priorLevel = priorLevel;
-    c.minLevel = minLevel;
+    c.priorTier = priorTier;
     c.migrantsOff = migrantsOff;
     for (WorkState w : works) {
       c.works.add(w.copy());

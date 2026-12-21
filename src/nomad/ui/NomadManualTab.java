@@ -175,6 +175,13 @@ public final class NomadManualTab {
         NomadUi.pct(Brokerage.feeEfficiency(1.3f, NomadModel.rules())));
     f.put("needs_tier_relief", NomadUi.pct(NomadModel.rules().needsTierRelief));
     f.put("needs_relief_cap", NomadUi.pct(NomadModel.rules().needsReliefCap));
+    f.put("upkeep_food_pops", NomadUi.i(NomadModel.rules().upkeepFoodPopsPerUnit));
+    f.put("upkeep_domestic_pops", NomadUi.i(NomadModel.rules().upkeepDomesticPopsPerUnit));
+    f.put("upkeep_luxury_pops", NomadUi.i(NomadModel.rules().upkeepLuxuryPopsPerUnit));
+    f.put("upkeep_short_efficiency", NomadUi.pct(NomadModel.rules().upkeepFoodShortEfficiency));
+    f.put("upkeep_domestic_bonus", NomadUi.pct(NomadModel.rules().upkeepDomesticBonus));
+    f.put("upkeep_luxury_bonus", NomadUi.pct(NomadModel.rules().upkeepLuxuryBonus));
+    f.put("upkeep_growth", NomadUi.pct(NomadModel.rules().upkeepGrowthPerYear));
     f.put("reserve_days_supplies",
         NomadUi.i(NomadSettings.getFloat("nomad_autotransfer_reserve_days_supplies", 30f)));
     f.put("reserve_ly_fuel",

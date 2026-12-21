@@ -232,8 +232,7 @@ public final class NomadWorkCardModel {
     return Character.toUpperCase(s.charAt(0)) + s.substring(1);
   }
 
-  public static String lineReason(Why why, String goodName, String levelName,
-      Strings flotillaStrings) {
+  public static String lineReason(Why why, String goodName, Strings flotillaStrings) {
     if (why == Why.RETURNING) {
       return capFirst(flotillaStrings.get("ui2_reason_returning"));
     }
@@ -252,7 +251,7 @@ public final class NomadWorkCardModel {
     if (why == Why.MARINES_NO_ROOM) {
       return capFirst(flotillaStrings.get("card_reason_marines_no_room"));
     }
-    return capFirst(whyText(why, goodName, levelName, flotillaStrings));
+    return capFirst(whyText(why, goodName, flotillaStrings));
   }
 
   public static String shortLine(int residentsShort, Strings flotillaStrings) {
@@ -352,7 +351,7 @@ public final class NomadWorkCardModel {
   }
 
   public static Shown shown(WorkState w, WorkStatus status, boolean paused,
-      boolean production, boolean needsAtLeastSpartan, float efficiency) {
+      boolean production, boolean fed, float efficiency) {
     if (paused || status == null) {
       if (w != null && w.suspended) {
         return Shown.SUSPENDED;
@@ -383,7 +382,7 @@ public final class NomadWorkCardModel {
       default:
         break;
     }
-    if (efficiency <= 0f || !production && !needsAtLeastSpartan) {
+    if (efficiency <= 0f || !production && !fed) {
       return Shown.STOPPED;
     }
     return Shown.RUNNING;
@@ -624,7 +623,7 @@ public final class NomadWorkCardModel {
       Why suspended) {
     TickSheet.WorkRun run = w == null ? null : sheet.run(w.id);
     Shown shown = shown(w, run == null ? null : run.status, sheet.s.paused,
-        def == null || def.isProduction(), sheet.needs.level.atLeastSpartan(), sheet.efficiency);
+        def == null || def.isProduction(), sheet.upkeep.fed(), sheet.efficiency);
     if (shown == Shown.RUNNING && def != null && !def.isProduction() && run != null
         && !run.effectOn) {
       shown = Shown.STOPPED;
@@ -674,8 +673,7 @@ public final class NomadWorkCardModel {
     }
   }
 
-  public static String whyText(Why why, String goodName, String levelName,
-      Strings flotillaStrings) {
+  public static String whyText(Why why, String goodName, Strings flotillaStrings) {
     if (why == null) {
       return "";
     }
@@ -712,7 +710,7 @@ public final class NomadWorkCardModel {
       case NO_RESIDENTS:
         return flotillaStrings.get("fixui_reason_no_residents");
       case NEEDS_LEVEL:
-        return flotillaStrings.get("fixui_reason_needs", levelName == null ? "" : levelName);
+        return flotillaStrings.get("fixui_reason_needs");
       case NO_FLAGSHIP:
         return flotillaStrings.get("fixui_reason_no_flagship");
       case RETURNING:
@@ -733,13 +731,13 @@ public final class NomadWorkCardModel {
     }
   }
 
-  public static String stateText(Shown shown, Why why, String goodName, String levelName,
-      int daysLeft, Strings flotillaStrings) {
+  public static String stateText(Shown shown, Why why, String goodName, int daysLeft,
+      Strings flotillaStrings) {
     if (shown == Shown.BUILDING) {
       return flotillaStrings.get("cards_status_building", Integer.valueOf(daysLeft));
     }
     String name = shownName(shown, flotillaStrings);
-    String reason = whyText(why, goodName, levelName, flotillaStrings);
+    String reason = whyText(why, goodName, flotillaStrings);
     if (why == Why.NEEDS_PREREQ && !reason.isEmpty()) {
       reason = Character.toLowerCase(reason.charAt(0)) + reason.substring(1);
     }

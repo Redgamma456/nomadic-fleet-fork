@@ -202,10 +202,6 @@ public final class GlueRules {
     return out;
   }
 
-  public static boolean levelAlarm(NeedsLevel now, float oldOrdinal) {
-    return now != null && !now.atLeastNormal() && now.ordinal() < Math.round(oldOrdinal);
-  }
-
   private static float value(Map.Entry<String, Float> units, Map<String, Float> prices) {
     Float price = prices.get(units.getKey());
     if (price == null || units.getValue() == null) {

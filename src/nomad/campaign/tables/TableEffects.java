@@ -258,7 +258,7 @@ public final class TableEffects {
       return new Payload();
     }
     return runWorkTick(sheet.shared, runningPlugins(sheet), sheet.efficiency, sheet.monthFrac,
-        sheet.residents, sheet.s.detached, sheet.needs.level.atLeastSpartan(), problems);
+        sheet.residents, sheet.s.detached, sheet.upkeep.fed(), problems);
   }
 
   public static Payload runItemTick(TickSheet sheet, List<String> problems) {
@@ -270,7 +270,7 @@ public final class TableEffects {
       return new Payload();
     }
     return runItemTick(sheet.shared, sheet.s.items, sheet.efficiency, sheet.monthFrac,
-        sheet.residents, sheet.s.detached, sheet.needs.level.atLeastSpartan(), problems);
+        sheet.residents, sheet.s.detached, sheet.upkeep.fed(), problems);
   }
 
   public static Payload runWorkTick(EconConstants k, Map<String, Integer> running,

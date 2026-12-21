@@ -1,6 +1,6 @@
 package nomad.ui;
 
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 
 public final class NomadDedicationLayout {
 
@@ -41,12 +41,12 @@ public final class NomadDedicationLayout {
     return contentW() - OUTCOME_TEXT_X;
   }
 
-  public static NeedsLevel pictureLevel(NeedsLevel level) {
-    return level == null || level == NeedsLevel.NON_EXISTENT ? NeedsLevel.DECREPIT : level;
+  public static Upkeep.Tier pictureTier(Upkeep.Tier tier) {
+    return tier == null ? Upkeep.Tier.SHORT : tier;
   }
 
-  public static boolean pictureDimmed(NeedsLevel level) {
-    return level == null || level == NeedsLevel.NON_EXISTENT;
+  public static boolean pictureDimmed(Upkeep.Tier tier) {
+    return tier == null;
   }
 
   public static final float WIDTH = 664f;

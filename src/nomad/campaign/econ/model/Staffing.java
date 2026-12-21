@@ -27,8 +27,6 @@ public final class Staffing {
 
     private final Map<String, Float> own = new LinkedHashMap<String, Float>();
     float working;
-    float nextTakenAt = Float.POSITIVE_INFINITY;
-    final java.util.Set<String> returning = new java.util.HashSet<String>();
 
     boolean staffed(String workId) {
       return own.containsKey(workId);
@@ -64,14 +62,9 @@ public final class Staffing {
   }
 
   static Plan plan(TickSheet t) {
-    return plan(t, t.residents);
-  }
-
-  static Plan plan(TickSheet t, float residents) {
     Plan plan = new Plan();
-    float aboard = Math.max(0f, residents);
-    float h = holdShare(t);
-    float left = Math.max(0f, aboard * (1f - h));
+    float aboard = Math.max(0f, t.residents);
+    float left = aboard;
     int places = Roster.limit(aboard, t.k);
     for (TickSheet.WorkRun run : t.runs.values()) {
       WorkState w = t.work(run.id);
@@ -79,26 +72,18 @@ public final class Staffing {
           || run.status == WorkStatus.IDLE) {
         continue;
       }
-      if (w.prereqUnmet) {
-        if (aboard < run.returnsAtResidents) {
-          plan.nextTakenAt = Math.min(plan.nextTakenAt, run.returnsAtResidents);
-          continue;
-        }
+      if (w.prereqUnmet && aboard < run.returnsAtResidents) {
+        continue;
       }
       boolean counted = Roster.counts(t.catalog.work(run.id));
       if (counted && places <= 0) {
-        plan.nextTakenAt = Math.min(plan.nextTakenAt, Roster.nextAt(aboard, t.k));
         continue;
       }
       if (counted) {
         places--;
       }
-      if (w.prereqUnmet || w.standingDown) {
-        plan.returning.add(run.id);
-      }
       float need = staffNeed(run.id, run.def, t.s.items, t.s.normalOrStory, t.shared);
       if (need > left + EPS) {
-        plan.nextTakenAt = Math.min(plan.nextTakenAt, takenAt(plan.working + need, h));
         continue;
       }
       plan.own.put(run.id, Float.valueOf(need));
@@ -108,112 +93,20 @@ public final class Staffing {
     return plan;
   }
 
-  static float holdShare(TickSheet t) {
-    return Math.min(1f, BasicNeeds.holdResidents(t.s, 1f, t.requirementFactor(), t.k));
-  }
-
-  private static float takenAt(float staff, float h) {
-    return h >= 1f ? Float.POSITIVE_INFINITY : staff / (1f - h) - EPS;
-  }
-
-  private static float slack(float headCount) {
-    return 1e-3f + 2e-6f * Math.abs(headCount);
-  }
-
-  static float roomBeforeTaken(TickSheet t, float cap) {
-    if (!(cap > 0f)) {
-      return 0f;
-    }
-    if (t.unstaffedCount() == 0 && t.standingDownCount() == 0 && !t.anyReturnsAtResidents()) {
-      return cap;
-    }
-    float aboard = Math.max(0f, t.residents);
-    NeedsLevel now = t.needs.level;
-    float held = aboard;
-    float at = Float.POSITIVE_INFINITY;
-    for (int pass = 0; pass <= 3 * t.runs.size(); pass++) {
-      at = plan(t, held).nextTakenAt;
-      if (at - aboard >= cap) {
-        return cap;
-      }
-      float past = at + slack(at);
-      Plan taken = plan(t, past);
-      float factor = taken.returning.isEmpty() ? t.requirementFactor()
-          : Requirement.read(t.works, t.s.installedItems(), t.catalog, t.k,
-              taken.returning).factor;
-      NeedsLevel level = BasicNeeds.read(t.spaceLeftForNeeds(),
-          past - taken.working, past, t.s.normalOrStory, t.s.storyDifficulty, factor,
-          t.k).level;
-      if (level.ordinal() < now.ordinal()) {
-        break;
-      }
-      held = past;
-    }
-    return Math.max(0f, Math.min(cap, at - slack(at) - aboard));
-  }
-
-  static float roomToReturn(TickSheet t, NeedsLevel floor, float berths, float held) {
-    if (t.unstaffedCount() == 0 && t.standingDownCount() == 0 && !t.anyReturnsAtResidents()) {
-      return 0f;
-    }
-    float aboard = Math.max(0f, t.residents);
-    float from = aboard;
-    for (int pass = 0; pass <= 3 * t.runs.size(); pass++) {
-      Plan before = plan(t, from);
-      float at = before.nextTakenAt;
-      float past = at + slack(at);
-      if (!(past - aboard <= berths)) {
-        return 0f;
-      }
-      Plan taken = plan(t, past);
-      from = past;
-      if (past - aboard <= held || before.own.keySet().containsAll(taken.own.keySet())) {
-        continue;
-      }
-      float factor = taken.returning.isEmpty() ? t.requirementFactor()
-          : Requirement.read(t.works, t.s.installedItems(), t.catalog, t.k,
-              taken.returning).factor;
-      float spaceRoom = BasicNeeds.room(floor, t.spaceLeftForNeeds(), aboard, t.s.normalOrStory,
-          t.s.storyDifficulty, factor, t.k);
-      NeedsLevel level = BasicNeeds.read(t.spaceLeftForNeeds(), past - taken.working, past,
-          t.s.normalOrStory, t.s.storyDifficulty, factor, t.k).level;
-      if (level.ordinal() < floor.ordinal() || past - aboard > spaceRoom) {
-        return 0f;
-      }
-      return past - aboard;
-    }
-    return 0f;
-  }
-
-  public static boolean unstaffedByMin(TickSheet t, FlotillaState s, String workId,
-      WorkCatalog catalog, Rules k, EconConstants shared) {
-    TickSheet.WorkRun run = t.run(workId);
-    if (run == null || run.status != WorkStatus.UNSTAFFED || s.minLevel == null
-        || s.minLevel == NeedsLevel.NON_EXISTENT) {
-      return false;
-    }
-    FlotillaState c = s.copy();
-    c.minLevel = NeedsLevel.NON_EXISTENT;
-    TickSheet.WorkRun without = FlotillaTick.preview(c, catalog, k, shared).run(workId);
-    return without != null && without.status != WorkStatus.UNSTAFFED;
+  private static float takenAt(float staff) {
+    return staff - EPS;
   }
 
   public static float shortOf(TickSheet t, String workId) {
     float aboard = Math.max(0f, t.residents);
-    float h = holdShare(t);
     float before = 0f;
     for (TickSheet.WorkRun run : t.runs.values()) {
       if (run.id.equals(workId)) {
-        float at = takenAt(before + run.staffNeed, h);
-        return Float.isInfinite(at) ? at : Math.max(0f, at - aboard);
+        return Math.max(0f, takenAt(before + run.staffNeed) - aboard);
       }
       before += run.staffOwn;
     }
     return 0f;
-  }
-
-  public static float held(TickSheet t) {
-    return Math.max(0f, t.residents) * holdShare(t);
   }
 
   public static final class Running {
@@ -222,16 +115,14 @@ public final class Staffing {
     public final boolean covered;
     public final float shortBy;
     public final boolean woken;
-    public final BasicNeeds.Reading needs;
     private final java.util.Set<String> staffed;
 
     Running(boolean inOrder, boolean covered, float shortBy, boolean woken,
-        BasicNeeds.Reading needs, java.util.Set<String> staffed) {
+        java.util.Set<String> staffed) {
       this.inOrder = inOrder;
       this.covered = covered;
       this.shortBy = shortBy;
       this.woken = woken;
-      this.needs = needs;
       this.staffed = staffed;
     }
 
@@ -247,8 +138,7 @@ public final class Staffing {
       return null;
     }
     java.util.Set<String> staffed = new java.util.HashSet<String>();
-    float left = Math.max(0f, t.residents) - held(t);
-    float working = 0f;
+    float left = Math.max(0f, t.residents);
     float atTurn = 0f;
     boolean inOrder = false;
     for (TickSheet.WorkRun run : t.runs.values()) {
@@ -266,21 +156,12 @@ public final class Staffing {
         continue;
       }
       staffed.add(run.id);
-      working += run.staffNeed;
       left -= run.staffNeed;
     }
     boolean covered = staffed.contains(workId);
-    float h = holdShare(t);
-    float shortBy = !inOrder || covered ? 0f
-        : h >= 1f ? Float.POSITIVE_INFINITY
-        : Math.max(0f, self.staffNeed - atTurn) / (1f - h);
+    float shortBy = !inOrder || covered ? 0f : Math.max(0f, self.staffNeed - atTurn);
     boolean woken = self.status == WorkStatus.IDLE && covered;
-    BasicNeeds.Reading needs = woken
-        ? BasicNeeds.use(BasicNeeds.read(t.needs.haveSpace, t.residents - working, t.residents,
-            t.s.normalOrStory, t.s.storyDifficulty, t.requirementFactor(), t.k), t.s,
-            t.residents, t.k)
-        : t.needs;
-    return new Running(inOrder, covered, shortBy, woken, needs, staffed);
+    return new Running(inOrder, covered, shortBy, woken, staffed);
   }
 
   static void assign(TickSheet t) {
@@ -312,7 +193,7 @@ public final class Staffing {
         }
       }
       t.working = plan.working;
-      BasicNeeds.level(t);
+      Upkeep.effects(t);
     } while (Production.markIdle(t));
     for (TickSheet.WorkRun run : t.runs.values()) {
       WorkState w = t.work(run.id);

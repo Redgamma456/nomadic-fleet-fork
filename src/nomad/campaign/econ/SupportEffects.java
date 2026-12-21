@@ -26,7 +26,6 @@ public final class SupportEffects {
   public static final String MARINE_XP = "marine_xp";
   public static final String CR = "cr";
   public static final String EFFICIENCY = Works.PARAM_EFFICIENCY;
-  public static final String SPARTAN_EFFICIENCY = Works.PARAM_SPARTAN_EFFICIENCY;
   public static final String REPAIR_MULT = "repair_mult";
   public static final String PD_RANGE = "pd_range";
   public static final String PD_DAMAGE_PCT = "pd_damage_pct";
@@ -72,7 +71,6 @@ public final class SupportEffects {
     public float harborIntake;
     public float harborRadius;
     public float efficiency;
-    public float spartanEfficiency;
     public float berths;
     public boolean restoreAnywhere;
     public boolean partsForged;
@@ -223,9 +221,6 @@ public final class SupportEffects {
         break;
       case Works.TUG_BAY:
         l.burn = row.param(BURN, f(s, "nomad_work_tug_bay_burn", 1f));
-        break;
-      case Works.PANOPTICON:
-        l.spartanEfficiency = row.param(SPARTAN_EFFICIENCY, 0f);
         break;
       case Works.RESTORATION_BAY:
         l.restoreAnywhere = true;

@@ -14,16 +14,15 @@ import nomad.NomadStrings;
 import nomad.campaign.NomadEcon;
 import nomad.campaign.NomadModel;
 import nomad.campaign.econ.EconConstants;
-import nomad.campaign.econ.model.BasicNeeds;
 import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.MiningSystem;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkOrders;
@@ -160,7 +159,7 @@ public final class NomadFlotillaView {
     boolean returns = Capacity.wouldReturn(t.s, w.id, t.catalog, t.k, t.shared);
     boolean holdFull = !returns && Capacity.heldOutByHold(t.s, w.id, t.catalog, t.k, t.shared);
     return NomadWorkCardModel.suspendedWhy(returns, holdFull, Capacity.spaceHeld(w, t.catalog),
-        t.spaceNeeds() - t.needs.holdSpace);
+        t.spaceFree());
   }
 
   public String stateText(String workId) {
@@ -168,8 +167,8 @@ public final class NomadFlotillaView {
     WorkState w = work(workId);
     int days = w == null ? 0
         : NomadWorkCardModel.daysLeft(shared.workBuildDays - w.buildDays);
-    return NomadWorkCardModel.stateText(st.shown, st.why, reasonName(st, Float.MAX_VALUE),
-        levelName(sheet.needs.level), days, FLOTILLA);
+    return NomadWorkCardModel.stateText(st.shown, st.why, reasonName(st, Float.MAX_VALUE), days,
+        FLOTILLA);
   }
 
   static String reasonName(NomadWorkCardModel.State st, float box) {
@@ -270,20 +269,16 @@ public final class NomadFlotillaView {
     return outlooks.get(workId);
   }
 
-  public BasicNeeds.Reading needsAfterBuild(String workId) {
-    return quoteBuild(workId).after;
-  }
-
-  public BasicNeeds.Reading needsAfter(FlotillaState changed) {
-    return BasicNeeds.read(changed, catalog, rules, shared);
+  public Upkeep.Reading upkeepAfter(FlotillaState changed) {
+    return Upkeep.read(changed, catalog, rules, shared);
   }
 
   public TickSheet sheetAfter(FlotillaState changed) {
     return FlotillaTick.preview(changed, catalog, rules, shared);
   }
 
-  public boolean wouldStartLeaving(BasicNeeds.Reading after) {
-    return rules.leavePerMonth(after.level) > 0f && rules.leavePerMonth(sheet.needs.level) <= 0f;
+  public boolean wouldGoShort(Upkeep.Reading after) {
+    return after != null && NomadNeedsTag.goesShort(sheet.upkeep.tier, after.tier);
   }
 
   public MiningSystem.Readout mining() {
@@ -305,8 +300,12 @@ public final class NomadFlotillaView {
     }
   };
 
-  public static String levelName(NeedsLevel level) {
-    return NomadNeedsTag.levelName(level, FLOTILLA);
+  public static String tierName(Upkeep.Tier tier) {
+    return NomadNeedsTag.tierName(tier, FLOTILLA);
+  }
+
+  public static String tierInSentence(Upkeep.Tier tier) {
+    return NomadStrings.get("nomad_flotilla", "upkeep_tier_in_" + tier.key);
   }
 
   public static String statusName(WorkStatus status) {
@@ -332,8 +331,7 @@ public final class NomadFlotillaView {
   }
 
   public static String reasonText(WorkStatus.Reason reason) {
-    return NomadWorkCardModel.whyText(NomadWorkCardModel.idleWhy(reason, false), null, null,
-        FLOTILLA);
+    return NomadWorkCardModel.whyText(NomadWorkCardModel.idleWhy(reason, false), null, FLOTILLA);
   }
 
   public static String refusalText(WorkOrders.Quote q) {
@@ -341,15 +339,7 @@ public final class NomadFlotillaView {
       return NomadPrereqText.sentence(q.unmet.get(0), nomad.campaign.works.WorkPrereqChecks.NAMES,
           FLOTILLA);
     }
-    if (q.refusedForMin()) {
-      return minRefusal(q.before.minLevel, q.holdSpace);
-    }
     return refusalText(q.refusal);
-  }
-
-  public static String minRefusal(NeedsLevel min, float kept) {
-    return NomadStrings.get("nomad_flotilla", "screen_refusal_needs_min", levelName(min),
-        NomadUi.i(kept));
   }
 
   public static String refusalText(WorkOrders.Refusal refusal) {

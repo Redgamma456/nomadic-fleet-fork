@@ -15,11 +15,10 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadCrew;
-import nomad.campaign.econ.model.BasicNeeds;
 import nomad.campaign.econ.model.FlotillaState;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Works;
 
 public final class NomadCrewPanel {
@@ -43,13 +42,12 @@ public final class NomadCrewPanel {
     TickSheet t = view.sheet;
     float berths = view.standing.berths;
     final NomadPanelFigures.ResidentParts parts = NomadPanelFigures.residentParts(t.residents,
-        t.working, berths, t.needs.usedResidents, view.paused);
+        t.working, berths);
     final int over = view.paused ? 0 : NomadPanelFigures.overBerths(t.residents, berths);
-    final boolean isShort = !view.paused && NomadHomeFigures.residentsShort(t.needs);
     boolean open = ordersOpen(view);
     String moveWord = NomadWorkActions.label(NomadWorkActions.Verb.CREW_OPEN);
-    NomadPanelFigures.ResidentsLayout at = NomadPanelFigures.ResidentsLayout.of(w,
-        over > 0 || isShort, open, NomadUi.BUTTON.width(moveWord));
+    NomadPanelFigures.ResidentsLayout at = NomadPanelFigures.ResidentsLayout.of(w, over > 0, open,
+        NomadUi.BUTTON.width(moveWord));
 
     NomadStoresPanel.Paint paint = new NomadStoresPanel.Paint();
     CustomPanelAPI own = panel.createCustomPanel(w, at.height, paint);
@@ -58,7 +56,7 @@ public final class NomadCrewPanel {
     TooltipMakerAPI.TooltipCreator tip = NomadTip.guard(new NomadTip(TIP_W) {
       @Override
       public void createTooltip(TooltipMakerAPI tt, boolean expanded, Object param) {
-        residentsTip(tt, view, parts, isShort, over);
+        residentsTip(tt, view, parts, over);
       }
     });
 
@@ -79,9 +77,8 @@ public final class NomadCrewPanel {
     value.addTooltipToPrevious(tip, TooltipMakerAPI.TooltipLocation.RIGHT, false);
     NomadCell.place(own, value, at.value.x, at.value.y);
 
-    bar(own, paint, at.bar, parts.workingShare, parts.inNeedsShare,
-        NomadHomeColumn.needsColor(view), tip);
-    partsLine(own, at, view, parts, isShort, over, tip);
+    bar(own, paint, at.bar, parts.workingShare, tip);
+    partsLine(own, at, view, parts, over, tip);
     if (open) {
       crewOrders(own, paint, at, view, berths);
     }
@@ -89,14 +86,11 @@ public final class NomadCrewPanel {
   }
 
   private static void bar(CustomPanelAPI own, NomadStoresPanel.Paint paint, NomadGrid.Box at,
-      float workingShare, float needsShare, Color needs, TooltipMakerAPI.TooltipCreator tip) {
+      float workingShare, TooltipMakerAPI.TooltipCreator tip) {
     paint.rect(at.x, at.y, at.w, at.h, NomadUi.dark(), NomadStoresPanel.TRACK_ALPHA);
-    float[] px = NomadHomeFigures.barParts(at.w, workingShare, needsShare);
+    float[] px = NomadHomeFigures.barParts(at.w, workingShare, 0f);
     if (px[0] > 0f) {
       paint.rect(at.x, at.y, px[0], at.h, NomadHomeColumn.usedColor(), 255);
-    }
-    if (px[2] > 0f) {
-      paint.rect(at.x + px[1], at.y, px[2], at.h, needs, 255);
     }
     TooltipMakerAPI el = NomadCell.element(own, at.w, at.h);
     el.addCustom(own.createCustomPanel(at.w, at.h, null), 0f);
@@ -105,7 +99,7 @@ public final class NomadCrewPanel {
   }
 
   private static void partsLine(CustomPanelAPI own, NomadPanelFigures.ResidentsLayout at,
-      NomadFlotillaView view, NomadPanelFigures.ResidentParts parts, boolean isShort, int over,
+      NomadFlotillaView view, NomadPanelFigures.ResidentParts parts, int over,
       TooltipMakerAPI.TooltipCreator tip) {
     float box = at.parts.w;
     if (view.paused) {
@@ -121,47 +115,16 @@ public final class NomadCrewPanel {
     }
     String working = NomadPanelFigures.heads(parts.working);
     String left = NomadStrings.get("nomad_flotilla", "top_residents_working", working);
-    Color used = NomadHomeColumn.usedColor();
-    if (isShort) {
-      BasicNeeds.Reading r = view.sheet.needs;
-      int[] shown = NomadHomeFigures.hasAndRequires(r.haveResidents, r.nextResidents,
-          r.wantResidents);
-      String right = NomadText.fit(NomadStrings.get("nomad_flotilla", "ui3_bar_short",
-          NomadPanelFigures.heads(shown[0]), NomadFlotillaView.levelName(r.next),
-          NomadPanelFigures.heads(shown[1])), box, NomadUi.PARA);
+    part(own, at.parts, left, NomadUi.text(), NomadHomeColumn.usedColor(), working,
+        Alignment.LMID, tip);
+    if (parts.unused > 0) {
+      String unusedN = NomadPanelFigures.heads(parts.unused);
+      String right = NomadStrings.get("nomad_flotilla", "top_residents_unused", unusedN);
       if (NomadHomeFigures.partsBothFit(NomadText.need(left, NomadUi.PARA),
           NomadText.need(right, NomadUi.PARA), box)) {
-        part(own, at.parts, left, NomadUi.text(), used, working, Alignment.LMID, tip);
+        part(own, at.parts, right, NomadUi.text(), NomadUi.hl(), unusedN, Alignment.RMID, tip);
       }
-      part(own, at.parts, right, NomadUi.warn(), null, null, Alignment.RMID, tip);
-      return;
     }
-    String needs = NomadPanelFigures.heads(parts.inNeeds);
-    String centre = NomadStrings.get("nomad_flotilla", "top_residents_needs", needs);
-    String unusedN = parts.unused > 0 ? NomadPanelFigures.heads(parts.unused) : null;
-    String right = unusedN == null ? null
-        : NomadStrings.get("nomad_flotilla", "top_residents_unused", unusedN);
-    float leftW = NomadText.need(left, NomadUi.PARA);
-    float centreW = NomadText.need(centre, NomadUi.PARA);
-    float rightW = right == null ? 0f : NomadText.need(right, NomadUi.PARA);
-    float gap = NomadHomeFigures.PARTS_GAP;
-    boolean showLeft = leftW + gap + centreW + (right == null ? 0f : gap + rightW) <= box;
-    if (showLeft) {
-      part(own, at.parts, left, NomadUi.text(), used, working, Alignment.LMID, tip);
-    }
-    if (right == null) {
-      part(own, at.parts, centre, NomadUi.text(), NomadHomeColumn.needsColor(view), needs,
-          Alignment.RMID, tip);
-      return;
-    }
-    float from = showLeft ? leftW + gap : 0f;
-    float to = box - rightW - gap;
-    float x = Math.max(from, Math.min(to - centreW, (box - centreW) / 2f));
-    if (x + centreW <= to + 0.5f) {
-      part(own, new NomadGrid.Box(at.parts.x + x, at.parts.y, centreW, at.parts.h), centre,
-          NomadUi.text(), NomadHomeColumn.needsColor(view), needs, Alignment.LMID, tip);
-    }
-    part(own, at.parts, right, NomadUi.text(), NomadUi.hl(), unusedN, Alignment.RMID, tip);
   }
 
   private static void part(CustomPanelAPI own, NomadGrid.Box at, String text, Color color,
@@ -304,36 +267,21 @@ public final class NomadCrewPanel {
     FlotillaState changed = view.state.copy();
     changed.residents = Math.max(0f, changed.residents + n);
     TickSheet then = view.sheetAfter(changed);
-    List<String> suspends = in
-        ? nomad.campaign.econ.model.Capacity.wouldSuspend(changed, view.catalog, view.rules,
-            view.shared)
-        : java.util.Collections.<String>emptyList();
-    moves(t, view, then, suspends);
-    levelAfter(t, view, then.needs);
+    moves(t, view, then);
+    upkeepAfter(t, view, then.upkeep);
   }
 
-  private static void moves(TooltipMakerAPI t, NomadFlotillaView view, TickSheet then,
-      List<String> suspends) {
+  private static void moves(TooltipMakerAPI t, NomadFlotillaView view, TickSheet then) {
     List<NomadPanelFigures.StaffMove> moves = NomadPanelFigures.staffMoves(view.sheet, then);
-    List<String> named = new java.util.ArrayList<String>();
     String aboard = NomadPanelFigures.heads(then.residents);
     for (NomadPanelFigures.StaffMove m : moves) {
-      named.add(m.workId);
       moveLine(t, view, aboard, m.workId, m.staff, m.starts);
     }
-    for (String id : suspends) {
-      TickSheet.WorkRun run = view.sheet.run(id);
-      if (run == null || named.contains(id) || run.staffOwn <= 0f) {
-        continue;
-      }
-      named.add(id);
-      moveLine(t, view, aboard, id, run.staffOwn, false);
-    }
-    if (named.isEmpty()) {
+    if (moves.isEmpty()) {
       return;
     }
-    String has = NomadPanelFigures.heads(then.residentsInNeeds());
-    String had = NomadPanelFigures.heads(view.sheet.residentsInNeeds());
+    String has = NomadPanelFigures.heads(Math.max(0f, then.residents - then.working));
+    String had = NomadPanelFigures.heads(Math.max(0f, view.sheet.residents - view.sheet.working));
     LabelAPI l = t.addPara(NomadWorkCardModel.crewNeedsLine(has, had, NomadFlotillaView.FLOTILLA),
         NomadUi.text(), PAD);
     l.setHighlight(has, had);
@@ -353,7 +301,7 @@ public final class NomadCrewPanel {
   }
 
   private static void residentsTip(TooltipMakerAPI t, NomadFlotillaView view,
-      NomadPanelFigures.ResidentParts parts, boolean isShort, int over) {
+      NomadPanelFigures.ResidentParts parts, int over) {
     float grid = TIP_W - 2f * NomadText.INSET;
     t.addTitle(NomadStrings.get("nomad_flotilla", "panels_residents_title"), NomadUi.base());
     t.addPara(NomadStrings.get("nomad_flotilla", "top_residents_tip"), OPAD);
@@ -363,10 +311,8 @@ public final class NomadCrewPanel {
     t.beginGridFlipped(grid, 1, NomadUi.text(), 50f, OPAD);
     t.addToGrid(0, 0, NomadStrings.get("nomad_flotilla", "ui2_tip_row_working"),
         NomadPanelFigures.heads(parts.working), NomadHomeColumn.usedColor());
-    t.addToGrid(0, 1, view.workName(Works.BASIC_NEEDS), NomadPanelFigures.heads(parts.inNeeds),
-        NomadHomeColumn.needsColor(view));
     if (parts.unused > 0) {
-      t.addToGrid(0, 2, NomadStrings.get("nomad_flotilla", "ui2_tip_row_unused"),
+      t.addToGrid(0, 1, NomadStrings.get("nomad_flotilla", "ui2_tip_row_unused"),
           NomadPanelFigures.heads(parts.unused), NomadUi.hl());
     }
     t.addGrid(PAD);
@@ -396,12 +342,6 @@ public final class NomadCrewPanel {
       t.addPara(NomadStrings.get("nomad_flotilla", "ui3_over_berths"), OPAD, NomadUi.warn(),
           NomadPanelFigures.heads(over));
     }
-    if (isShort) {
-      BasicNeeds.Reading r = view.sheet.needs;
-      t.addPara(NomadStrings.get("nomad_flotilla", "ui2_tip_up_residents"), OPAD, NomadUi.warn(),
-          NomadFlotillaView.levelName(r.next), NomadPanelFigures.heads(
-              NomadHomeFigures.moreRequired(r.haveResidents, r.nextResidents, r.wantResidents)));
-    }
     growthLine(t, view);
   }
 
@@ -411,14 +351,11 @@ public final class NomadCrewPanel {
       el.addPara(view.notLiveReason(), NomadUi.warn(), OPAD);
       return;
     }
-    float g = NomadPanelFigures.residentsPerMonth(t.residents, t.residentRoom,
-        NomadHomeColumn.level(t.needs), view.rules, Residents.schoolGrowth(t));
+    float g = NomadPanelFigures.residentsPerMonth(t.residents, t.residentRoom, t.upkeep.fed(),
+        view.rules, Residents.schoolGrowth(t));
     if (g > 0.05f) {
       el.addPara(NomadStrings.get("nomad_stores", "st_crew_tip_growing"), OPAD, NomadUi.good(),
           NomadUi.f1(g));
-    } else if (g < -0.05f) {
-      el.addPara(NomadStrings.get("nomad_flotilla", "panels_crew_losing"), OPAD, NomadUi.bad(),
-          NomadUi.f1(-g));
     } else {
       el.addPara(NomadStrings.get("nomad_flotilla", "panels_crew_holding"), NomadUi.gray(), OPAD);
     }
@@ -434,11 +371,11 @@ public final class NomadCrewPanel {
     }
   }
 
-  static void levelAfter(TooltipMakerAPI t, NomadFlotillaView view, BasicNeeds.Reading after) {
-    NeedsLevel now = NomadHomeColumn.level(view.sheet.needs);
-    NeedsLevel then = NomadHomeColumn.level(after);
-    String name = NomadFlotillaView.levelName(then);
-    Color c = NomadHomeColumn.levelColor(then);
+  static void upkeepAfter(TooltipMakerAPI t, NomadFlotillaView view, Upkeep.Reading after) {
+    Upkeep.Tier now = NomadHomeColumn.tier(view.sheet.upkeep);
+    Upkeep.Tier then = NomadHomeColumn.tier(after);
+    String name = NomadFlotillaView.tierName(then);
+    Color c = NomadHomeColumn.tierColor(then);
     if (then == now) {
       t.addPara(NomadStrings.get("nomad_flotilla", "needs_after_same"), PAD * 2f, c, name);
       return;
@@ -448,15 +385,10 @@ public final class NomadCrewPanel {
     } else {
       t.addPara(NomadStrings.get("nomad_flotilla", "needs_after_down"), PAD * 2f, c, name);
     }
-    if (NomadNeedsTag.stopsEveryWork(now, then)) {
-      t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_none_run"), NomadUi.bad(), PAD);
-    } else {
-      t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_efficiency"), PAD, NomadUi.hl(),
-          NomadUi.pct(nomad.campaign.econ.model.BasicNeeds.efficiencyAt(view.sheet, then)));
-    }
-    if (view.wouldStartLeaving(after)) {
-      t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_leave"), PAD, NomadUi.warn(),
-          NomadUi.pct(view.rules.leavePerMonth(then)));
+    t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_efficiency"), PAD, NomadUi.hl(),
+        NomadUi.pct(Upkeep.efficiencyAt(view.sheet, then)));
+    if (NomadNeedsTag.goesShort(now, then)) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_short"), NomadUi.bad(), PAD);
     }
   }
 }

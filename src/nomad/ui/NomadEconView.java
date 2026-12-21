@@ -10,8 +10,8 @@ import nomad.campaign.NomadCapacityUtil;
 import nomad.campaign.NomadModel;
 import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.model.MiningSystem;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Works;
 import nomad.campaign.split.NomadSplitter;
 import nomad.data.NomadFleetData;
@@ -34,7 +34,7 @@ public final class NomadEconView {
 
   public NomadMining.State mining = new NomadMining.State();
 
-  public NeedsLevel level = NeedsLevel.NORMAL;
+  public Upkeep.Tier tier = Upkeep.Tier.FOOD;
   public float efficiency = 1f;
   public float space;
   public float spaceWorks;
@@ -42,7 +42,6 @@ public final class NomadEconView {
   public float freeSpace;
   public float berths;
   public float working;
-  public float residentsInNeeds;
 
   public TickSheet sheet;
   public NomadPanelFigures.Standing standing;
@@ -114,15 +113,14 @@ public final class NomadEconView {
 
   static void read(NomadEconView v, TickSheet sheet) {
     v.residents = sheet.residents;
-    v.level = sheet.needs.level;
+    v.tier = sheet.upkeep.tier;
     v.efficiency = sheet.efficiency;
     v.space = sheet.space;
     v.spaceWorks = sheet.spaceWorks;
     v.spaceStores = sheet.spaceStores;
-    v.freeSpace = sheet.spaceNeeds();
+    v.freeSpace = sheet.spaceFree();
     v.berths = sheet.berths;
     v.working = sheet.working;
-    v.residentsInNeeds = sheet.residentsInNeeds();
     v.sheet = sheet;
     v.standing = NomadPanelFigures.standing(sheet);
     v.attention = v.standing.attention();

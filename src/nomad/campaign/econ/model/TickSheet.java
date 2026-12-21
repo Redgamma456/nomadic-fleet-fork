@@ -86,7 +86,7 @@ public final class TickSheet {
   public boolean cargoFull;
   public boolean fuelFull;
 
-  public BasicNeeds.Reading needs = new BasicNeeds.Reading();
+  public Upkeep.Reading upkeep = new Upkeep.Reading();
   public float efficiency = 1f;
   public final Map<String, Float> efficiencySources = new LinkedHashMap<String, Float>();
 
@@ -173,20 +173,12 @@ public final class TickSheet {
     return runs.get(id);
   }
 
-  public float spaceNeeds() {
+  public float spaceFree() {
     return Math.max(0f, space - spaceWorks - spaceStores);
-  }
-
-  public float spaceLeftForNeeds() {
-    return Math.max(0f, needs.haveSpace - spaceTaken);
   }
 
   public float requirementFactor() {
     return requirement == null ? 1f : requirement.factor;
-  }
-
-  public float residentsInNeeds() {
-    return Math.max(0f, residents - working);
   }
 
   public int unstaffedCount() {

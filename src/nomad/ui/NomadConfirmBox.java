@@ -78,14 +78,14 @@ final class NomadConfirmBox {
       bodyX = COLUMN_X;
       bodyY = cardY + COLUMN_DOWN;
       float columnW = w - EDGE - COLUMN_X;
-      boolean beside = NomadConfirm.leaveFits(ask, columnW);
+      boolean beside = NomadConfirm.shortFits(ask, columnW);
       body = NomadCell.element(over, columnW, ROOM);
       NomadConfirm.column(body, ask, 0f, beside);
       bottom = Math.max(cardY + CARD_H, bodyY + body.getHeightSoFar());
       if (!beside) {
         footY = bottom + FOOT_GAP;
         foot = NomadCell.element(over, inner, ROOM);
-        NomadConfirm.marked(foot, ask.leaveText(), NomadUi.bad(), 0f);
+        NomadConfirm.marked(foot, ask.shortText(), NomadUi.bad(), 0f);
         bottom = footY + foot.getHeightSoFar();
       }
     } else {

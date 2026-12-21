@@ -15,10 +15,9 @@ import nomad.campaign.econ.model.WorkStatus;
 public final class ShareOutcome {
 
   public enum Line {
-    LEVEL_LEAVE,
-    LEVEL_DOWN,
-    LEVEL_UP,
-    LEVEL_SAME,
+    TIER_DOWN,
+    TIER_UP,
+    TIER_SAME,
     SUSPENDED,
     RETURNING,
     BERTHS,
@@ -73,20 +72,18 @@ public final class ShareOutcome {
     return Math.abs(residentsLeaving) >= SHOWN;
   }
 
-  public boolean levelRises() {
-    return shortfall.levelAfter.ordinal() > shortfall.levelBefore.ordinal();
+  public boolean tierRises() {
+    return shortfall.tierAfter.ordinal() > shortfall.tierBefore.ordinal();
   }
 
   public List<Line> lines() {
     List<Line> out = new ArrayList<Line>();
-    if (shortfall.residentsWouldLeave()) {
-      out.add(Line.LEVEL_LEAVE);
-    } else if (shortfall.levelFalls()) {
-      out.add(Line.LEVEL_DOWN);
-    } else if (levelRises()) {
-      out.add(Line.LEVEL_UP);
+    if (shortfall.tierFalls()) {
+      out.add(Line.TIER_DOWN);
+    } else if (tierRises()) {
+      out.add(Line.TIER_UP);
     } else {
-      out.add(Line.LEVEL_SAME);
+      out.add(Line.TIER_SAME);
     }
     if (!shortfall.suspended.isEmpty()) {
       out.add(Line.SUSPENDED);

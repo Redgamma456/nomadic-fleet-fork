@@ -12,9 +12,9 @@ import nomad.campaign.econ.model.FlotillaEvent;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.Prereq;
 import nomad.campaign.econ.model.GlueRules;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.TickFeed;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.works.WorkPrereqChecks;
 import nomad.campaign.works.WorkPrereqTable;
 import nomad.data.NomadFleetData;
@@ -30,10 +30,10 @@ final class NomadTickLog {
   static void record(NomadFleetData data, TickSheet sheet) {
     FlotillaState s = sheet.s;
     boolean orderGiven = TickFeed.orderGiven(data.getLastTickOrders(),
-        TickFeed.orders(s.works, s.target, s.items, s.detached, s.minLevel),
+        TickFeed.orders(s.works, s.target, s.items, s.detached),
         data.getLastTickResidents(), s.residents);
     data.setLastTickStamp(
-        TickFeed.orders(sheet.works, s.target, s.items, s.detached, s.minLevel),
+        TickFeed.orders(sheet.works, s.target, s.items, s.detached),
         sheet.residents);
     if (sheet.events.isEmpty()) {
       return;
@@ -52,14 +52,17 @@ final class NomadTickLog {
 
   private static String line(FlotillaEvent e, TickSheet sheet) {
     switch (e.type) {
-      case LEVEL_CHANGED: {
-        NeedsLevel now = TickFeed.level(e.subject);
+      case UPKEEP_CHANGED: {
+        Upkeep.Tier now = Upkeep.Tier.of(e.subject);
         if (now == null) {
           return null;
         }
+        if (!now.fed()) {
+          return NomadStrings.get("nomad_history", "hist_upkeep_food_short");
+        }
         return NomadStrings.get("nomad_history",
-            now.ordinal() > Math.round(e.amount) ? "hist_level_up" : "hist_level_down",
-            levelName(now));
+            now.ordinal() > Math.round(e.amount) ? "hist_upkeep_up" : "hist_upkeep_down",
+            NomadFlotillaView.tierInSentence(now));
       }
       case WORK_SUSPENDED:
         return NomadStrings.get("nomad_history", "hist_work_suspended",
@@ -94,8 +97,6 @@ final class NomadTickLog {
       case REMOTE_SWITCHED:
         return NomadStrings.get("nomad_history",
             e.amount >= 0.5f ? "hist_remote_on" : "hist_remote_off");
-      case RESIDENTS_LEFT:
-        return counted("hist_needs_left_one", "hist_needs_left_many", e.amount);
       case BERTHS_LOST:
         return counted("hist_berths_left_one", "hist_berths_left_many", e.amount);
       case STOCK_MOVED:
@@ -120,31 +121,21 @@ final class NomadTickLog {
 
   private static void message(TickFeed.Line l, TickSheet sheet) {
     switch (l.kind) {
-      case LEVEL_FELL_LOW: {
-        NeedsLevel now = TickFeed.level(l.subject);
-        boolean leaving = sheet.k.leavePerMonth(now) > 0f;
-        post(leaving
-            ? NomadStrings.get("nomad_messages", "komsg_msg_level_fell_leaving", levelName(now),
-                percent(sheet.efficiency))
-            : NomadStrings.get("nomad_messages", "komsg_msg_level_fell", levelName(now),
-                percent(sheet.efficiency)), Tone.BAD);
+      case FOOD_SHORT:
+        post(NomadStrings.get("nomad_messages", "komsg_msg_upkeep_food_short",
+            percent(sheet.efficiency)), Tone.BAD);
         break;
-      }
-      case LEVEL_FELL:
-        post(NomadStrings.get("nomad_messages", "komsg_msg_level_fell",
-            levelName(TickFeed.level(l.subject)), percent(sheet.efficiency)), Tone.PLAIN);
+      case FOOD_BACK:
+        post(NomadStrings.get("nomad_messages", "komsg_msg_upkeep_food_back",
+            tierIn(l.subject), percent(sheet.efficiency)), Tone.GOOD);
         break;
-      case LEVEL_ROSE:
-        post(NomadStrings.get("nomad_messages", "komsg_msg_level_rose",
-            levelName(TickFeed.level(l.subject)), percent(sheet.efficiency)), Tone.GOOD);
+      case TIER_LOST:
+        post(NomadStrings.get("nomad_messages", "komsg_msg_upkeep_lost",
+            tierIn(l.subject), percent(sheet.efficiency)), Tone.PLAIN);
         break;
-      case LEVEL_ROSE_LOW:
-        post(NomadStrings.get("nomad_messages", "komsg_msg_level_rose_low",
-            levelName(TickFeed.level(l.subject)), percent(sheet.efficiency)), Tone.PLAIN);
-        break;
-      case LEVEL_ROSE_BACK:
-        post(NomadStrings.get("nomad_messages", "komsg_msg_level_rose_back",
-            levelName(TickFeed.level(l.subject)), percent(sheet.efficiency)), Tone.GOOD);
+      case TIER_GAINED:
+        post(NomadStrings.get("nomad_messages", "komsg_msg_upkeep_gained",
+            tierIn(l.subject), percent(sheet.efficiency)), Tone.GOOD);
         break;
       case WORKS_SUSPENDED:
         post(l.count == 1
@@ -248,9 +239,9 @@ final class NomadTickLog {
     }
   }
 
-  private static String levelName(NeedsLevel level) {
-    String key = "screen_level_" + level.key;
-    return NomadStrings.get("nomad_flotilla", key);
+  private static String tierIn(String key) {
+    Upkeep.Tier tier = Upkeep.Tier.of(key);
+    return tier == null ? "" : NomadFlotillaView.tierInSentence(tier);
   }
 
   private static String percent(float frac) {

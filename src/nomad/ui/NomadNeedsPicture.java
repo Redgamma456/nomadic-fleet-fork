@@ -7,7 +7,7 @@ import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 
 public final class NomadNeedsPicture {
 
@@ -21,14 +21,14 @@ public final class NomadNeedsPicture {
     this.dim = dim;
   }
 
-  public static String key(NeedsLevel level) {
-    return NomadHomeColumn.pictureKey(NomadDedicationLayout.pictureLevel(level));
+  public static String key(Upkeep.Tier tier) {
+    return NomadHomeColumn.pictureKey(NomadDedicationLayout.pictureTier(tier));
   }
 
-  public static NomadNeedsPicture of(NeedsLevel level, float slotAspect) {
+  public static NomadNeedsPicture of(Upkeep.Tier tier, float slotAspect) {
     SpriteAPI s;
     try {
-      String path = Global.getSettings().getSpriteName("illustrations", key(level));
+      String path = Global.getSettings().getSpriteName("illustrations", key(tier));
       s = path == null || path.isEmpty() ? null : Global.getSettings().getSprite(path);
     } catch (Exception e) {
       return null;
@@ -42,7 +42,7 @@ public final class NomadNeedsPicture {
       s.setTexY(s.getTexY() + th * (1f - keep) / 2f);
       s.setTexHeight(th * keep);
     }
-    return new NomadNeedsPicture(s, NomadDedicationLayout.pictureDimmed(level));
+    return new NomadNeedsPicture(s, NomadDedicationLayout.pictureDimmed(tier));
   }
 
   public boolean dimmed() {

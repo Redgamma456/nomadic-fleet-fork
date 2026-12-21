@@ -104,9 +104,10 @@
 			"nomad_work_illus_theater": "graphics/nomad/illustrations/nomad_work_illus_theater.png",
 			"nomad_work_illus_luxury_quarters": "graphics/nomad/illustrations/nomad_work_illus_luxury_quarters.png",
 			"nomad_work_illus_basic_needs": "graphics/nomad/illustrations/nomad_work_illus_basic_needs.png",
-			# Basic Needs, one picture a level: nomad_needs_illus_<NeedsLevel.key>. Normal is the
-			# Work picture above, and the other five repaint its deck. Non-existent has no picture
-			# of its own: its key is the Decrepit file, which the screen draws dimmed.
+			# Basic Needs, one picture a level: nomad_needs_illus_<level>. Normal is the Work picture
+			# above, and the other five repaint its deck. Goods upkeep shows one of them for each
+			# upkeep tier (NomadHomeColumn.pictureKey): short of food Decrepit, food Normal, food and
+			# domestic goods Nice, all three Opulent.
 			"nomad_needs_illus_nonexistent": "graphics/nomad/illustrations/nomad_needs_illus_decrepit.png",
 			"nomad_needs_illus_decrepit": "graphics/nomad/illustrations/nomad_needs_illus_decrepit.png",
 			"nomad_needs_illus_spartan": "graphics/nomad/illustrations/nomad_needs_illus_spartan.png",
@@ -134,9 +135,8 @@
 	"nomad_autoforge_yield_mult_override": 1.0,
 
 	# --- Difficulty multipliers. Normal difficulty and Story difficulty each multiply global
-	# efficiency, and each asks less of Basic Needs (nomad_bn_normal_difficulty_want_mult and
-	# nomad_bn_story_difficulty_want_mult, in the Basic Needs block). Global efficiency scales what
-	# a Work uses along with what it makes, so neither makes a chain thriftier. Colony items read
+	# efficiency. Global efficiency scales what a Work uses along with what it makes, so neither
+	# makes a chain thriftier. Colony items read
 	# the same at every difficulty (nomad_item_effect_mult_normal_difficulty 1.0). ---
 	"nomad_item_effect_mult_survival": 1.0,
 	"nomad_item_effect_mult_normal_difficulty": 1.0,
@@ -149,8 +149,8 @@
 	# targets).
 	"nomad_story_difficulty_storage_space_mult": 0.5,
 	# Under 100% global efficiency a Work draws its whole inputs and makes less from them, down to
-	# this efficiency. Below it the draw falls with efficiency / floor, so a Flotilla at a low Basic
-	# Needs level does not burn whole inputs for almost nothing. 0.75 = at 0.5 a Work makes half
+	# this efficiency. Below it the draw falls with efficiency / floor, so a Flotilla short of food
+	# does not burn whole inputs for almost nothing. 0.75 = at 0.5 a Work makes half
 	# and draws 0.6667.
 	"nomad_efficiency_waste_floor": 0.75,
 
@@ -172,8 +172,8 @@
 	# Subtracted from max CR on the 0..1 scale: 0.15 is the 15 points a d-mod tooltip renders as "15%".
 	"nomad_nerf_cr_penalty": 0.15,
 
-	# --- Residents. Growth and leaving are set by the Basic Needs level (the Basic Needs block).
-	# While the Flotilla is paused, this share of its residents leaves each month. ---
+	# --- Residents. Growth is set by goods upkeep (the Goods upkeep block). While the Flotilla is
+	# paused, this share of its residents leaves each month. ---
 	"nomad_paused_decay": 0.30,
 
 	# --- The Brokerage's sales. It sells what the Sell and Sell cargo flags allow at this share of
@@ -385,63 +385,33 @@
 	"nomad_autotransfer_reserve_days_supplies": 30,
 	"nomad_autotransfer_reserve_ly_fuel": 10,
 
-	# --- Basic Needs. The Space no Work or store uses and the residents no Work employs belong
-	# to Basic Needs. At the Normal level it wants this much Space and this share of residents for
-	# each resident aboard; Normal difficulty and Story difficulty want that times their multiplier.
-	# Provision is what it has against what the Normal level wants, the lower of the Space figure
-	# and the residents figure. ---
-	"nomad_bn_space_per_resident": 1.0,
-	"nomad_bn_staff_per_resident": 0.35,
-	"nomad_bn_normal_difficulty_want_mult": 0.80,
-	"nomad_bn_story_difficulty_want_mult": 0.64,
-	# What Basic Needs requires falls as the Flotilla develops. Each size of each built Work that
-	# is not mothballed, disabled or suspended lowers it by nomad_bn_tier_relief, and so does each
+	# --- Goods upkeep. Every economy tick the pops use food, domestic goods and luxury goods
+	# from the Flotilla's stores: one unit a month for this many pops, times the requirement
+	# factor below. Any shortfall counts as short. ---
+	"nomad_upkeep_food_pops_per_unit": 100,
+	"nomad_upkeep_domestic_pops_per_unit": 200,
+	"nomad_upkeep_luxury_pops_per_unit": 500,
+	# Global efficiency starts at 1.0 while food is covered and at this while it is short. A food
+	# shortage also stops growth, immigration and the effects of support Works.
+	"nomad_upkeep_food_short_efficiency": 0.20,
+	# Added to that start while food is covered: domestic goods' share, and luxury goods' share
+	# while domestic goods are covered too. Then times 1 plus what the items and the Guild Hall
+	# add, times the difficulty's multiplier.
+	"nomad_upkeep_domestic_bonus": 0.22,
+	"nomad_upkeep_luxury_bonus": 0.22,
+	# Population growth a year while food is covered (the LunaLib nomad_growth_rate field when
+	# LunaLib is installed; this is the fallback without it). The School adds to it.
+	"nomad_upkeep_growth_per_year": 0.02,
+	# What upkeep requires falls as the Flotilla develops. Each size of each built Work that is
+	# not mothballed, disabled or suspended lowers it by nomad_bn_tier_relief, and so does each
 	# installed item (nomad_bn_item_tiers sizes an item), up to nomad_bn_tier_relief_cap together.
 	# A row's needs_raise raises it by that many sizes' worth, and needs_amenity lowers it, both
-	# outside the cap. The factor never goes under nomad_bn_requirement_floor. The difficulty's
-	# multiplier above multiplies the result. 0 relief turns the rule off.
+	# outside the cap. The factor never goes under nomad_bn_requirement_floor. 0 relief turns the
+	# rule off.
 	"nomad_bn_tier_relief": 0.01,
 	"nomad_bn_tier_relief_cap": 0.40,
 	"nomad_bn_item_tiers": 1,
 	"nomad_bn_requirement_floor": 0.25,
-	# One block per level: the provision the level starts at, the global efficiency it sets, the
-	# share of residents that leave each month, and the growth each year.
-	# Global efficiency is the level's figure, times 1 plus what the items and the Guild Hall add,
-	# times the difficulty's multiplier. Every point of it scales what a Work uses as well as what
-	# it makes, Normal difficulty's and Story difficulty's included, so no bonus makes a chain
-	# thriftier.
-	# The three levels above Normal add 5% each. At 10% each every colony cap still holds.
-	# What bounds the step is the stores: a minimum target is measured at
-	# Opulent's efficiency, and with Opulent above 123% the Survival Mode start fleet's size 1
-	# pair no longer leaves Basic Needs the Space for Normal.
-	"nomad_bn_nonexistent_provision": 0.0,
-	"nomad_bn_nonexistent_efficiency": 0.0,
-	"nomad_bn_nonexistent_leave_per_month": 0.10,
-	"nomad_bn_nonexistent_growth_per_year": 0.0,
-	"nomad_bn_decrepit_provision": 0.40,
-	"nomad_bn_decrepit_efficiency": 0.30,
-	"nomad_bn_decrepit_leave_per_month": 0.04,
-	"nomad_bn_decrepit_growth_per_year": 0.0,
-	"nomad_bn_spartan_provision": 0.70,
-	"nomad_bn_spartan_efficiency": 0.70,
-	"nomad_bn_spartan_leave_per_month": 0.0,
-	"nomad_bn_spartan_growth_per_year": 0.0,
-	"nomad_bn_normal_provision": 1.00,
-	"nomad_bn_normal_efficiency": 1.00,
-	"nomad_bn_normal_leave_per_month": 0.0,
-	"nomad_bn_normal_growth_per_year": 0.02,
-	"nomad_bn_nice_provision": 1.25,
-	"nomad_bn_nice_efficiency": 1.05,
-	"nomad_bn_nice_leave_per_month": 0.0,
-	"nomad_bn_nice_growth_per_year": 0.04,
-	"nomad_bn_lavish_provision": 1.60,
-	"nomad_bn_lavish_efficiency": 1.10,
-	"nomad_bn_lavish_leave_per_month": 0.0,
-	"nomad_bn_lavish_growth_per_year": 0.06,
-	"nomad_bn_opulent_provision": 2.00,
-	"nomad_bn_opulent_efficiency": 1.15,
-	"nomad_bn_opulent_leave_per_month": 0.0,
-	"nomad_bn_opulent_growth_per_year": 0.08,
 
 	# --- The Fuel Plant in a game started in Survival Mode, with this mod's adjustments on. The mode
 	# triples fuel's price and leaves volatiles alone, which would turn the Fuel Plant's 3.5 credits of

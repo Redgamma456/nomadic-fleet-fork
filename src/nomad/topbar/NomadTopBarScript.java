@@ -23,7 +23,7 @@ import com.fs.starfarer.api.util.IntervalUtil;
 import nomad.NomadStrings;
 import nomad.campaign.NomadSettings;
 import nomad.campaign.econ.model.MiningSystem;
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.data.NomadFleetData;
 import nomad.intel.NomadIntel;
 import nomad.ui.NomadEconView;
@@ -309,7 +309,7 @@ public class NomadTopBarScript implements EveryFrameScript {
       background.dragWidth = NomadTopBarLayout.dragWidth(cells);
     }
 
-    String sig = state + "|" + v.status + "|" + v.level
+    String sig = state + "|" + v.status + "|" + v.tier
         + "|" + NomadUi.pct(v.efficiency) + "|" + (cells.attention ? v.attention : 0)
         + "|" + (cells.owed ? NomadTopBarLayout.owedText(v.suppliesOwed) : "")
         + "|" + (cells.cover ? NomadPanelFigures.coverPercent(v.suppliesCover) : -1)
@@ -426,8 +426,8 @@ public class NomadTopBarScript implements EveryFrameScript {
     c.addUIElement(glyph).inTL(NomadTopBarLayout.GRIP_W + PAD, PAD_V);
     TooltipMakerAPI prev = glyph;
 
-    NeedsLevel level = v.level == null ? NeedsLevel.NORMAL : v.level;
-    String levelName = NomadFlotillaView.levelName(level);
+    Upkeep.Tier tier = v.tier == null ? Upkeep.Tier.FOOD : v.tier;
+    String levelName = NomadFlotillaView.tierName(tier);
     if (cells.state == NomadTopBarLayout.State.PAUSED) {
       prev = textCell(c, prev, NomadTopBarLayout.STATE_PAUSED_W,
           NomadStrings.get("nomad_topbar", "topbar_paused"), NomadUi.bad(), tip);
@@ -439,12 +439,12 @@ public class NomadTopBarScript implements EveryFrameScript {
       String eff = NomadUi.pct(v.efficiency);
       prev = textCell(c, prev, NomadTopBarLayout.NEEDS_W,
           NomadStrings.get("nomad_topbar", "topbar_needs", levelName, eff), NomadUi.text(), tip,
-          new String[] { levelName, eff }, new Color[] { NomadTopBarTip.levelColor(level), NomadUi.hl() });
+          new String[] { levelName, eff }, new Color[] { NomadTopBarTip.tierColor(tier), NomadUi.hl() });
     }
     if (cells.needsName) {
       prev = textCell(c, prev, NomadTopBarLayout.NEEDS_NAME_W,
           NomadStrings.get("nomad_topbar", "bar_needs", levelName), NomadUi.text(), tip,
-          new String[] { levelName }, new Color[] { NomadTopBarTip.levelColor(level) });
+          new String[] { levelName }, new Color[] { NomadTopBarTip.tierColor(tier) });
     }
 
     if (cells.attention) {

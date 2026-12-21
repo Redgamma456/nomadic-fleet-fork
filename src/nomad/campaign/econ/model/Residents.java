@@ -41,12 +41,7 @@ public final class Residents {
 
   static boolean canSpare(TickSheet t, float count) {
     float left = t.residents - Math.max(0f, count);
-    if (left + Staffing.EPS < t.shared.crewExtractReserve || left + Staffing.EPS < t.working) {
-      return false;
-    }
-    NeedsLevel after = BasicNeeds.read(t.needs.haveSpace, left - t.working, left,
-        t.s.normalOrStory, t.s.storyDifficulty, t.requirementFactor(), t.k).level;
-    return after.ordinal() >= t.needs.level.ordinal();
+    return left + Staffing.EPS >= t.shared.crewExtractReserve && left + Staffing.EPS >= t.working;
   }
 
   static WorkStatus.Reason roomFor(TickSheet t, float count) {
@@ -83,30 +78,18 @@ public final class Residents {
 
   private static WorkSize dormitory(TickSheet t) {
     WorkState w = t.s.work(Works.DORMITORY);
-    NeedsLevel prior = t.s.priorLevel;
-    if (w == null || !w.isBuilt() || !w.staffed || w.mothballed || w.suspended || prior == null
-        || !prior.atLeastSpartan()) {
+    Upkeep.Tier prior = t.s.priorTier;
+    if (w == null || !w.isBuilt() || !w.staffed || w.mothballed || w.suspended
+        || (prior != null && !prior.fed())) {
       return null;
     }
     return t.catalog.size(w.id, w.size);
   }
 
   static void settle(TickSheet t) {
-    NeedsLevel level = t.needs.level;
     if (!t.preview && t.residents > 0f) {
-      float leave = share(t.k.leavePerMonth(level));
       float growth = growthPerYear(t);
-      if (leave > 0f) {
-        float lost = t.residents * (1f - (float) Math.pow(1.0 - leave, t.monthFrac));
-        if (lost > 0f) {
-          t.residents -= lost;
-          t.residentsLeft = lost;
-          NeedsLevel prior = t.s.priorLevel;
-          if (prior == null || t.k.leavePerMonth(prior) <= 0f) {
-            t.event(FlotillaEvent.Type.RESIDENTS_LEFT, level.key, lost);
-          }
-        }
-      } else if (growth > 0f) {
+      if (growth > 0f) {
         float grown = t.residents * ((float) Math.pow(1.0 + growth, t.yearFrac) - 1f);
         grown = Math.max(0f, Math.min(grown, room(t)));
         t.residents += grown;
@@ -117,12 +100,12 @@ public final class Residents {
   }
 
   public static float growthPerYear(TickSheet t) {
-    return growthPerYear(t.k, t.needs.level, schoolGrowth(t));
+    return growthPerYear(t.k, t.upkeep.fed(), schoolGrowth(t));
   }
 
-  public static float growthPerYear(Rules k, NeedsLevel level, float schoolGrowth) {
-    float base = k.growthPerYear(level);
-    if (base <= 0f) {
+  public static float growthPerYear(Rules k, boolean fed, float schoolGrowth) {
+    float base = k.upkeepGrowthPerYear;
+    if (!fed || base <= 0f) {
       return 0f;
     }
     return base + Math.max(0f, schoolGrowth);
@@ -137,29 +120,7 @@ public final class Residents {
   }
 
   private static float room(TickSheet t) {
-    float berths = Math.max(0f, t.berths - t.residents);
-    float atLevel = BasicNeeds.room(t.needs.level, t.spaceLeftForNeeds(), t.residents,
-        t.s.normalOrStory, t.s.storyDifficulty, t.requirementFactor(), t.k);
-    float held = Staffing.roomBeforeTaken(t, Math.max(0f, Math.min(atLevel, berths)));
-    NeedsLevel min = t.s.minLevel;
-    if (min == null || min == NeedsLevel.NON_EXISTENT) {
-      return held;
-    }
-    NeedsLevel floor = growthFloor(min, t.k);
-    if (t.needs.level.ordinal() < floor.ordinal()) {
-      return held;
-    }
-    return Math.max(held, Staffing.roomToReturn(t, floor, berths, held));
-  }
-
-  static NeedsLevel growthFloor(NeedsLevel min, Rules k) {
-    NeedsLevel[] levels = NeedsLevel.values();
-    for (int i = min.ordinal(); i < levels.length; i++) {
-      if (!(k.leavePerMonth(levels[i]) > 0f)) {
-        return levels[i];
-      }
-    }
-    return levels[levels.length - 1];
+    return Math.max(0f, t.berths - t.residents);
   }
 
   public static float roomForArrivals(FlotillaState s, WorkCatalog catalog, Rules k,

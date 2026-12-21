@@ -44,15 +44,15 @@ public final class NomadConsoleResidents {
     }
     String message = added < amount ? NomadStrings.get("nomad_console", "console_added_full", added)
         : NomadStrings.get("nomad_console", "console_added", added);
-    return new Result(message + levelAfter(data), added, false);
+    return new Result(message + tierAfter(data), added, false);
   }
 
-  private static String levelAfter(NomadFleetData data) {
+  private static String tierAfter(NomadFleetData data) {
     TickSheet sheet = NomadModel.preview(data, null);
     if (sheet.s.paused) {
       return "";
     }
     return " " + NomadStrings.get("nomad_console", "komsg_console_level",
-        NomadFlotillaView.levelName(sheet.needs.level));
+        NomadFlotillaView.tierName(sheet.upkeep.tier));
   }
 }

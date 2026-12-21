@@ -1,29 +1,26 @@
 package nomad.campaign.econ;
 
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkStatus;
 
 public final class RejoinReport {
 
-  public final NeedsLevel level;
+  public final Upkeep.Tier tier;
   public final float efficiency;
-  public final float leavePerMonth;
   public final int suspended;
   public final int unstaffed;
 
-  private RejoinReport(NeedsLevel level, float efficiency, float leavePerMonth, int suspended,
-      int unstaffed) {
-    this.level = level;
+  private RejoinReport(Upkeep.Tier tier, float efficiency, int suspended, int unstaffed) {
+    this.tier = tier;
     this.efficiency = efficiency;
-    this.leavePerMonth = leavePerMonth;
     this.suspended = suspended;
     this.unstaffed = unstaffed;
   }
 
   public static RejoinReport of(TickSheet sheet) {
     if (sheet == null || sheet.s.paused) {
-      return new RejoinReport(NeedsLevel.NORMAL, 1f, 0f, 0, 0);
+      return new RejoinReport(Upkeep.Tier.FOOD, 1f, 0, 0);
     }
     int suspended = 0;
     for (TickSheet.WorkRun run : sheet.runs.values()) {
@@ -31,21 +28,16 @@ public final class RejoinReport {
         suspended++;
       }
     }
-    NeedsLevel level = sheet.needs.level;
-    return new RejoinReport(level, sheet.efficiency, Math.max(0f, sheet.k.leavePerMonth(level)),
-        suspended, sheet.unstaffedCount());
+    return new RejoinReport(sheet.upkeep.tier, sheet.efficiency, suspended,
+        sheet.unstaffedCount());
   }
 
-  public boolean levelLow() {
-    return !level.atLeastNormal();
-  }
-
-  public boolean residentsLeave() {
-    return leavePerMonth > 0f;
+  public boolean foodShort() {
+    return !tier.fed();
   }
 
   public boolean nothing() {
-    return !levelLow() && suspended == 0 && unstaffed == 0;
+    return !foodShort() && suspended == 0 && unstaffed == 0;
   }
 
   public enum Owed {

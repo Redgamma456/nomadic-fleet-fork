@@ -3,7 +3,7 @@ package nomad.campaign.econ.model;
 public final class FlotillaEvent {
 
   public enum Type {
-    LEVEL_CHANGED,
+    UPKEEP_CHANGED,
     WORK_SUSPENDED,
     WORK_RESUMED,
     WORK_UNSTAFFED,
@@ -12,7 +12,6 @@ public final class FlotillaEvent {
     WORK_STOOD_UP,
     BUILD_DONE,
     REMOTE_SWITCHED,
-    RESIDENTS_LEFT,
     BERTHS_LOST,
     STOCK_MOVED,
     STOCK_LOST,

@@ -177,8 +177,8 @@ public final class NomadWorkHoverRows {
   public static final Set<String> NAMED_PARAMS = Collections.unmodifiableSet(
       new LinkedHashSet<String>(Arrays.asList("survey_mult", "detected_mult", "sensor_pct",
           "reveal_ly", "cr_recovery_pct", "repair_pct", "ground_raid_pct", "cr", "efficiency",
-          "spartan_efficiency", "repair_mult", "pd_range", "pd_damage_pct", "sale_units", "berths",
-          "credits_per_month", "growth_per_year", "accessibility", "insure_frac", "recover_mult",
+          "repair_mult", "pd_range", "pd_damage_pct", "sale_units", "berths", "credits_per_month",
+          "growth_per_year", "accessibility", "insure_frac", "recover_mult",
           "gate_credits", Requirement.PARAM_AMENITY,
           Requirement.PARAM_RAISE)));
 
@@ -196,8 +196,8 @@ public final class NomadWorkHoverRows {
   }
 
   private static final Set<String> FRACTION_PARAMS = Collections.unmodifiableSet(
-      new LinkedHashSet<String>(Arrays.asList("cr", "efficiency", "spartan_efficiency",
-          "growth_per_year", "accessibility")));
+      new LinkedHashSet<String>(Arrays.asList("cr", "efficiency", "growth_per_year",
+          "accessibility")));
 
   private static final Set<String> SHARE_PARAMS = Collections.unmodifiableSet(
       new LinkedHashSet<String>(Arrays.asList("insure_frac")));

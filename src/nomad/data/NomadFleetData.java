@@ -173,8 +173,7 @@ public class NomadFleetData {
     lastPaused = false;
     lastCargoFull = false;
     lastFuelFull = false;
-    lastNeedsLevel = null;
-    minNeedsLevel = null;
+    lastUpkeepTier = null;
     migrantsOff = false;
     lastTickTimestamp = 0L;
     lastTickOrders = 0;
@@ -516,8 +515,15 @@ public class NomadFleetData {
   private int workOrderSeq;
   private Map<String, Float> storeTargets;
   private Map<String, Integer> storeFlags;
+  // Saved flags from before the Distribute flag (StoreFlags.DISTRIBUTE) lack its bit. They get it
+  // once, the first time the flags are read, and this marks that done.
+  private boolean storeFlagsDistribute;
+  // Unused since goods upkeep replaced Basic Needs. Kept so saves that hold them still load.
+  @SuppressWarnings("unused")
   private String lastNeedsLevel;
+  @SuppressWarnings("unused")
   private String minNeedsLevel;
+  private String lastUpkeepTier;
   private boolean migrantsOff;
 
   public List<nomad.campaign.econ.model.WorkState> getWorkStates() {
@@ -604,6 +610,7 @@ public class NomadFleetData {
   }
 
   public int getStoreFlags(String good) {
+    addDistribute();
     return nomad.campaign.econ.model.StoreFlags.of(storeFlags == null ? null : storeFlags.get(good));
   }
 
@@ -611,6 +618,7 @@ public class NomadFleetData {
     if (!Commod.STORED.contains(good)) {
       return;
     }
+    addDistribute();
     if (storeFlags == null) {
       storeFlags = new LinkedHashMap<String, Integer>();
     }
@@ -618,12 +626,20 @@ public class NomadFleetData {
     allocSerial++;
   }
 
-  public String getMinNeedsLevel() {
-    return minNeedsLevel;
-  }
-
-  public void setMinNeedsLevel(String levelKey) {
-    this.minNeedsLevel = levelKey;
+  private void addDistribute() {
+    if (storeFlagsDistribute) {
+      return;
+    }
+    storeFlagsDistribute = true;
+    if (storeFlags == null) {
+      return;
+    }
+    for (Map.Entry<String, Integer> e : storeFlags.entrySet()) {
+      if (e.getValue() != null) {
+        e.setValue(Integer.valueOf(e.getValue().intValue()
+            | nomad.campaign.econ.model.StoreFlags.DISTRIBUTE));
+      }
+    }
   }
 
   public boolean isMigrantsAllowed() {
@@ -634,12 +650,12 @@ public class NomadFleetData {
     this.migrantsOff = !allowed;
   }
 
-  public String getLastNeedsLevel() {
-    return lastNeedsLevel;
+  public String getLastUpkeepTier() {
+    return lastUpkeepTier;
   }
 
-  public void setLastNeedsLevel(String levelKey) {
-    this.lastNeedsLevel = levelKey;
+  public void setLastUpkeepTier(String tierKey) {
+    this.lastUpkeepTier = tierKey;
   }
 
   private int lastTickOrders;

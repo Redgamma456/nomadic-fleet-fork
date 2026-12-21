@@ -23,11 +23,11 @@ import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.Marines;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkState;
@@ -72,8 +72,8 @@ public final class NomadModel {
         NomadSettings.tunable("nomad_yield_mult", "nomad_yield_mult_override", 1f),
         NomadSettings.tunable("nomad_autoforge_yield_mult", "nomad_autoforge_yield_mult_override",
             1f),
-        NomadSettings.tunable("nomad_growth_rate", "nomad_bn_normal_growth_per_year",
-            built.growthPerYear(NeedsLevel.NORMAL)));
+        NomadSettings.tunable("nomad_growth_rate", "nomad_upkeep_growth_per_year",
+            built.upkeepGrowthPerYear));
     if (NomadSurvival.isSurvivalCampaign()) {
       built.applySurvival(NomadSurvival.rules(Commod.STORED), NomadSurvival.adjustmentsOn());
     }
@@ -120,8 +120,7 @@ public final class NomadModel {
     s.paused = carrier == null;
     s.priorPaused = data.isLastPaused();
     s.detached = carrier != null && !attached;
-    s.priorLevel = level(data.getLastNeedsLevel());
-    s.minLevel = NeedsLevel.minimum(data.getMinNeedsLevel());
+    s.priorTier = Upkeep.Tier.of(data.getLastUpkeepTier());
     s.migrantsOff = !data.isMigrantsAllowed();
     s.elapsedDays = elapsedDays;
     s.ticksPerMonth = ticksPerMonth();
@@ -224,15 +223,6 @@ public final class NomadModel {
     return Math.max(1, (int) Global.getSettings().getFloat("economyIterPerMonth"));
   }
 
-  private static NeedsLevel level(String key) {
-    for (NeedsLevel level : NeedsLevel.values()) {
-      if (level.key.equals(key)) {
-        return level;
-      }
-    }
-    return null;
-  }
-
   private static void foundryWants(NomadFleetData data, FlotillaState s) {
     WorkState foundry = s.work(Works.FOUNDRY);
     if (foundry == null || !foundry.isBuilt() || data.getAutoforgeQueue().isEmpty()
@@ -295,7 +285,7 @@ public final class NomadModel {
         ShellRules.dormant(data.getWorkStates(), sheet.catalog, WorkCatalogTable.named())));
 
     if (!s.paused) {
-      data.setLastNeedsLevel(sheet.needs.level.key);
+      data.setLastUpkeepTier(sheet.upkeep.tier.key);
       data.setCapacitySnapshot(s.space, sheet.berths);
 
       CampaignFleetAPI carrier = carrier(fleet);

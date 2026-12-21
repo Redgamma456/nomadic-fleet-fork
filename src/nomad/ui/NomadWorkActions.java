@@ -13,13 +13,13 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import nomad.NomadStrings;
 import nomad.campaign.NomadCrew;
 import nomad.campaign.NomadHistory;
-import nomad.campaign.econ.model.BasicNeeds;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.Works;
@@ -66,8 +66,6 @@ public final class NomadWorkActions {
     SPLIT,
     STORE_OPEN,
     CREW_OPEN,
-    NEEDS_OPEN,
-    NEEDS_MIN,
     MIGRANTS,
     CHECK;
 
@@ -175,7 +173,7 @@ public final class NomadWorkActions {
     boolean exact = a.startsWith(EXACT);
     float n = number(exact ? a.substring(EXACT.length()) : a);
     return NomadPanelFigures.targetAfter(now, view.sheet.stock(good), store.minTarget,
-        Math.max(0f, view.sheet.spaceNeeds() - view.sheet.needs.holdSpace), perUnit, exact, n);
+        view.sheet.spaceFree(), perUnit, exact, n);
   }
 
   static float marinesTargetAfter(NomadFlotillaView view, String arg) {
@@ -210,17 +208,17 @@ public final class NomadWorkActions {
     return n >= 0 ? Math.min(n, in) : -Math.min(-n, out);
   }
 
-  public static BasicNeeds.Reading needsAfterTarget(NomadFlotillaView view, String good,
+  public static Upkeep.Reading upkeepAfterTarget(NomadFlotillaView view, String good,
       String arg) {
     FlotillaState changed = view.state.copy();
     changed.target.put(good, Float.valueOf(targetAfter(view, good, arg)));
-    return view.needsAfter(changed);
+    return view.upkeepAfter(changed);
   }
 
-  public static BasicNeeds.Reading needsAfterCrew(NomadFlotillaView view, String arg) {
+  public static Upkeep.Reading upkeepAfterCrew(NomadFlotillaView view, String arg) {
     FlotillaState changed = view.state.copy();
     changed.residents = Math.max(0f, changed.residents + crewMoved(view, arg));
-    return view.needsAfter(changed);
+    return view.upkeepAfter(changed);
   }
 
   static boolean handle(Object buttonId, NomadFleetData data) {
@@ -249,14 +247,6 @@ public final class NomadWorkActions {
         return true;
       case CREW_OPEN:
         NomadStoresPanel.pressCrew();
-        return true;
-      case NEEDS_OPEN:
-        NomadStoresPanel.pressNeeds();
-        return true;
-      case NEEDS_MIN:
-        data.setMinNeedsLevel(nomad.campaign.econ.model.NeedsLevel.minimum(p.arg(0)).key);
-        NomadStoresPanel.closeNeeds();
-        data.markChanged();
         return true;
       case MIGRANTS:
         data.setMigrantsAllowed(!data.isMigrantsAllowed());
@@ -426,33 +416,33 @@ public final class NomadWorkActions {
         return true;
       case TARGET:
       case CREW:
-        return NomadFleetData.exists() && leavingAfter(p, NomadFleetData.getInstance()) != null;
+        return NomadFleetData.exists() && shortAfter(p, NomadFleetData.getInstance()) != null;
       default:
         return false;
     }
   }
 
-  private static BasicNeeds.Reading leavingAfter(Press p, NomadFleetData data) {
+  private static Upkeep.Reading shortAfter(Press p, NomadFleetData data) {
     NomadFlotillaView view = NomadFlotillaView.forOrders(data);
     if (!view.live) {
       return null;
     }
     String id = p.arg(0);
-    BasicNeeds.Reading after;
+    Upkeep.Reading after;
     switch (p.verb) {
       case TARGET:
         if (Works.MARINES.equals(id)) {
           return null;
         }
-        after = needsAfterTarget(view, id, p.arg(1));
+        after = upkeepAfterTarget(view, id, p.arg(1));
         break;
       case CREW:
-        after = needsAfterCrew(view, id);
+        after = upkeepAfterCrew(view, id);
         break;
       default:
         return null;
     }
-    return view.wouldStartLeaving(after) ? after : null;
+    return view.wouldGoShort(after) ? after : null;
   }
 
   static void confirmPrompt(Object buttonId, TooltipMakerAPI prompt, NomadFleetData data) {
@@ -484,11 +474,10 @@ public final class NomadWorkActions {
       default:
         return;
     }
-    BasicNeeds.Reading after = leavingAfter(p, data);
+    Upkeep.Reading after = shortAfter(p, data);
     if (after != null) {
-      flotillaPara(prompt, "confirm_leave", NomadUi.warn(),
-          NomadFlotillaView.levelName(after.level),
-          NomadUi.pct(view.rules.leavePerMonth(after.level)));
+      flotillaPara(prompt, "ui4_short", NomadUi.warn(),
+          NomadUi.pct(Upkeep.efficiencyAt(view.sheet, after.tier)));
     }
   }
 

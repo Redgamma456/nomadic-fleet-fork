@@ -5,11 +5,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import nomad.campaign.econ.model.BasicNeeds;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Requirement;
-import nomad.campaign.econ.model.Residents;
-import nomad.campaign.econ.model.Rules;
+import nomad.campaign.econ.model.Upkeep;
 
 public final class NomadHomeFigures {
 
@@ -32,7 +29,7 @@ public final class NomadHomeFigures {
   public static final float VALUE_H = 24f;
   public static final float HERO_GAP = 10f;
 
-  public static final int PIPS = 6;
+  public static final int PIPS = 3;
   public static final float PIP_W = 10f;
   public static final float PIP_H = 6f;
   public static final float PIP_GAP = 2f;
@@ -73,11 +70,7 @@ public final class NomadHomeFigures {
     public final NomadGrid.Box space;
     public final NomadGrid.Box stores;
 
-    public final NomadGrid.Box minButton;
-    public final NomadGrid.Box minRow;
-
-    Layout(float w, float h, float heroH, float crewUsed, boolean minOpen,
-        boolean spaceTwoRows) {
+    Layout(float w, float h, float heroH, float crewUsed, boolean spaceTwoRows) {
       this.w = w;
       this.h = h;
       hero = new NomadGrid.Box(0f, 0f, w, heroH);
@@ -85,10 +78,7 @@ public final class NomadHomeFigures {
       line1 = new NomadGrid.Box(0f, heroH + LINE1_DOWN, w, LINE_H);
       line2 = new NomadGrid.Box(0f, heroH + LINE2_DOWN, w, LINE_H);
       heroHover = new NomadGrid.Box(0f, 0f, w, line2.bottom());
-      minButton = new NomadGrid.Box(MIN_INSET, MIN_INSET, MIN_W, MIN_H);
-      minRow = new NomadGrid.Box(0f, line2.bottom() + MIN_ROW_GAP, w, minOpen ? MIN_H : 0f);
-      float rowH = minOpen ? MIN_H + MIN_ROW_GAP : 0f;
-      crew = new NomadGrid.Box(0f, heroH + CREW_DOWN + rowH, w, CREW_H);
+      crew = new NomadGrid.Box(0f, heroH + CREW_DOWN, w, CREW_H);
       float top = crew.y + Math.max(0f, crewUsed) + BLOCK_GAP;
       spaceCaption = new NomadGrid.Box(0f, top, w, LINE_H);
       spaceBar = new NomadGrid.Box(0f, top + BAR_DOWN, w, BAR_H);
@@ -127,29 +117,18 @@ public final class NomadHomeFigures {
   }
 
   public static Layout layout(float w, float h, float heroH, float crewUsed) {
-    return new Layout(w, h, heroH, crewUsed, false, false);
+    return new Layout(w, h, heroH, crewUsed, false);
   }
 
-  public static Layout layout(float w, float h, float heroH, float crewUsed, boolean minOpen) {
-    return new Layout(w, h, heroH, crewUsed, minOpen, false);
-  }
-
-  public static Layout layout(float w, float h, float heroH, float crewUsed, boolean minOpen,
+  public static Layout layout(float w, float h, float heroH, float crewUsed,
       boolean spaceTwoRows) {
-    return new Layout(w, h, heroH, crewUsed, minOpen, spaceTwoRows);
+    return new Layout(w, h, heroH, crewUsed, spaceTwoRows);
   }
 
   public static final float MIN_INSET = 6f;
-  public static final float MIN_W = 130f;
   public static final float MIN_H = 20f;
-  public static final float MIN_ROW_GAP = 4f;
 
   public static final float BUTTON_PAD = 16f;
-
-  public static NomadGrid.Box minButton(float wordW, boolean marked) {
-    float bw = Math.max(MIN_W, wordW + BUTTON_PAD);
-    return new NomadGrid.Box(MIN_INSET, MIN_INSET, bw + (marked ? MARK_STEP : 0f), MIN_H);
-  }
 
   public static float migrantsW(float yesW, float noW) {
     return Math.max(yesW, noW) + BUTTON_PAD;
@@ -159,8 +138,8 @@ public final class NomadHomeFigures {
     return new NomadGrid.Box(w - MIN_INSET - bw, MIN_INSET, bw, MIN_H);
   }
 
-  public static int pipsLit(NeedsLevel level, boolean paused) {
-    return paused || level == null ? 0 : Math.min(PIPS, level.ordinal());
+  public static int pipsLit(Upkeep.Tier tier, boolean paused) {
+    return paused || tier == null ? 0 : Math.min(PIPS, tier.ordinal());
   }
 
   public static int pipsDrawn(boolean paused) {
@@ -211,63 +190,26 @@ public final class NomadHomeFigures {
 
     public final int total;
     public final int used;
-    public final int free;
-    public final int inNeeds;
     public final int unused;
     public final int works;
     public final int stores;
     public final float usedShare;
-    public final float inNeedsShare;
     public final boolean over;
 
-    SpaceParts(float space, float worksF, float storesF, float needsUsed, boolean paused) {
+    SpaceParts(float space, float worksF, float storesF) {
       float usedF = Math.max(0f, worksF) + Math.max(0f, storesF);
       total = Math.round(Math.max(0f, space));
       over = usedF > space + 0.5f;
       used = over ? Math.round(usedF) : Math.min(total, Math.round(usedF));
-      free = Math.max(0, total - used);
-      int[] split = usedAndUnused(free, needsUsed, paused);
-      inNeeds = split[0];
-      unused = split[1];
+      unused = Math.max(0, total - used);
       works = Math.min(used, Math.round(Math.max(0f, worksF)));
       stores = used - works;
       usedShare = space <= 0f ? 0f : Math.max(0f, Math.min(1f, usedF / space));
-      inNeedsShare = free <= 0 ? 0f : (1f - usedShare) * inNeeds / (float) free;
     }
   }
 
-  public static SpaceParts spaceParts(float space, float works, float stores, float needsUsed,
-      boolean paused) {
-    return new SpaceParts(space, works, stores, needsUsed, paused);
-  }
-
-  public static final class MinWarning {
-
-    public static final MinWarning NONE = new MinWarning(false, new ArrayList<String>());
-
-    public final boolean mark;
-    public final List<String> suspends;
-
-    MinWarning(boolean mark, List<String> suspends) {
-      this.mark = mark;
-      this.suspends = suspends;
-    }
-  }
-
-  public static MinWarning minWarning(nomad.campaign.econ.model.FlotillaState s,
-      nomad.campaign.econ.model.TickSheet sheet,
-      nomad.campaign.econ.model.WorkCatalog catalog, Rules k,
-      nomad.campaign.econ.EconConstants shared) {
-    if (s.paused || sheet == null || sheet.needs == null || !sheet.needs.belowMin) {
-      return MinWarning.NONE;
-    }
-    List<String> ids = nomad.campaign.econ.model.Capacity.wouldSuspend(s, catalog, k, shared);
-    return new MinWarning(ids.isEmpty(), ids);
-  }
-
-  public static int[] usedAndUnused(int has, float used, boolean paused) {
-    int u = paused ? has : Math.max(0, Math.min(has, Math.round(used)));
-    return new int[] { u, has - u };
+  public static SpaceParts spaceParts(float space, float works, float stores) {
+    return new SpaceParts(space, works, stores);
   }
 
   public static float[] barParts(float w, float firstShare, float secondShare) {
@@ -326,114 +268,8 @@ public final class NomadHomeFigures {
     return leftW + PARTS_GAP + rightW <= w;
   }
 
-  static final float LEVEL_EDGE = 1e-4f;
-
-  public static boolean spaceShort(BasicNeeds.Reading r) {
-    return belowNormal(r) && under(r.haveSpace, r.nextSpace, r.wantSpace);
-  }
-
-  public static boolean residentsShort(BasicNeeds.Reading r) {
-    return belowNormal(r) && under(r.haveResidents, r.nextResidents, r.wantResidents);
-  }
-
-  private static boolean belowNormal(BasicNeeds.Reading r) {
-    return r != null && r.level != null && r.next != null
-        && r.level.ordinal() < NeedsLevel.NORMAL.ordinal();
-  }
-
-  private static boolean under(float has, float requires, float want) {
-    return has + LEVEL_EDGE * Math.max(0f, want) < requires;
-  }
-
-  public static int[] hasAndRequires(float has, float requires, float want) {
-    if (under(has, requires, want)) {
-      return new int[] { (int) Math.floor(has), (int) Math.ceil(requires) };
-    }
-    return new int[] { Math.round(has), Math.round(requires) };
-  }
-
-  public static int moreRequired(float has, float requires, float want) {
-    if (!under(has, requires, want)) {
-      return 0;
-    }
-    int[] shown = hasAndRequires(has, requires, want);
-    return Math.max(1, shown[1] - shown[0]);
-  }
-
-  public static final class LevelRow {
-
-    public final float has;
-    public final float requires;
-    public final float ratio;
-    public final int hasShown;
-    public final int requiresShown;
-    public final int percent;
-
-    LevelRow(float has, float requires, Rules k) {
-      this.has = has;
-      this.requires = requires;
-      this.ratio = requires > 0f ? has / requires : k.provision(NeedsLevel.OPULENT);
-      int[] shown = hasAndRequires(has, requires, requires);
-      this.hasShown = shown[0];
-      this.requiresShown = shown[1];
-      this.percent = (int) Math.floor((ratio + LEVEL_EDGE) * 100f);
-    }
-  }
-
-  public static LevelRow[] levelRows(BasicNeeds.Reading r, Rules k) {
-    return new LevelRow[] { new LevelRow(r.haveSpace, r.wantSpace, k),
-        new LevelRow(r.haveResidents, r.wantResidents, k) };
-  }
-
-  public static boolean spaceDecides(LevelRow[] rows) {
-    return rows[0].ratio <= rows[1].ratio;
-  }
-
-  public static NeedsLevel levelOf(LevelRow[] rows, Rules k) {
-    return k.levelFor(Math.min(rows[0].ratio, rows[1].ratio) + LEVEL_EDGE);
-  }
-
-  public static NeedsLevel levelOfShown(LevelRow[] rows, Rules k) {
-    return k.levelFor(Math.min(rows[0].percent, rows[1].percent) / 100f + 1e-6f);
-  }
-
-  public static final class LevelLine {
-
-    public final NeedsLevel level;
-    public final float space;
-    public final float residents;
-    public final float efficiency;
-    public final float grow;
-    public final float leave;
-    public final boolean current;
-
-    LevelLine(NeedsLevel level, BasicNeeds.Reading r, Rules k, float schoolGrowth) {
-      this.level = level;
-      float p = k.provision(level);
-      this.space = p * r.wantSpace;
-      this.residents = p * r.wantResidents;
-      this.efficiency = k.efficiency(level);
-      this.grow = Residents.growthPerYear(k, level, schoolGrowth);
-      this.leave = k.leavePerMonth(level);
-      this.current = level == r.level;
-    }
-  }
-
-  public static List<LevelLine> everyLevel(BasicNeeds.Reading r, Rules k) {
-    return everyLevel(r, k, 0f);
-  }
-
-  public static List<LevelLine> everyLevel(BasicNeeds.Reading r, Rules k, float schoolGrowth) {
-    List<LevelLine> out = new ArrayList<LevelLine>();
-    NeedsLevel[] levels = NeedsLevel.values();
-    for (int i = levels.length - 1; i >= 0; i--) {
-      out.add(new LevelLine(levels[i], r, k, schoolGrowth));
-    }
-    return out;
-  }
-
   public enum EffKind {
-    LEVEL,
+    UPKEEP,
     SHARE,
     DIFFICULTY
   }
@@ -451,12 +287,10 @@ public final class NomadHomeFigures {
     }
   }
 
-  public static List<EffRow> efficiencyRows(Map<String, Float> sources, NeedsLevel level,
-      Rules k) {
+  public static List<EffRow> efficiencyRows(Map<String, Float> sources) {
     List<EffRow> out = new ArrayList<EffRow>();
     if (sources == null || sources.isEmpty()) {
-      NeedsLevel l = level == null ? NeedsLevel.NORMAL : level;
-      out.add(new EffRow(l.key, EffKind.LEVEL, k.efficiency(l)));
+      out.add(new EffRow(Upkeep.SOURCE_FOOD, EffKind.UPKEEP, 1f));
       return out;
     }
     for (Map.Entry<String, Float> e : sources.entrySet()) {
@@ -467,24 +301,28 @@ public final class NomadHomeFigures {
   }
 
   private static EffKind kindOf(String id) {
-    if (BasicNeeds.SOURCE_NORMAL_DIFFICULTY.equals(id)
-        || BasicNeeds.SOURCE_STORY_DIFFICULTY.equals(id)) {
+    if (Upkeep.isDifficulty(id)) {
       return EffKind.DIFFICULTY;
     }
-    return BasicNeeds.isFactor(id) ? EffKind.LEVEL : EffKind.SHARE;
+    return Upkeep.isStep(id) ? EffKind.UPKEEP : EffKind.SHARE;
   }
 
   public static float total(List<EffRow> rows) {
+    float steps = 0f;
+    boolean anyStep = false;
     float factors = 1f;
     float shares = 0f;
     for (EffRow row : rows) {
       if (row.kind == EffKind.SHARE) {
         shares += row.value;
+      } else if (row.kind == EffKind.UPKEEP) {
+        steps += row.value;
+        anyStep = true;
       } else {
         factors *= row.value;
       }
     }
-    return factors * Math.max(0f, 1f + shares);
+    return (anyStep ? steps : 1f) * factors * Math.max(0f, 1f + shares);
   }
 
   public static String value(EffRow row) {
@@ -493,9 +331,10 @@ public final class NomadHomeFigures {
         return (row.value < 0f ? "-" : "+") + percent(Math.abs(row.value));
       case DIFFICULTY:
         return "x" + String.format(Locale.ROOT, "%.2f", row.value);
-      case LEVEL:
+      case UPKEEP:
       default:
-        return percent(row.value);
+        return Upkeep.SOURCE_FOOD.equals(row.id) ? percent(row.value)
+            : "+" + percent(row.value);
     }
   }
 
@@ -571,33 +410,33 @@ public final class NomadHomeFigures {
     public final boolean shows;
     public final boolean less;
     public final String percent;
-    public final String space;
-    public final String residents;
+    public final String food;
 
-    OrderNeeds(boolean shows, boolean less, String percent, String space, String residents) {
+    OrderNeeds(boolean shows, boolean less, String percent, String food) {
       this.shows = shows;
       this.less = less;
       this.percent = percent;
-      this.space = space;
-      this.residents = residents;
+      this.food = food;
     }
   }
 
-  public static OrderNeeds orderNeeds(float before, float after, BasicNeeds.Reading now,
-      BasicNeeds.Reading then) {
+  public static OrderNeeds orderNeeds(float before, float after, Upkeep.Reading now,
+      Upkeep.Reading then) {
     float change = after - before;
     if (noChange(change) || now == null || then == null) {
-      return new OrderNeeds(false, false, "", "", "");
+      return new OrderNeeds(false, false, "", "");
     }
     return new OrderNeeds(true, change < 0f, changePercent(change),
-        whole(Math.abs(now.wantSpace - then.wantSpace)),
-        whole(Math.abs(now.wantResidents - then.wantResidents)));
+        tenths(Math.abs(now.food.perMonth - then.food.perMonth)));
+  }
+
+  public static String tenths(float v) {
+    return String.format(Locale.ROOT, "%,.1f", Double.valueOf(v));
   }
 
   public static final float TIP_W = 450f;
   public static final float SIDE_TIP_W = 360f;
-  public static final float[] LEVEL_COLS = { 80f, 70f, 150f, 90f };
-  public static final float[] EVERY_COLS = { 94f, 60f, 74f, 120f, 92f };
+  public static final float[] UPKEEP_COLS = { 130f, 90f, 90f, 120f };
   public static final float GRID_VALUE_W = 60f;
   public static final float GRID_VALUE_PAD = 10f;
 

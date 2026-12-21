@@ -20,11 +20,10 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import nomad.NomadStrings;
 import nomad.campaign.NomadSettings;
 import nomad.campaign.econ.Commod;
-import nomad.campaign.econ.model.BasicNeeds;
 import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
-import nomad.campaign.econ.model.WorkOrders;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Works;
 
 public final class NomadStoresPanel {
@@ -68,21 +67,6 @@ public final class NomadStoresPanel {
   static void pressCrew() {
     ORDERS.pressCrew();
     TARGET.reopen();
-  }
-
-  static void pressNeeds() {
-    ORDERS.pressNeeds();
-    TARGET.reopen();
-  }
-
-  static void closeNeeds() {
-    if (ORDERS.needs()) {
-      ORDERS.pressNeeds();
-    }
-  }
-
-  static boolean needsRowOpen() {
-    return ORDERS.needs();
   }
 
   static boolean crewOrdersOpen() {
@@ -572,12 +556,8 @@ public final class NomadStoresPanel {
 
       @Override
       public void cannotRaiseLine(TooltipMakerAPI t) {
-        float perUnit = Stores.spacePerUnit(view.state.storyDifficulty, view.rules, view.shared);
-        String why = WorkOrders.heldOutByMin(perUnit, view.sheet.spaceNeeds(),
-            view.sheet.needs.holdSpace)
-            ? NomadFlotillaView.minRefusal(view.state.minLevel, view.sheet.needs.holdSpace)
-            : NomadStrings.get("nomad_flotilla", "screen_refusal_no_space");
-        t.addPara(why, NomadUi.warn(), PAD * 2f);
+        t.addPara(NomadStrings.get("nomad_flotilla", "screen_refusal_no_space"), NomadUi.warn(),
+            PAD * 2f);
       }
 
       @Override
@@ -586,8 +566,8 @@ public final class NomadStoresPanel {
           t.addPara(NomadStrings.get("nomad_flotilla", "store_target_at_min"), PAD * 2f,
               NomadUi.gray(), NomadUi.hl(), NomadUi.i(store.minTarget));
         }
-        BasicNeeds.Reading r = NomadWorkActions.needsAfterTarget(view, good, arg);
-        NomadCrewPanel.levelAfter(t, view, r);
+        Upkeep.Reading r = NomadWorkActions.upkeepAfterTarget(view, good, arg);
+        NomadCrewPanel.upkeepAfter(t, view, r);
       }
 
       @Override

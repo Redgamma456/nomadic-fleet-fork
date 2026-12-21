@@ -8,8 +8,7 @@ public final class Arrivals {
   }
 
   public static float room(TickSheet reading) {
-    if (reading == null || reading.s.paused || reading.s.detached
-        || !reading.needs.level.atLeastNormal()) {
+    if (reading == null || reading.s.paused || reading.s.detached || !reading.upkeep.fed()) {
       return 0f;
     }
     return Math.max(0f, reading.residentRoom);

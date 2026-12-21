@@ -15,7 +15,7 @@ import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Roster;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.WorkState;
@@ -359,8 +359,7 @@ public final class NomadFlotillaTab {
             : NomadStrings.get("nomad_flotilla", "ui2_head_production", ran, built),
         NomadUi.base(), null);
 
-    NeedsLevel level = view.paused || view.sheet.needs == null ? null : view.sheet.needs.level;
-    boolean off = level != null && !level.atLeastSpartan();
+    boolean off = !view.paused && view.sheet.upkeep != null && !view.sheet.upkeep.fed();
     String text = off ? NomadStrings.get("nomad_flotilla", "ui2_head_support_off")
         : NomadStrings.get("nomad_flotilla", "roster_heading",
             Integer.toString(running(view, support)), Integer.toString(support.size()));
@@ -441,7 +440,7 @@ public final class NomadFlotillaTab {
     float heroH = NomadGrid.Screen.heroH(home.w, at.homeLayoutH);
 
     CustomPanelAPI picture = NomadHero.panel(panel,
-        NomadHero.sprite(NomadHomeColumn.pictureKey(NeedsLevel.NON_EXISTENT), home.w / heroH),
+        NomadHero.sprite(NomadHomeColumn.pictureKey(Upkeep.Tier.SHORT), home.w / heroH),
         home.w, heroH, DIM, true);
     panel.addComponent(picture).inTL(home.x, top);
 

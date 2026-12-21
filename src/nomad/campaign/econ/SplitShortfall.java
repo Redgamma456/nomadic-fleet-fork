@@ -9,9 +9,9 @@ import java.util.Map;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.Mining;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkState;
 
@@ -39,9 +39,8 @@ public final class SplitShortfall {
   public final float berthsAfter;
   public final float residentsLost;
   public final float residentsAfter;
-  public final NeedsLevel levelBefore;
-  public final NeedsLevel levelAfter;
-  public final float leavePerMonthAfter;
+  public final Upkeep.Tier tierBefore;
+  public final Upkeep.Tier tierAfter;
   public final List<Target> targets;
   public final List<String> suspended;
   public final Map<String, Float> lost;
@@ -50,7 +49,7 @@ public final class SplitShortfall {
   public final float suppliesNetPerMonth;
 
   private SplitShortfall(FlotillaState now, TickSheet before, FlotillaState split,
-      TickSheet first, Rules k) {
+      TickSheet first) {
     this.spaceBefore = before.space;
     this.spaceAfter = first.space;
     this.spaceUsed = before.spaceWorks + before.spaceStores;
@@ -58,9 +57,8 @@ public final class SplitShortfall {
     this.berthsAfter = first.berths;
     this.residentsLost = first.residentsLostBerths;
     this.residentsAfter = first.residents;
-    this.levelBefore = before.needs.level;
-    this.levelAfter = first.needs.level;
-    this.leavePerMonthAfter = Math.max(0f, k.leavePerMonth(first.needs.level));
+    this.tierBefore = before.upkeep.tier;
+    this.tierAfter = first.upkeep.tier;
 
     List<Target> lowered = new ArrayList<Target>();
     for (TickSheet.Store store : first.stores.values()) {
@@ -101,7 +99,7 @@ public final class SplitShortfall {
     TickSheet before = FlotillaTick.preview(now, catalog, k, shared);
     FlotillaState split = afterSplit(now, frozenSpace, frozenBerths, suppliesPerMonth, siteAfter);
     TickSheet first = FlotillaTick.tick(split, catalog, k, shared);
-    return new SplitShortfall(now, before, split, first, k);
+    return new SplitShortfall(now, before, split, first);
   }
 
   public static FlotillaState afterSplit(FlotillaState now, float frozenSpace, float frozenBerths,
@@ -140,12 +138,8 @@ public final class SplitShortfall {
     return residentsLost >= SHOWN;
   }
 
-  public boolean levelFalls() {
-    return levelAfter.ordinal() < levelBefore.ordinal();
-  }
-
-  public boolean residentsWouldLeave() {
-    return levelFalls() && leavePerMonthAfter > 0f;
+  public boolean tierFalls() {
+    return tierAfter.ordinal() < tierBefore.ordinal();
   }
 
   public boolean suppliesRunDown() {

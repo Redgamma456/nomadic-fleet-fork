@@ -9,9 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import nomad.campaign.econ.Commod;
-import nomad.campaign.econ.model.BasicNeeds;
 import nomad.campaign.econ.model.FlotillaState;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.Staffing;
@@ -37,34 +35,20 @@ public final class NomadPanelFigures {
 
     private String store;
     private boolean crew;
-    private boolean needs;
 
     public void pressStore(String good) {
       crew = false;
-      needs = false;
       store = good == null || good.isEmpty() || good.equals(store) ? null : good;
     }
 
     public void pressCrew() {
       store = null;
-      needs = false;
       crew = !crew;
-    }
-
-    public void pressNeeds() {
-      store = null;
-      crew = false;
-      needs = !needs;
     }
 
     public void close() {
       store = null;
       crew = false;
-      needs = false;
-    }
-
-    public boolean needs() {
-      return needs;
     }
 
     public String store() {
@@ -82,35 +66,22 @@ public final class NomadPanelFigures {
 
     public final int residents;
     public final int working;
-    public final int free;
-    public final int inNeeds;
     public final int unused;
     public final float workingShare;
-    public final float freeShare;
-    public final float inNeedsShare;
 
-    ResidentParts(int residents, int working, int free, int[] split, float workingShare,
-        float freeShare) {
+    ResidentParts(int residents, int working, float workingShare) {
       this.residents = residents;
       this.working = working;
-      this.free = free;
-      this.inNeeds = split[0];
-      this.unused = split[1];
+      this.unused = residents - working;
       this.workingShare = workingShare;
-      this.freeShare = freeShare;
-      this.inNeedsShare = free <= 0 ? 0f : freeShare * inNeeds / (float) free;
     }
   }
 
-  public static ResidentParts residentParts(float residents, float working, float berths,
-      float needsUsed, boolean paused) {
+  public static ResidentParts residentParts(float residents, float working, float berths) {
     int all = Math.max(0, Math.round(residents));
     int work = Math.max(0, Math.min(all, Math.round(working)));
-    int free = all - work;
     float w = berths <= 0f ? 0f : clamp01(work / berths);
-    float n = berths <= 0f ? 0f : Math.min(1f - w, clamp01(free / berths));
-    return new ResidentParts(all, work, free,
-        NomadHomeFigures.usedAndUnused(free, needsUsed, paused), w, n);
+    return new ResidentParts(all, work, w);
   }
 
   public static int overBerths(float residents, float berths) {
@@ -194,16 +165,14 @@ public final class NomadPanelFigures {
     public final WorkStatus.Reason reason;
     public final float staff;
     public final float staffShort;
-    public final BasicNeeds.Reading running;
     public final List<StaffMove> stops;
 
     BuildOutlook(WorkStatus status, WorkStatus.Reason reason, float staff, float staffShort,
-        BasicNeeds.Reading running, List<StaffMove> stops) {
+        List<StaffMove> stops) {
       this.status = status;
       this.reason = reason;
       this.staff = staff;
       this.staffShort = staffShort;
-      this.running = running;
       this.stops = stops;
     }
 
@@ -230,8 +199,7 @@ public final class NomadPanelFigures {
         }
       }
     }
-    return new BuildOutlook(built.status, built.reason, built.staffNeed, r.shortBy, r.needs,
-        stops);
+    return new BuildOutlook(built.status, built.reason, built.staffNeed, r.shortBy, stops);
   }
 
   public static final class ResidentsLayout {
@@ -741,17 +709,9 @@ public final class NomadPanelFigures {
     return fromCargo && (Commod.SUPPLIES.equals(good) || Commod.FUEL.equals(good));
   }
 
-  public static float residentsPerMonth(float residents, float room, NeedsLevel level, Rules k) {
-    return residentsPerMonth(residents, room, level, k, 0f);
-  }
-
-  public static float residentsPerMonth(float residents, float room, NeedsLevel level, Rules k,
+  public static float residentsPerMonth(float residents, float room, boolean fed, Rules k,
       float schoolGrowth) {
-    float leave = Math.max(0f, Math.min(1f, k.leavePerMonth(level)));
-    if (leave > 0f) {
-      return -residents * leave;
-    }
-    float g = Residents.growthPerYear(k, level, schoolGrowth);
+    float g = Residents.growthPerYear(k, fed, schoolGrowth);
     float grow = residents * ((float) Math.pow(1.0 + g, 1.0 / 12.0) - 1f);
     return Math.max(0f, Math.min(grow, Math.max(0f, room)));
   }
@@ -818,7 +778,7 @@ public final class NomadPanelFigures {
   public enum Worst {
     PAUSED,
     DETACHED,
-    LEVEL_LOW,
+    FOOD_SHORT,
     SUSPENDED,
     UNSTAFFED,
     LACKING,
@@ -847,7 +807,7 @@ public final class NomadPanelFigures {
     }
 
     public boolean needsOrder() {
-      return worst == Worst.LEVEL_LOW || worst == Worst.SUSPENDED || worst == Worst.UNSTAFFED
+      return worst == Worst.FOOD_SHORT || worst == Worst.SUSPENDED || worst == Worst.UNSTAFFED
           || worst == Worst.LACKING || worst == Worst.STARVED;
     }
   }
@@ -876,15 +836,13 @@ public final class NomadPanelFigures {
           break;
       }
     }
-    NeedsLevel level = sheet.needs == null || sheet.needs.level == null ? NeedsLevel.NORMAL
-        : sheet.needs.level;
     Worst worst;
     if (sheet.s.paused) {
       worst = Worst.PAUSED;
     } else if (sheet.s.detached) {
       worst = Worst.DETACHED;
-    } else if (!level.atLeastNormal()) {
-      worst = Worst.LEVEL_LOW;
+    } else if (sheet.upkeep != null && !sheet.upkeep.fed()) {
+      worst = Worst.FOOD_SHORT;
     } else if (suspended > 0) {
       worst = Worst.SUSPENDED;
     } else if (unstaffed > 0) {
@@ -900,7 +858,7 @@ public final class NomadPanelFigures {
   }
 
   public enum StatusSentence {
-    LEVEL_LOW,
+    FOOD_SHORT,
     SUSPENDED,
     UNSTAFFED,
     LACKING,
@@ -913,8 +871,8 @@ public final class NomadPanelFigures {
     if (st.worst == Worst.PAUSED || st.worst == Worst.DETACHED) {
       return out;
     }
-    if (st.worst == Worst.LEVEL_LOW) {
-      out.add(StatusSentence.LEVEL_LOW);
+    if (st.worst == Worst.FOOD_SHORT) {
+      out.add(StatusSentence.FOOD_SHORT);
     }
     if (st.suspended > 0) {
       out.add(StatusSentence.SUSPENDED);

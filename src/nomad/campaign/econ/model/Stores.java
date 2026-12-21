@@ -35,17 +35,27 @@ public final class Stores {
 
   public static Map<String, Float> minTargets(FlotillaState s, WorkCatalog catalog, Rules k,
       EconConstants shared) {
-    return minTargets(s.works, s, catalog, k, shared);
+    return minTargets(s.works, s, s.residents, catalog, k, shared);
   }
 
   public static float minTarget(String good, FlotillaState s, WorkCatalog catalog, Rules k,
       EconConstants shared) {
-    return value(minTargets(s.works, s, catalog, k, shared), good);
+    return value(minTargets(s.works, s, s.residents, catalog, k, shared), good);
   }
 
+  // A tick can run up to two intervals long (GlueRules.elapsedDays), and any shortfall in upkeep
+  // counts as a shortage, so the minimum target holds two ticks of upkeep.
+  private static final float UPKEEP_TICKS = 2f;
+
   private static Map<String, Float> minTargets(List<WorkState> works, FlotillaState s,
-      WorkCatalog catalog, Rules k, EconConstants shared) {
+      float pops, WorkCatalog catalog, Rules k, EconConstants shared) {
     Map<String, Float> perMonth = new LinkedHashMap<String, Float>();
+    float factor = Requirement.read(works, s.installedItems(), catalog, k).factor;
+    for (String good : Upkeep.GOODS) {
+      if (Upkeep.handedOut(good, s.flags(good))) {
+        add(perMonth, good, UPKEEP_TICKS * Upkeep.perMonth(good, pops, factor, k));
+      }
+    }
     float top = Float.NaN;
     for (WorkState w : works) {
       if (w.id == null || !w.isBuilt() || w.mothballed || w.suspended || w.prereqUnmet) {
@@ -81,18 +91,16 @@ public final class Stores {
         guildHall = row == null ? 0f : row.param(Works.PARAM_EFFICIENCY, 0f);
       }
     }
-    NeedsLevel[] levels = NeedsLevel.values();
-    return BasicNeeds.globalEfficiency(levels[levels.length - 1], s.items, guildHall,
-        s.normalOrStory, s.storyDifficulty, k, shared);
+    return Upkeep.globalEfficiency(Upkeep.Tier.LUXURY, s.items, guildHall, s.normalOrStory,
+        s.storyDifficulty, k, shared);
   }
 
   static void minTargets(TickSheet t) {
-    Map<String, Float> mins = minTargets(t.works, t.s, t.catalog, t.k, t.shared);
+    Map<String, Float> mins = minTargets(t.works, t.s, t.residents, t.catalog, t.k, t.shared);
     for (TickSheet.Store store : t.stores.values()) {
       store.minTarget = value(mins, store.good);
     }
-    fitTargets(t, t.space - Math.max(t.spaceWorks, worksSpace(t))
-        - Capacity.holdSpace(t.works, t.s, t.residents, t.catalog, t.k),
+    fitTargets(t, t.space - Math.max(t.spaceWorks, worksSpace(t)),
         Capacity.wantedBySuspended(t.works, t.catalog));
   }
 
@@ -294,6 +302,12 @@ public final class Stores {
         if (store != null) {
           store.netPerMonth -= used.getValue().floatValue();
         }
+      }
+    }
+    for (Upkeep.Line line : t.upkeep.lines()) {
+      TickSheet.Store store = t.stores.get(line.good);
+      if (store != null && !line.off) {
+        store.netPerMonth -= line.perMonth;
       }
     }
   }

@@ -16,8 +16,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadCrew;
-import nomad.campaign.econ.model.BasicNeeds;
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
 import nomad.data.NomadFleetData;
@@ -138,9 +137,9 @@ public final class NomadConfirm {
     NomadFlotillaView view;
     final List<Figure> figures = new ArrayList<Figure>();
     final List<Line> lines = new ArrayList<Line>();
-    NeedsLevel now;
-    NeedsLevel after;
-    String leave;
+    Upkeep.Tier now;
+    Upkeep.Tier after;
+    String shortEfficiency;
     String disables;
     boolean split;
     boolean warns;
@@ -154,12 +153,13 @@ public final class NomadConfirm {
       return now != null && after != null && now != after;
     }
 
-    boolean stopsEveryWork() {
-      return NomadNeedsTag.stopsEveryWork(now, after);
+    boolean goesShort() {
+      return NomadNeedsTag.goesShort(now, after);
     }
 
-    String leaveText() {
-      return leave == null ? null : NomadStrings.get("nomad_flotilla", "ui4_leave", leave);
+    String shortText() {
+      return shortEfficiency == null ? null
+          : NomadStrings.get("nomad_flotilla", "ui4_short", shortEfficiency);
     }
 
     void figure(String value, String name, Color color) {
@@ -192,7 +192,7 @@ public final class NomadConfirm {
         String name = NomadUi.commodityName(good);
         String to = NomadUi.i(NomadWorkActions.targetAfter(view, good, p.arg(1)));
         Ask a = new Ask(NomadStrings.get("nomad_flotilla", "confirm_target", name, to), name, to);
-        levelAfter(a, view, NomadWorkActions.needsAfterTarget(view, good, p.arg(1)));
+        upkeepAfter(a, view, NomadWorkActions.upkeepAfterTarget(view, good, p.arg(1)));
         return a;
       }
       case CREW: {
@@ -205,7 +205,7 @@ public final class NomadConfirm {
           a.figure(NomadUi.credits(NomadCrew.priceToTake(-n)),
               NomadStrings.get("nomad_flotilla", "ui4_cost"), NomadUi.hl());
         }
-        levelAfter(a, view, NomadWorkActions.needsAfterCrew(view, p.arg(0)));
+        upkeepAfter(a, view, NomadWorkActions.upkeepAfterCrew(view, p.arg(0)));
         return a;
       }
       default:
@@ -213,16 +213,16 @@ public final class NomadConfirm {
     }
   }
 
-  private static void levelAfter(Ask a, NomadFlotillaView view, BasicNeeds.Reading after) {
-    if (!view.live || after == null || after.level == null) {
+  private static void upkeepAfter(Ask a, NomadFlotillaView view, Upkeep.Reading after) {
+    if (!view.live || after == null || after.tier == null) {
       return;
     }
-    a.now = view.sheet.needs.level;
-    a.after = after.level;
-    if (view.wouldStartLeaving(after)) {
-      a.leave = NomadUi.pct(view.rules.leavePerMonth(after.level));
+    a.now = view.sheet.upkeep.tier;
+    a.after = after.tier;
+    if (a.goesShort()) {
+      a.shortEfficiency = NomadUi.pct(Upkeep.efficiencyAt(view.sheet, after.tier));
     }
-    a.warns |= a.stopsEveryWork();
+    a.warns |= a.goesShort();
   }
 
   private static NomadWorkActions.Press orderPress(Object buttonId) {
@@ -262,23 +262,15 @@ public final class NomadConfirm {
       this.quote = quote;
     }
 
-    NeedsLevel now() {
-      return view.sheet.needs.level;
+    Upkeep.Tier now() {
+      return view.sheet.upkeep.tier;
     }
 
-    BasicNeeds.Reading afterReading() {
-      return quote.after;
+    Upkeep.Tier after() {
+      return quote.after.tier;
     }
 
-    NeedsLevel after() {
-      return afterReading().level;
-    }
-
-    boolean residentsLeave() {
-      return quote.residentsWouldLeave;
-    }
-
-    boolean lowersLevel() {
+    boolean lowersTier() {
       return after().ordinal() < now().ordinal();
     }
 
@@ -289,7 +281,7 @@ public final class NomadConfirm {
       if (verb == NomadWorkActions.Verb.REMOTE && turnsRemoteOff()) {
         return true;
       }
-      return asks(verb, quote.days, lowersLevel(), residentsLeave());
+      return asks(verb, quote.days, lowersTier());
     }
 
     boolean turnsRemoteOff() {
@@ -301,8 +293,7 @@ public final class NomadConfirm {
       return rig != null && rig.remote && !rig.remoteSwitching;
     }
 
-    static boolean asks(NomadWorkActions.Verb verb, float days, boolean lowersLevel,
-        boolean residentsLeave) {
+    static boolean asks(NomadWorkActions.Verb verb, float days, boolean lowersTier) {
       switch (verb) {
         case DOWNGRADE:
         case SCRAP:
@@ -311,7 +302,7 @@ public final class NomadConfirm {
         case REMOTE:
           return days > 0f;
         default:
-          return lowersLevel || residentsLeave;
+          return lowersTier;
       }
     }
   }
@@ -413,10 +404,10 @@ public final class NomadConfirm {
     if (needs != null) {
       a.lines.add(new Line(needs));
     }
-    if (o.residentsLeave()) {
-      a.leave = NomadUi.pct(view.rules.leavePerMonth(o.after()));
+    if (a.goesShort()) {
+      a.shortEfficiency = NomadUi.pct(q.efficiencyAfter);
     }
-    a.warns |= a.stopsEveryWork();
+    a.warns |= a.goesShort();
     return a;
   }
 
@@ -459,13 +450,13 @@ public final class NomadConfirm {
     t.setParaFontDefault();
   }
 
-  static boolean leaveFits(Ask a, float width) {
-    String text = a.leaveText();
+  static boolean shortFits(Ask a, float width) {
+    String text = a.shortText();
     return text == null
         || NomadHomeFigures.MARK_STEP + NomadText.need(text, NomadUi.PARA) <= width;
   }
 
-  static void column(TooltipMakerAPI t, Ask a, float pad, boolean leaveToo) {
+  static void column(TooltipMakerAPI t, Ask a, float pad, boolean shortToo) {
     float w = t.getWidthSoFar();
     float next = pad;
     if (!a.figures.isEmpty()) {
@@ -497,16 +488,12 @@ public final class NomadConfirm {
       levels(t, a.now, a.after, next);
       next = MARKED_GAP;
     }
-    if (a.stopsEveryWork()) {
-      marked(t, NomadStrings.get("nomad_flotilla", "needs_effect_none_run"), NomadUi.bad(), next);
-      next = PAD;
-    }
-    if (leaveToo && a.leave != null) {
-      marked(t, a.leaveText(), NomadUi.bad(), next);
+    if (shortToo && a.shortEfficiency != null) {
+      marked(t, a.shortText(), NomadUi.bad(), next);
     }
   }
 
-  public static void levels(TooltipMakerAPI t, NeedsLevel now, NeedsLevel after, float pad) {
+  public static void levels(TooltipMakerAPI t, Upkeep.Tier now, Upkeep.Tier after, float pad) {
     float w = t.getWidthSoFar();
     String nowWord = NomadStrings.get("nomad_flotilla", "ui4_now");
     String afterWord = NomadStrings.get("nomad_flotilla", "ui4_after");
@@ -525,15 +512,15 @@ public final class NomadConfirm {
   }
 
   private static void level(TooltipMakerAPI t, float w, float wordW, String word,
-      NeedsLevel level, float pad) {
-    Color color = NomadHomeColumn.levelColor(level);
-    Pips pips = new Pips(wordW, NomadHomeFigures.pipsLit(level, false), color);
+      Upkeep.Tier tier, float pad) {
+    Color color = NomadHomeColumn.tierColor(tier);
+    Pips pips = new Pips(wordW, NomadHomeFigures.pipsLit(tier, false), color);
     CustomPanelAPI row = Global.getSettings().createCustom(w, ROW_H, pips);
     NomadCell.box(row, 0f, 0f, wordW, ROW_H, word, NomadUi.gray(), Alignment.LMID, 0f);
     float nameX = wordW + Pips.WIDTH + LEVEL_NAME_GAP;
     float nameW = Math.max(1f, w - nameX);
     NomadCell.box(row, nameX, 0f, nameW, ROW_H,
-        NomadText.fit(NomadFlotillaView.levelName(level), nameW, NomadUi.PARA), color,
+        NomadText.fit(NomadFlotillaView.tierName(tier), nameW, NomadUi.PARA), color,
         Alignment.LMID, 0f);
     t.addCustom(row, pad);
   }

@@ -16,11 +16,10 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import nomad.NomadStrings;
-import nomad.campaign.econ.model.BasicNeeds;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.split.NomadSplitter;
 import nomad.ui.NomadHero.Face;
 
@@ -51,21 +50,16 @@ public final class NomadHomeColumn {
 
   public static float build(CustomPanelAPI panel, float w, float h, NomadFlotillaView view) {
     float heroH = NomadGrid.Screen.heroH(w, h, NomadPanelFigures.listed(view.standing).size());
-    boolean minOpen = NomadStoresPanel.needsRowOpen();
-    NomadGrid.Box crewAt = NomadHomeFigures.layout(w, h, heroH, 0f, minOpen).crew;
+    NomadGrid.Box crewAt = NomadHomeFigures.layout(w, h, heroH, 0f).crew;
     float crewUsed = NomadCrewPanel.build(sub(panel, crewAt), w, view);
     SpaceText words = new SpaceText(view);
-    NomadHomeFigures.Layout at = NomadHomeFigures.layout(w, h, heroH, crewUsed, minOpen,
+    NomadHomeFigures.Layout at = NomadHomeFigures.layout(w, h, heroH, crewUsed,
         words.twoRows(w));
 
     hero(panel, at, view);
     lines(panel, at, view);
     hover(panel, at.heroHover, NomadNeedsTip.hero(view));
-    minButton(panel, at, view, minOpen);
     migrantsButton(panel, at, view);
-    if (minOpen) {
-      minRow(panel, at, view);
-    }
     space(panel, at, view);
 
     float storesUsed = NomadStoresPanel.build(sub(panel, at.stores), w, at.stores.h, view);
@@ -81,16 +75,16 @@ public final class NomadHomeColumn {
   private static void hero(CustomPanelAPI panel, NomadHomeFigures.Layout at,
       NomadFlotillaView view) {
     boolean paused = view.paused;
-    NeedsLevel level = paused ? view.state.priorLevel : level(view.sheet.needs);
+    Upkeep.Tier tier = paused ? view.state.priorTier : tier(view.sheet.upkeep);
     String caption = NomadStrings.get("nomad_flotilla", "panels_needs_title");
     float captionW = NomadText.need(caption, NomadUi.BUTTON);
 
     Hero chrome = new Hero(at, captionW);
-    chrome.picture = NomadHero.sprite(pictureKey(level), at.hero.w / at.hero.h);
-    chrome.dim = paused || level == NeedsLevel.NON_EXISTENT;
+    chrome.picture = NomadHero.sprite(pictureKey(tier), at.hero.w / at.hero.h);
+    chrome.dim = paused;
     chrome.pips = NomadHomeFigures.pipsDrawn(paused);
-    chrome.lit = NomadHomeFigures.pipsLit(level, paused);
-    chrome.pipColor = paused || level == null ? NomadUi.gray() : levelColor(level);
+    chrome.lit = NomadHomeFigures.pipsLit(tier, paused);
+    chrome.pipColor = paused || tier == null ? NomadUi.gray() : tierColor(tier);
     CustomPanelAPI back = panel.createCustomPanel(at.hero.w, at.hero.h, chrome);
     panel.addComponent(back).inTL(at.hero.x, at.hero.y);
 
@@ -113,24 +107,38 @@ public final class NomadHomeColumn {
 
     String name = paused
         ? NomadWorkCardModel.shownName(NomadWorkCardModel.Shown.PAUSED, NomadFlotillaView.FLOTILLA)
-        : NomadFlotillaView.levelName(level);
+        : NomadFlotillaView.tierName(tier);
     float nameBox = at.leftBox(rightW);
     label(panel, left, at.valueY(), nameBox, NomadHomeFigures.VALUE_H,
-        NomadText.fit(name, nameBox, VALUE), paused ? NomadUi.bad() : levelColor(level),
+        NomadText.fit(name, nameBox, VALUE), paused ? NomadUi.bad() : tierColor(tier),
         Alignment.LMID, Face.VALUE);
   }
 
-  public static String pictureKey(NeedsLevel level) {
-    if (level == null) {
+  // The upkeep tiers reuse the Basic Needs illustrations, one level picture for each tier.
+  public static String pictureKey(Upkeep.Tier tier) {
+    if (tier == null) {
       return FALLBACK_PICTURE;
     }
-    NeedsLevel shown = level == NeedsLevel.NON_EXISTENT ? NeedsLevel.DECREPIT : level;
-    String key = "nomad_needs_illus_" + shown.key;
+    String key = "nomad_needs_illus_" + pictureLevel(tier);
     try {
       String path = Global.getSettings().getSpriteName("illustrations", key);
       return path == null || path.isEmpty() ? FALLBACK_PICTURE : key;
     } catch (Exception e) {
       return FALLBACK_PICTURE;
+    }
+  }
+
+  private static String pictureLevel(Upkeep.Tier tier) {
+    switch (tier) {
+      case SHORT:
+        return "decrepit";
+      case DOMESTIC:
+        return "nice";
+      case LUXURY:
+        return "opulent";
+      case FOOD:
+      default:
+        return "normal";
     }
   }
 
@@ -183,50 +191,6 @@ public final class NomadHomeColumn {
     }
   }
 
-  static String minName(NeedsLevel level) {
-    return level == NeedsLevel.NON_EXISTENT ? NomadStrings.get("nomad_flotilla", "needs_min_none")
-        : NomadFlotillaView.levelName(level);
-  }
-
-  private static void minButton(CustomPanelAPI panel, NomadHomeFigures.Layout at,
-      final NomadFlotillaView view, boolean open) {
-    NomadGrid.Box box = at.minButton;
-    final NomadHomeFigures.MinWarning warn = NomadHomeFigures.minWarning(view.state, view.sheet,
-        view.catalog, view.rules, view.shared);
-    final boolean below = warn.mark;
-    final java.util.List<String> suspends = new java.util.ArrayList<String>();
-    for (String id : warn.suspends) {
-      suspends.add(NomadFlotillaView.workName(view.catalog, id));
-    }
-    String word = NomadStrings.get("nomad_flotilla", "needs_min_button",
-        minName(view.state.minLevel));
-    float markW = below ? NomadHomeFigures.MARK_STEP : 0f;
-    NomadGrid.Box drawn = NomadHomeFigures.minButton(NomadUi.BUTTON.width(word), below);
-    float bw = drawn.w - markW;
-    CustomPanelAPI p = sub(panel, drawn);
-    if (below) {
-      NomadMark.add(p, 0f, 2f, NomadHomeFigures.MARK, NomadUi.warn());
-    }
-    TooltipMakerAPI cell = NomadCell.element(p, bw, box.h);
-    com.fs.starfarer.api.ui.ButtonAPI b = cell.addButton(word,
-        NomadWorkActions.id(NomadWorkActions.Verb.NEEDS_OPEN), NomadUi.base(), NomadUi.dark(),
-        Alignment.MID, com.fs.starfarer.api.ui.CutStyle.NONE, bw, box.h, 0f);
-    if (open) {
-      b.highlight();
-    }
-    cell.addTooltipToPrevious(NomadTip.guard(new NomadTip(NomadHomeFigures.SIDE_TIP_W) {
-      @Override
-      public void createTooltip(TooltipMakerAPI t, boolean expanded, Object param) {
-        t.addPara(NomadStrings.get("nomad_flotilla", "needs_min_tip"), 0f);
-        if (below) {
-          t.addPara(NomadStrings.get("nomad_flotilla", "needs_min_short"), NomadUi.warn(), 10f);
-        }
-        works(t, suspends, "needs_min_stops_one", "needs_min_stops_many", NomadUi.warn());
-      }
-    }), TooltipMakerAPI.TooltipLocation.BELOW, false);
-    NomadCell.place(p, cell, markW, 0f);
-  }
-
   static String migrantsFace(boolean allowed) {
     return NomadStrings.get("nomad_flotilla", "migrants_button",
         NomadStrings.get("nomad_flotilla", allowed ? "migrants_yes" : "migrants_no"));
@@ -251,132 +215,13 @@ public final class NomadHomeColumn {
     NomadCell.place(p, cell, 0f, 0f);
   }
 
-  private static void minRow(CustomPanelAPI panel, NomadHomeFigures.Layout at,
-      final NomadFlotillaView view) {
-    NomadGrid.Box box = at.minRow;
-    CustomPanelAPI p = sub(panel, box);
-    NeedsLevel[] levels = NeedsLevel.values();
-    float gap = 2f;
-    float[] widths = new float[levels.length];
-    float sum = 0f;
-    for (int i = 0; i < levels.length; i++) {
-      widths[i] = NomadUi.BUTTON.width(minName(levels[i])) + 4f;
-      sum += widths[i];
-    }
-    float extra = (box.w - gap * (levels.length - 1) - sum) / levels.length;
-    float x = 0f;
-    for (int i = 0; i < levels.length; i++) {
-      final NeedsLevel level = levels[i];
-      float bw = extra >= 0f ? widths[i] + extra
-          : (box.w - gap * (levels.length - 1)) / levels.length;
-      String word = NomadText.fit(minName(level), bw - 2f, NomadUi.BUTTON);
-      TooltipMakerAPI cell = NomadCell.element(p, bw, box.h);
-      com.fs.starfarer.api.ui.ButtonAPI b = cell.addButton(word,
-          NomadWorkActions.id(NomadWorkActions.Verb.NEEDS_MIN, level.key), NomadUi.base(),
-          NomadUi.dark(), Alignment.MID, com.fs.starfarer.api.ui.CutStyle.NONE, bw, box.h, 0f);
-      if (level == view.state.minLevel) {
-        b.highlight();
-      }
-      cell.addTooltipToPrevious(NomadTip.guard(new NomadTip(NomadHomeFigures.SIDE_TIP_W) {
-        @Override
-        public void createTooltip(TooltipMakerAPI t, boolean expanded, Object param) {
-          minPickTip(t, view, level);
-        }
-      }), TooltipMakerAPI.TooltipLocation.BELOW, false);
-      NomadCell.place(p, cell, x, 0f);
-      x += bw + gap;
-    }
-  }
-
-  private static void minPickTip(TooltipMakerAPI t, NomadFlotillaView view, NeedsLevel level) {
-    TickSheet now = view.sheet;
-    float residents = now.residents;
-    float factor = now.requirementFactor();
-    if (level == NeedsLevel.NON_EXISTENT) {
-      t.addPara(NomadStrings.get("nomad_flotilla", "needs_min_pick_none"), 0f);
-    } else {
-      String space = NomadHomeFigures.whole(BasicNeeds.holdSpace(level, residents,
-          view.state.normalOrStory, view.state.storyDifficulty, factor, view.rules));
-      String heads = NomadPanelFigures.heads(BasicNeeds.holdResidents(level, residents,
-          view.state.normalOrStory, view.state.storyDifficulty, factor, view.rules));
-      LabelAPI l = t.addPara(NomadStrings.get("nomad_flotilla", "needs_min_pick", space, heads),
-          0f);
-      l.setHighlight(space, heads);
-      l.setHighlightColor(NomadUi.hl());
-    }
-    if (view.paused || level == view.state.minLevel) {
-      return;
-    }
-    nomad.campaign.econ.model.FlotillaState c = view.state.copy();
-    c.minLevel = level;
-    TickSheet then = nomad.campaign.econ.model.FlotillaTick.preview(c, view.catalog, view.rules,
-        view.shared);
-    java.util.List<String> stops = new java.util.ArrayList<String>();
-    java.util.List<String> starts = new java.util.ArrayList<String>();
-    for (TickSheet.WorkRun run : now.runs.values()) {
-      TickSheet.WorkRun after = then.run(run.id);
-      boolean was = run.status == nomad.campaign.econ.model.WorkStatus.RUNNING
-          || run.status == nomad.campaign.econ.model.WorkStatus.IDLE;
-      boolean is = after != null && (after.status == nomad.campaign.econ.model.WorkStatus.RUNNING
-          || after.status == nomad.campaign.econ.model.WorkStatus.IDLE);
-      String name = NomadFlotillaView.workName(view.catalog, run.id);
-      if (was && !is) {
-        stops.add(name);
-      } else if (!was && is) {
-        starts.add(name);
-      }
-    }
-    for (String id : nomad.campaign.econ.model.Capacity.wouldSuspend(c, view.catalog,
-        view.rules, view.shared)) {
-      TickSheet.WorkRun run = now.run(id);
-      String name = NomadFlotillaView.workName(view.catalog, id);
-      if (run != null && (run.status == nomad.campaign.econ.model.WorkStatus.RUNNING
-          || run.status == nomad.campaign.econ.model.WorkStatus.IDLE) && !stops.contains(name)) {
-        stops.add(name);
-      }
-    }
-    for (nomad.campaign.econ.model.WorkState w : view.state.works) {
-      String name = NomadFlotillaView.workName(view.catalog, w.id);
-      if (w.suspended && !starts.contains(name)
-          && nomad.campaign.econ.model.Capacity.wouldReturn(c, w.id, view.catalog, view.rules,
-              view.shared)
-          && !nomad.campaign.econ.model.Capacity.wouldReturn(view.state, w.id, view.catalog,
-              view.rules, view.shared)) {
-        starts.add(name);
-      }
-    }
-    works(t, stops, "needs_min_stops_one", "needs_min_stops_many", NomadUi.warn());
-    works(t, starts, "needs_min_starts_one", "needs_min_starts_many", NomadUi.good());
-  }
-
-  private static void works(TooltipMakerAPI t, java.util.List<String> names, String one,
-      String many, Color c) {
-    if (names.isEmpty()) {
-      return;
-    }
-    String text = names.size() == 1 ? NomadStrings.get("nomad_flotilla", one, names.get(0))
-        : NomadStrings.get("nomad_flotilla", many, joined(names));
-    t.addPara(text, c, 10f);
-  }
-
-  private static String joined(java.util.List<String> names) {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < names.size(); i++) {
-      if (i > 0) {
-        sb.append(", ");
-      }
-      sb.append(names.get(i));
-    }
-    return sb.toString();
-  }
-
   private static void lines(CustomPanelAPI panel, NomadHomeFigures.Layout at,
       NomadFlotillaView view) {
     float w = at.w;
     if (view.paused) {
       String rate = NomadUi.pct(view.shared.pausedDecay);
-      line(panel, at.line1, NomadStrings.get("nomad_flotilla", "needs_effect_none_run") + " "
-          + NomadStrings.get("nomad_flotilla", "needs_effect_leave", rate), NomadUi.bad(), null);
+      line(panel, at.line1, NomadStrings.get("nomad_flotilla", "ui2_needs_paused_line", rate),
+          NomadUi.bad(), null);
       line(panel, at.line2, NomadStrings.get("nomad_flotilla", "ui2_needs_paused_cure"),
           NomadUi.text(), null);
       return;
@@ -408,19 +253,16 @@ public final class NomadHomeColumn {
 
     TickSheet t = view.sheet;
     Rules k = view.rules;
-    NeedsLevel level = level(t.needs);
+    boolean fed = t.upkeep.fed();
     float school = Residents.schoolGrowth(t);
-    float change = NomadPanelFigures.residentsPerMonth(t.residents, t.residentRoom, level, k,
+    float change = NomadPanelFigures.residentsPerMonth(t.residents, t.residentRoom, fed, k,
         school);
-    boolean leaving = change < -0.05f;
     boolean growing = change > 0.05f;
-    String rate = leaving ? NomadUi.pct(k.leavePerMonth(level))
-        : growing ? NomadUi.pct(Residents.growthPerYear(k, level, school)) : null;
-    String effect = leaving ? NomadStrings.get("nomad_flotilla", "needs_effect_leave", rate)
-        : growing ? NomadStrings.get("nomad_flotilla", "needs_effect_grow", rate)
-            : NomadStrings.get("nomad_flotilla", "panels_crew_holding");
-    if (level.atLeastNormal()) {
-      LabelAPI l = line(panel, at.line1, effect, leaving ? NomadUi.bad() : NomadUi.text(), null);
+    String rate = growing ? NomadUi.pct(Residents.growthPerYear(k, fed, school)) : null;
+    if (fed) {
+      String effect = growing ? NomadStrings.get("nomad_flotilla", "needs_effect_grow", rate)
+          : NomadStrings.get("nomad_flotilla", "panels_crew_holding");
+      LabelAPI l = line(panel, at.line1, effect, NomadUi.text(), null);
       if (growing) {
         l.setHighlight(rate);
         l.setHighlightColor(NomadUi.good());
@@ -428,21 +270,10 @@ public final class NomadHomeColumn {
       requirementLine(panel, at, t);
       return;
     }
-    Color base = leaving ? NomadUi.bad() : NomadUi.warn();
-    if (level.atLeastSpartan()) {
-      line(panel, at.line1, effect, base, null);
-      requirementLine(panel, at, t);
-      return;
-    }
-    String off = NomadStrings.get("nomad_flotilla", "needs_effect_support_off");
-    String both = effect + " " + off;
-    if (NomadText.fits(both, w, NomadUi.PARA)) {
-      line(panel, at.line1, both, base, null);
-      requirementLine(panel, at, t);
-    } else {
-      line(panel, at.line1, effect, base, null);
-      line(panel, at.line2, off, NomadUi.warn(), null);
-    }
+    line(panel, at.line1, NomadStrings.get("nomad_flotilla", "needs_effect_short"), NomadUi.bad(),
+        null);
+    line(panel, at.line2, NomadStrings.get("nomad_flotilla", "needs_effect_support_off"),
+        NomadUi.warn(), null);
   }
 
   private static void requirementLine(CustomPanelAPI panel, NomadHomeFigures.Layout at,
@@ -468,17 +299,10 @@ public final class NomadHomeColumn {
       NomadFlotillaView view) {
     TickSheet s = view.standing;
     NomadHomeFigures.SpaceParts parts = NomadHomeFigures.spaceParts(s.space, s.spaceWorks,
-        s.spaceStores, s.needs.usedSpace, view.paused);
-    BasicNeeds.Reading r = view.sheet.needs;
-    boolean isShort = !view.paused && NomadHomeFigures.spaceShort(r);
+        s.spaceStores);
     Color used = usedColor();
-    Color needs = needsColor(view);
 
     float captionX = 0f;
-    if (isShort) {
-      NomadMark.add(panel, 0f, at.spaceCaption.y - 1f, NomadHomeFigures.MARK, NomadUi.warn());
-      captionX = NomadHomeFigures.MARK_STEP;
-    }
     String caption = NomadStrings.get("nomad_flotilla", "panels_space_title");
     label(panel, captionX, at.spaceCaption.y, NomadText.need(caption, NomadUi.PARA),
         at.spaceCaption.h, caption, NomadUi.text(), Alignment.LMID, Face.PARA);
@@ -487,15 +311,15 @@ public final class NomadHomeColumn {
     label(panel, at.w - totalW, at.spaceCaption.y, totalW, at.spaceCaption.h, total,
         NomadUi.hl(), Alignment.RMID, Face.PARA);
 
-    float[] px = NomadHomeFigures.barParts(at.spaceBar.w, parts.usedShare, parts.inNeedsShare);
+    float[] px = NomadHomeFigures.barParts(at.spaceBar.w, parts.usedShare, 0f);
     CustomPanelAPI bar = panel.createCustomPanel(at.spaceBar.w, at.spaceBar.h,
-        new Bar(px, used, needs));
+        new Bar(px, used, used));
     panel.addComponent(bar).inTL(at.spaceBar.x, at.spaceBar.y);
 
     SpaceText x = new SpaceText(view);
     threeLabels(panel, at.spaceParts, at.spaceParts2, at.w, x.left, x.leftN, NomadUi.text(),
-        parts.over ? NomadUi.warn() : used, x.centre, x.centreN, needs, x.right, x.rightN,
-        isShort ? NomadUi.warn() : NomadUi.text());
+        parts.over ? NomadUi.warn() : used, null, null, used, x.right, x.rightN,
+        NomadUi.text());
 
     hover(panel, at.space, NomadNeedsTip.space(view));
   }
@@ -504,36 +328,22 @@ public final class NomadHomeColumn {
 
     final String left;
     final String leftN;
-    final String centre;
-    final String centreN;
     final String right;
     final String rightN;
 
     SpaceText(NomadFlotillaView view) {
       TickSheet s = view.standing;
       NomadHomeFigures.SpaceParts parts = NomadHomeFigures.spaceParts(s.space, s.spaceWorks,
-          s.spaceStores, s.needs.usedSpace, view.paused);
-      BasicNeeds.Reading r = view.sheet.needs;
-      boolean isShort = !view.paused && NomadHomeFigures.spaceShort(r);
+          s.spaceStores);
       leftN = NomadHomeFigures.whole(parts.used);
       left = NomadStrings.get("nomad_flotilla", "ui3_space_used", leftN);
-      if (isShort) {
-        int[] shown = NomadHomeFigures.hasAndRequires(r.haveSpace, r.nextSpace, r.wantSpace);
-        right = NomadStrings.get("nomad_flotilla", "ui3_bar_short",
-            NomadHomeFigures.whole(shown[0]), NomadFlotillaView.levelName(r.next),
-            NomadHomeFigures.whole(shown[1]));
-        rightN = null;
-      } else {
-        rightN = parts.unused > 0 ? NomadHomeFigures.whole(parts.unused) : null;
-        right = rightN == null ? null
-            : NomadStrings.get("nomad_flotilla", "top_space_unused", rightN);
-      }
-      centreN = NomadHomeFigures.whole(parts.inNeeds);
-      centre = isShort ? null : NomadStrings.get("nomad_flotilla", "top_space_needs", centreN);
+      rightN = parts.unused > 0 ? NomadHomeFigures.whole(parts.unused) : null;
+      right = rightN == null ? null
+          : NomadStrings.get("nomad_flotilla", "top_space_unused", rightN);
     }
 
     boolean twoRows(float w) {
-      return NomadHomeFigures.partsOnTwoRows(width(left), width(centre), width(right), w);
+      return NomadHomeFigures.partsOnTwoRows(width(left), 0f, width(right), w);
     }
 
     private static float width(String text) {
@@ -612,21 +422,18 @@ public final class NomadHomeColumn {
     }
   }
 
-  public static NeedsLevel level(BasicNeeds.Reading r) {
-    return r == null || r.level == null ? NeedsLevel.NORMAL : r.level;
+  public static Upkeep.Tier tier(Upkeep.Reading r) {
+    return r == null || r.tier == null ? Upkeep.Tier.FOOD : r.tier;
   }
 
-  public static Color levelColor(NeedsLevel level) {
-    if (level == null) {
+  public static Color tierColor(Upkeep.Tier tier) {
+    if (tier == null) {
       return NomadUi.hl();
     }
-    if (level.ordinal() < NeedsLevel.SPARTAN.ordinal()) {
+    if (tier == Upkeep.Tier.SHORT) {
       return NomadUi.bad();
     }
-    if (level == NeedsLevel.SPARTAN) {
-      return NomadUi.warn();
-    }
-    return level == NeedsLevel.NORMAL ? NomadUi.hl() : NomadUi.good();
+    return tier == Upkeep.Tier.FOOD ? NomadUi.hl() : NomadUi.good();
   }
 
   public static Color efficiencyColor(float efficiency) {
@@ -636,10 +443,6 @@ public final class NomadHomeColumn {
 
   public static Color usedColor() {
     return NomadUi.base();
-  }
-
-  public static Color needsColor(NomadFlotillaView view) {
-    return view.paused ? NomadUi.gray() : levelColor(level(view.sheet.needs));
   }
 
   private static Color mix(Color a, Color b, float t) {

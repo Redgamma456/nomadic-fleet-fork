@@ -33,22 +33,18 @@ public final class WorkOrders {
     public float days;
     public float space;
     public float spaceFree;
-    public float holdSpace;
-    public BasicNeeds.Reading after = new BasicNeeds.Reading();
+    public Upkeep.Reading after = new Upkeep.Reading();
     public boolean idleAtFirst;
-    public BasicNeeds.Reading before = new BasicNeeds.Reading();
+    public Upkeep.Reading before = new Upkeep.Reading();
+    public float efficiencyBefore = 1f;
+    public float efficiencyAfter = 1f;
     public float needsBefore = 1f;
     public float needsAfter = 1f;
-    public boolean residentsWouldLeave;
     public List<Prereq> unmet = new java.util.ArrayList<Prereq>();
     public FlotillaEvent event;
 
     public boolean allowed() {
       return refusal == Refusal.NONE;
-    }
-
-    public boolean refusedForMin() {
-      return refusal == Refusal.NO_SPACE && heldOutByMin(space, spaceFree, holdSpace);
     }
 
     public float charged() {
@@ -92,7 +88,7 @@ public final class WorkOrders {
     WorkState built = new WorkState(workId, nextOrder(then.works));
     built.size = 1;
     then.works.add(built);
-    running(q, read(q, s, then, catalog, k, shared), workId, k);
+    running(q, read(q, s, then, catalog, k, shared), workId);
     prereqs(q, s, workId, 1);
     return payable(q, playerCredits);
   }
@@ -119,7 +115,7 @@ public final class WorkOrders {
     q.space = Capacity.spaceAt(catalog, workId, w.size + 1) - held(w, catalog);
     FlotillaState then = s.copy();
     then.work(workId).size = w.size + 1;
-    running(q, read(q, s, then, catalog, k, shared), workId, k);
+    running(q, read(q, s, then, catalog, k, shared), workId);
     prereqs(q, s, workId, w.size + 1);
     return payable(q, playerCredits);
   }
@@ -203,7 +199,7 @@ public final class WorkOrders {
     setMothballed(then.works, workId, mothball);
     TickSheet later = read(q, s, then, catalog, k, shared);
     if (!mothball) {
-      running(q, later, workId, k);
+      running(q, later, workId);
     }
     return q;
   }
@@ -262,41 +258,32 @@ public final class WorkOrders {
     return q;
   }
 
-  public static boolean heldOutByMin(float space, float free, float hold) {
-    return hold > 0f && space > free - hold + Capacity.EPS && space <= free + Capacity.EPS;
-  }
-
   private static TickSheet read(Quote q, FlotillaState s, FlotillaState then, WorkCatalog catalog,
       Rules k, EconConstants shared) {
     TickSheet now = FlotillaTick.preview(s, catalog, k, shared);
     q.spaceFree = now.space - now.spaceWorks - now.spaceStores;
-    q.holdSpace = now.needs.holdSpace;
-    if (q.space > 0f && q.space > q.spaceFree - q.holdSpace + Capacity.EPS) {
+    if (q.space > 0f && q.space > q.spaceFree + Capacity.EPS) {
       q.refusal = Refusal.NO_SPACE;
     }
     TickSheet later = then == s ? now : FlotillaTick.preview(then, catalog, k, shared);
-    read(q, now, later, k);
+    read(q, now, later);
     return later;
   }
 
-  private static Staffing.Running running(Quote q, TickSheet later, String workId, Rules k) {
+  private static void running(Quote q, TickSheet later, String workId) {
     Staffing.Running r = Staffing.running(later, workId);
     if (r != null && r.woken) {
       q.idleAtFirst = true;
-      q.after = r.needs;
-      q.residentsWouldLeave = k.leavePerMonth(q.after.level) > 0f
-          && !(k.leavePerMonth(q.before.level) > 0f);
     }
-    return r;
   }
 
-  private static void read(Quote q, TickSheet now, TickSheet later, Rules k) {
-    q.before = now.needs;
-    q.after = later.needs;
+  private static void read(Quote q, TickSheet now, TickSheet later) {
+    q.before = now.upkeep;
+    q.after = later.upkeep;
+    q.efficiencyBefore = now.efficiency;
+    q.efficiencyAfter = later.efficiency;
     q.needsBefore = now.requirementFactor();
     q.needsAfter = later.requirementFactor();
-    q.residentsWouldLeave = k.leavePerMonth(q.after.level) > 0f
-        && !(k.leavePerMonth(now.needs.level) > 0f);
   }
 
   private static float held(WorkState w, WorkCatalog catalog) {

@@ -14,11 +14,10 @@ public final class TickFeed {
   }
 
   public enum Kind {
-    LEVEL_FELL,
-    LEVEL_FELL_LOW,
-    LEVEL_ROSE,
-    LEVEL_ROSE_LOW,
-    LEVEL_ROSE_BACK,
+    FOOD_SHORT,
+    FOOD_BACK,
+    TIER_LOST,
+    TIER_GAINED,
     WORKS_SUSPENDED,
     WORKS_UNSTAFFED,
     STOCK_LOST,
@@ -70,7 +69,7 @@ public final class TickFeed {
             unitsKept += e.amount;
           }
           break;
-        case LEVEL_CHANGED:
+        case UPKEEP_CHANGED:
           level = e;
           break;
         case UPKEEP_OWED:
@@ -137,18 +136,16 @@ public final class TickFeed {
   }
 
   private static Line levelLine(FlotillaEvent e) {
-    NeedsLevel now = level(e.subject);
+    Upkeep.Tier now = Upkeep.Tier.of(e.subject);
     if (now == null) {
       return null;
     }
     int old = Math.round(e.amount);
     Kind kind;
     if (now.ordinal() < old) {
-      kind = GlueRules.levelAlarm(now, e.amount) ? Kind.LEVEL_FELL_LOW : Kind.LEVEL_FELL;
+      kind = now.fed() ? Kind.TIER_LOST : Kind.FOOD_SHORT;
     } else if (now.ordinal() > old) {
-      boolean wasSpartan = old >= NeedsLevel.SPARTAN.ordinal();
-      kind = !now.atLeastSpartan() ? Kind.LEVEL_ROSE_LOW
-          : wasSpartan ? Kind.LEVEL_ROSE : Kind.LEVEL_ROSE_BACK;
+      kind = old == Upkeep.Tier.SHORT.ordinal() ? Kind.FOOD_BACK : Kind.TIER_GAINED;
     } else {
       return null;
     }
@@ -171,26 +168,9 @@ public final class TickFeed {
     return out;
   }
 
-  public static NeedsLevel level(String key) {
-    for (NeedsLevel level : NeedsLevel.values()) {
-      if (level.key.equals(key)) {
-        return level;
-      }
-    }
-    return null;
-  }
-
   public static int orders(List<WorkState> works, Map<String, Float> targets, List<String> items,
       boolean detached) {
-    return orders(works, targets, items, detached, null);
-  }
-
-  public static int orders(List<WorkState> works, Map<String, Float> targets, List<String> items,
-      boolean detached, NeedsLevel minLevel) {
     int h = detached ? 1 : 2;
-    if (minLevel != null && minLevel != NeedsLevel.SPARTAN) {
-      h += 31 * (minLevel.ordinal() + 1) + 11;
-    }
     for (WorkState w : works) {
       if (w == null || w.id == null) {
         continue;

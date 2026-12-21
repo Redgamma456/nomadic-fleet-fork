@@ -27,7 +27,7 @@ public final class FlotillaTick {
     FlotillaState n = s.copy();
     n.residents = t.residents;
     n.priorPaused = s.paused;
-    n.priorLevel = s.paused ? s.priorLevel : t.needs.level;
+    n.priorTier = s.paused ? s.priorTier : t.upkeep.tier;
     n.works.clear();
     for (WorkState w : t.works) {
       n.works.add(w.copy());
@@ -98,10 +98,10 @@ public final class FlotillaTick {
     Capacity.fit(t);
     Roster.settle(t);
     t.requirement = Requirement.read(t.works, t.s.installedItems(), t.catalog, t.k);
+    Upkeep.settle(t);
     float[] subTicks = subTicks(t.preview ? 0f : t.s.elapsedDays, t.s.ticksPerMonth);
     t.stepFrac = subTicks[0] / 30f;
     Staffing.assign(t);
-    BasicNeeds.settle(t);
     for (float days : subTicks) {
       t.stepFrac = days / 30f;
       Production.run(t);

@@ -102,7 +102,6 @@ public final class Works {
 
   public static final String PARAM_SALE_UNITS = "sale_units";
   public static final String PARAM_EFFICIENCY = "efficiency";
-  public static final String PARAM_SPARTAN_EFFICIENCY = "spartan_efficiency";
   public static final String PARAM_BERTHS = "berths";
   public static final String PARAM_GROWTH_PER_YEAR = "growth_per_year";
 }

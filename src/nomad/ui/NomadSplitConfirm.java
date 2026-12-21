@@ -175,12 +175,8 @@ public final class NomadSplitConfirm {
       t.addPara(NomadStrings.get("nomad_overview", "ov_split_confirm_officer_many"), PAD,
           NomadUi.warn(), "" + officers);
     }
-    if (s != null && s.levelFalls()) {
-      NomadConfirm.levels(t, s.levelBefore, s.levelAfter, OPAD);
-      if (s.residentsWouldLeave()) {
-        NomadConfirm.marked(t, NomadStrings.get("nomad_flotilla", "ui4_leave",
-            NomadUi.pct(s.leavePerMonthAfter)), NomadUi.bad(), BLOCK_GAP);
-      }
+    if (s != null && s.tierFalls()) {
+      NomadConfirm.levels(t, s.tierBefore, s.tierAfter, OPAD);
     }
   }
 

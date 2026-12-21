@@ -66,7 +66,7 @@ public class NomadEconomyScript implements EconomyTickListener {
       NomadSplitter.collectOwed(data, fleet);
     }
 
-    boolean needsMet = sheet.needs.level.atLeastSpartan();
+    boolean needsMet = sheet.upkeep.fed();
     WorksEffects.applyFleetEffects(fleet, needsMet, asked.fleetStats, k);
     WorksCampaign.onTick(fleet, data, sheet.monthFrac);
     NomadProgress.advance(data, sheet.s.elapsedDays, false);

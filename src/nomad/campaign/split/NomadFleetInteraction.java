@@ -24,8 +24,8 @@ import nomad.campaign.NomadManager;
 import nomad.campaign.NomadModel;
 import nomad.campaign.econ.RejoinReport;
 import nomad.campaign.econ.model.Detached;
-import nomad.campaign.econ.model.NeedsLevel;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.data.NomadFleetData;
 import nomad.ui.NomadDedicationLayout;
 import nomad.ui.NomadFlotillaView;
@@ -56,7 +56,7 @@ public class NomadFleetInteraction implements InteractionDialogPlugin {
     int ships = fleet != null ? fleet.getFleetData().getMembersListCopy().size() : 0;
     TickSheet sheet = sheet();
     RejoinReport report = RejoinReport.of(sheet);
-    showPicture(sheet == null || sheet.s.paused ? null : sheet.needs.level);
+    showPicture(sheet == null || sheet.s.paused ? null : sheet.upkeep.tier);
     Detached.Settlement owed = NomadSplitter.owedSettlement();
     if (!hasFlagshipAboard()) {
       text.addPara(NomadStrings.get("nomad_split", "dlg_flagship_gone"));
@@ -77,42 +77,34 @@ public class NomadFleetInteraction implements InteractionDialogPlugin {
     return NomadModel.preview(NomadFleetData.getInstance(), fleet);
   }
 
-  private void showPicture(NeedsLevel level) {
+  private void showPicture(Upkeep.Tier tier) {
     try {
       VisualPanelAPI visual = dialog.getVisualPanel();
       if (visual == null) {
         return;
       }
-      if (NomadDedicationLayout.pictureDimmed(level)) {
-        NomadNeedsPicture picture = NomadNeedsPicture.of(level, PICTURE_W / PICTURE_H);
+      if (NomadDedicationLayout.pictureDimmed(tier)) {
+        NomadNeedsPicture picture = NomadNeedsPicture.of(tier, PICTURE_W / PICTURE_H);
         if (picture != null) {
           visual.showCustomPanel(PICTURE_W, PICTURE_H, picture.asPanel());
         }
         return;
       }
-      visual.showImagePortion("illustrations", NomadNeedsPicture.key(level), PICTURE_W, PICTURE_H,
+      visual.showImagePortion("illustrations", NomadNeedsPicture.key(tier), PICTURE_W, PICTURE_H,
           0f, 0f, PICTURE_W, PICTURE_H);
     } catch (RuntimeException e) {
       Global.getLogger(NomadFleetInteraction.class).warn("Nomad Flotilla: the rejoin dialog could"
-          + " not show the Basic Needs picture, so it opens without one.", e);
+          + " not show the upkeep picture, so it opens without one.", e);
     }
   }
 
   private static void addReport(TextPanelAPI text, RejoinReport report) {
-    if (report.levelLow()) {
-      String level = NomadFlotillaView.levelName(report.level);
-      String para = NomadStrings.get("nomad_intel", "intel_status_needs", level);
-      if (report.residentsLeave()) {
-        String leaving = NomadUi.pct(report.leavePerMonth);
-        LabelAPI label = text.addPara(
-            para + " " + NomadStrings.get("nomad_flotilla", "needs_effect_leave", leaving));
-        label.setHighlight(level, leaving);
-        label.setHighlightColors(NomadTopBarTip.levelColor(report.level), NomadUi.hl());
-      } else {
-        LabelAPI label = text.addPara(para);
-        label.setHighlight(level);
-        label.setHighlightColor(NomadTopBarTip.levelColor(report.level));
-      }
+    if (report.foodShort()) {
+      String efficiency = NomadUi.pct(report.efficiency);
+      LabelAPI label = text.addPara(
+          NomadStrings.get("nomad_intel", "intel_status_food_short", efficiency));
+      label.setHighlight(efficiency);
+      label.setHighlightColor(NomadTopBarTip.tierColor(report.tier));
     }
     List<String> said = new ArrayList<String>();
     List<String> counts = new ArrayList<String>();

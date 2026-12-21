@@ -1,8 +1,6 @@
 package nomad.campaign.econ.model;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 public final class Requirement {
@@ -81,16 +79,11 @@ public final class Requirement {
   }
 
   public static Reading read(FlotillaState s, WorkCatalog catalog, Rules k) {
-    return read(s.works, s.installedItems(), catalog, k, Collections.<String>emptySet());
+    return read(s.works, s.installedItems(), catalog, k);
   }
 
   public static Reading read(List<WorkState> works, List<String> items, WorkCatalog catalog,
       Rules k) {
-    return read(works, items, catalog, k, Collections.<String>emptySet());
-  }
-
-  static Reading read(List<WorkState> works, List<String> items, WorkCatalog catalog, Rules k,
-      Collection<String> returning) {
     Reading r = new Reading();
     float relief = k.needsTierRelief;
     r.limit = Math.max(0f, k.needsReliefCap);
@@ -98,7 +91,7 @@ public final class Requirement {
     float raiseTiers = 0f;
     if (works != null) {
       for (WorkState w : works) {
-        if (!counts(w) && !returns(w, returning)) {
+        if (!counts(w)) {
           continue;
         }
         WorkSize row = catalog.size(w.id, w.size);
@@ -128,10 +121,5 @@ public final class Requirement {
     r.raise = relief * raiseTiers;
     r.factor = Math.max(k.needsRequirementFloor, 1f - r.capped - r.amenity + r.raise);
     return r;
-  }
-
-  private static boolean returns(WorkState w, Collection<String> returning) {
-    return w != null && !returning.isEmpty() && returning.contains(w.id) && w.isBuilt()
-        && !w.mothballed && !w.suspended;
   }
 }

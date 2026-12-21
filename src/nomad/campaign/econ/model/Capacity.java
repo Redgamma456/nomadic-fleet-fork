@@ -70,8 +70,8 @@ public final class Capacity {
     float stores = reserve(t, perUnit);
     float works = held(t.works, t.catalog);
     if (!t.preview) {
-      if (works + stores > t.space - holdSpace(t.works, t.s, t.residents, t.catalog, t.k) + EPS) {
-        letGo(t.works, t.catalog, stores, t.space, t.s, t.residents, t.k);
+      if (works + stores > t.space + EPS) {
+        letGo(t.works, t.catalog, stores, t.space);
         works = held(t.works, t.catalog);
         if (works + stores > t.space + EPS) {
           stores = spill(t, perUnit, stores);
@@ -125,11 +125,11 @@ public final class Capacity {
   }
 
   private static void letGo(List<WorkState> works, WorkCatalog catalog, float stores,
-      float space, FlotillaState s, float residents, Rules k) {
+      float space) {
     List<WorkState> ordered = inOrder(works);
     List<WorkState> out = new ArrayList<WorkState>();
     for (int i = ordered.size() - 1; i >= 0; i--) {
-      if (fits(works, catalog, stores, space, s, residents, k)) {
+      if (fits(works, catalog, stores, space)) {
         break;
       }
       WorkState w = ordered.get(i);
@@ -140,44 +140,15 @@ public final class Capacity {
     }
     for (WorkState w : out) {
       w.suspended = false;
-      if (!fits(works, catalog, stores, space, s, residents, k)) {
+      if (!fits(works, catalog, stores, space)) {
         w.suspended = true;
       }
     }
   }
 
   private static boolean fits(List<WorkState> works, WorkCatalog catalog, float stores,
-      float space, FlotillaState s, float residents, Rules k) {
-    return held(works, catalog) + stores
-        <= space - holdSpace(works, s, residents, catalog, k) + EPS;
-  }
-
-  static float holdSpace(List<WorkState> works, FlotillaState s, float residents,
-      WorkCatalog catalog, Rules k) {
-    if (s.minLevel == null || s.minLevel == NeedsLevel.NON_EXISTENT) {
-      return 0f;
-    }
-    float factor = Requirement.read(works, s.installedItems(), catalog, k).factor;
-    return BasicNeeds.holdSpace(s, residents, factor, k);
-  }
-
-  public static List<String> wouldSuspend(FlotillaState s, WorkCatalog catalog, Rules k,
-      EconConstants shared) {
-    List<String> out = new ArrayList<String>();
-    FlotillaState c = s.copy();
-    c.elapsedDays = 0f;
-    TickSheet p = FlotillaTick.preview(c, catalog, k, shared);
-    if (fits(c.works, catalog, p.spaceStores, p.space, c, p.residents, k)) {
-      return out;
-    }
-    letGo(c.works, catalog, p.spaceStores, p.space, c, p.residents, k);
-    for (WorkState w : inOrder(c.works)) {
-      WorkState was = s.work(w.id);
-      if (w.suspended && (was == null || !was.suspended)) {
-        out.add(w.id);
-      }
-    }
-    return out;
+      float space) {
+    return held(works, catalog) + stores <= space + EPS;
   }
 
   private static float spill(TickSheet t, float perUnit, float stores) {
@@ -245,25 +216,6 @@ public final class Capacity {
     }
     WorkState asked = s.work(workId);
     if (asked == null || !asked.suspended || !s.flagsAct()) {
-      return way;
-    }
-    if (s.minLevel != null && s.minLevel != NeedsLevel.NON_EXISTENT) {
-      FlotillaState none = s.copy();
-      none.minLevel = NeedsLevel.NON_EXISTENT;
-      Way atNone = wayBack(none, workId, catalog, k, shared);
-      way.holdFull = atNone.holdFull;
-      if (atNone.back && !atNone.move.isEmpty()) {
-        List<String> goods = new ArrayList<String>(atNone.move.keySet());
-        List<Float> units = new ArrayList<Float>(atNone.move.values());
-        float total = 0f;
-        for (Float u : units) {
-          total += u.floatValue();
-        }
-        if (fitsBack(without(s, goods, units, total), workId, catalog, k, shared)) {
-          way.back = true;
-          way.move.putAll(atNone.move);
-        }
-      }
       return way;
     }
     FlotillaState c = s.copy();
@@ -365,13 +317,13 @@ public final class Capacity {
     WorkState back = c.work(workId);
     back.suspended = false;
     TickSheet p = FlotillaTick.preview(c, catalog, k, shared);
-    if (!fits(c.works, catalog, p.spaceStores, p.space, c, p.residents, k)) {
-      letGo(c.works, catalog, p.spaceStores, p.space, c, p.residents, k);
+    if (!fits(c.works, catalog, p.spaceStores, p.space)) {
+      letGo(c.works, catalog, p.spaceStores, p.space);
       if (back.suspended) {
         return false;
       }
       p = FlotillaTick.preview(c, catalog, k, shared);
-      if (!fits(c.works, catalog, p.spaceStores, p.space, c, p.residents, k)) {
+      if (!fits(c.works, catalog, p.spaceStores, p.space)) {
         return false;
       }
     }

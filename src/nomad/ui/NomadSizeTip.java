@@ -8,7 +8,7 @@ import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
@@ -89,20 +89,16 @@ public final class NomadSizeTip {
           NomadUi.gray(), OPAD);
     }
 
-    NeedsLevel now = NomadHomeColumn.level(view.sheet.needs);
-    NeedsLevel then = NomadHomeColumn.level(q.after);
+    Upkeep.Tier now = NomadHomeColumn.tier(view.sheet.upkeep);
+    Upkeep.Tier then = NomadHomeColumn.tier(q.after);
     if (then != now) {
       t.addPara(NomadWorkPanel.levelLine(now, then), NomadUi.text(), OPAD);
       if (q.idleAtFirst) {
         t.addPara(NomadStrings.get("nomad_flotilla", "ui2_picker_idle_first"), NomadUi.gray(),
             PAD);
       }
-      if (NomadNeedsTag.stopsEveryWork(now, then)) {
-        t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_none_run"), NomadUi.bad(),
-            PAD);
-      }
-      if (q.residentsWouldLeave) {
-        t.addPara(NomadStrings.get("nomad_flotilla", "cards_tip_leave"), NomadUi.bad(), PAD);
+      if (NomadNeedsTag.goesShort(now, then)) {
+        t.addPara(NomadStrings.get("nomad_flotilla", "needs_effect_short"), NomadUi.bad(), PAD);
       }
     }
     String needs = NomadWorkPanel.needsLine(q);

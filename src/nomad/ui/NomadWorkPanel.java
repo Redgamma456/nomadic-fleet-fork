@@ -16,7 +16,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import nomad.NomadStrings;
 import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Mining;
-import nomad.campaign.econ.model.NeedsLevel;
+import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkOrders;
@@ -105,7 +105,7 @@ public final class NomadWorkPanel {
     if (q.refusal == WorkOrders.Refusal.NO_SPACE) {
       return NomadStrings.get("nomad_flotilla", "ui2_picker_needs_space",
           NomadPanelFigures.heads(Math.max(1f,
-              (float) Math.ceil(q.space - (q.spaceFree - q.holdSpace)))));
+              (float) Math.ceil(q.space - q.spaceFree))));
     }
     return null;
   }
@@ -444,20 +444,16 @@ public final class NomadWorkPanel {
       colors.add(NomadUi.text());
     }
     if (row != Row.REMOTE) {
-      NeedsLevel now = NomadHomeColumn.level(view.sheet.needs);
-      NeedsLevel then = NomadHomeColumn.level(q.after);
+      Upkeep.Tier now = NomadHomeColumn.tier(view.sheet.upkeep);
+      Upkeep.Tier then = NomadHomeColumn.tier(q.after);
       lines.add(levelLine(now, then));
       colors.add(NomadUi.text());
       if (q.idleAtFirst && then != now) {
         lines.add(NomadStrings.get("nomad_flotilla", "cards_tip_idle_first"));
         colors.add(NomadUi.gray());
       }
-      if (NomadNeedsTag.stopsEveryWork(now, then)) {
-        lines.add(NomadStrings.get("nomad_flotilla", "needs_effect_none_run"));
-        colors.add(NomadUi.bad());
-      }
-      if (q.residentsWouldLeave) {
-        lines.add(NomadStrings.get("nomad_flotilla", "cards_tip_leave"));
+      if (NomadNeedsTag.goesShort(now, then)) {
+        lines.add(NomadStrings.get("nomad_flotilla", "needs_effect_short"));
         colors.add(NomadUi.bad());
       }
       String needs = needsLine(q);
@@ -490,11 +486,11 @@ public final class NomadWorkPanel {
       return null;
     }
     return NomadStrings.get("nomad_flotilla", n.less ? "order_needs_less" : "order_needs_more",
-        n.percent, n.space, n.residents);
+        n.percent, n.food);
   }
 
-  static String levelLine(NeedsLevel now, NeedsLevel then) {
-    String name = NomadFlotillaView.levelName(then);
+  static String levelLine(Upkeep.Tier now, Upkeep.Tier then) {
+    String name = NomadFlotillaView.tierName(then);
     switch (NomadNeedsTag.Direction.of(now, then)) {
       case UP:
         return NomadStrings.get("nomad_flotilla", "needs_after_up", name);
