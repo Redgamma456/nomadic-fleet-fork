@@ -10,6 +10,7 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.fleet.RepairTrackerAPI;
 import com.fs.starfarer.api.loading.VariantSource;
 
 import nomad.campaign.NomadManager;
@@ -140,6 +141,7 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
           + " Nomad Flagship; it is not fitted to the Hearth");
       return;
     }
+    float maxCrBefore = hearth.getRepairTracker().getMaxCR();
     if (variant.isStockVariant() || variant.getSource() != VariantSource.REFIT) {
       variant = variant.clone();
       variant.setSource(VariantSource.REFIT);
@@ -147,6 +149,12 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     variant.addMod(NomadManager.FLAGSHIP_HULLMOD_ID);
     hearth.setVariant(variant, false, true);
     hearth.updateStats();
+    // Hand back the CR the Hearth Core's penalty took off, so the start doesn't sit at low CR.
+    RepairTrackerAPI repair = hearth.getRepairTracker();
+    float gained = repair.getMaxCR() - maxCrBefore;
+    if (gained > 0f) {
+      repair.setCR(Math.min(repair.getMaxCR(), repair.getCR() + gained));
+    }
     fleet.getFleetData().setSyncNeeded();
     fleet.getFleetData().syncIfNeeded();
     fleet.forceSync();
