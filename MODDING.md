@@ -47,9 +47,9 @@ Every Work needs an illustration, so register one under the derived key in your 
 | `effect` | The one-line effect shown in the Work's hover. Size 1 only. |
 | `plugin` | Your `nomad.api.NomadWorkEffect` class, if applicable. Size 1 only. |
 
-Goods in `makes` and `uses` are the fifteen commodities the Flotilla stores: `food`, `organics`, `domestic_goods`, `luxury_goods`, `supplies`, `fuel`, `metals`, `rare_metals`, `ore`, `rare_ore`, `volatiles`, `heavy_machinery`, `hand_weapons`, `drugs` and `organs`. `makes` can also name `credits`. `uses` can also name `residents`: the Work then consumes residents, and stops before Basic Needs would fall to a lower level.
+Goods in `makes` and `uses` are the fifteen commodities the Flotilla stores: `food`, `organics`, `domestic_goods`, `luxury_goods`, `supplies`, `fuel`, `metals`, `rare_metals`, `ore`, `rare_ore`, `volatiles`, `heavy_machinery`, `hand_weapons`, `drugs` and `organs`. `makes` can also name `credits`. `uses` can also name `residents`: the Work then consumes pops (residents), and stops only at the Flotilla's crew reserve or at the pops staffing its Works.
 
-A Work with `makes` or `uses` on any of its rows is a production Work. It runs at every Basic Needs level above Non-existent, and global efficiency scales what it makes. A Work with neither, like the example above, is a support Work. Its effect is on only while it has its staff and Basic Needs is at Spartan or better.
+A Work with `makes` or `uses` on any of its rows is a production Work. It runs while global efficiency is above 0, and global efficiency scales what it makes. A Work with neither, like the example above, is a support Work. Its effect is on only while it has its staff and the pops have food (goods upkeep).
 
 A support Work whose `category` is `Fleet`, `Combat` or `Fortune` counts toward the Flotilla's support limit, and one in `Economy` or `Capacity` does not. The Flotilla runs 3 counted Works at once, one more at 200 residents and one more each time that number doubles, and the lowest in the staffing order past that are disabled. A disabled Work gets no effect calls, like a mothballed one: no `applyTick`, and `getEffectSize` returns 0.
 
@@ -68,7 +68,7 @@ public class Choir extends BaseNomadWorkEffect {
 }
 ```
 
-`applyTick` runs once per economy tick while the Work runs: built, not mothballed, suspended or disabled, and with its staff. A support Work also needs Basic Needs at Spartan or better. A production Work gets no tick while it is idle. The tick gives:
+`applyTick` runs once per economy tick while the Work runs: built, not mothballed, suspended or disabled, and with its staff. A support Work also needs the pops to have food. A production Work gets no tick while it is idle. The tick gives:
 
 | Method | What it does |
 |---|---|
@@ -76,8 +76,8 @@ public class Choir extends BaseNomadWorkEffect {
 | `getSpace()` | That size's `space`. |
 | `getStaff()` | That size's `staff`. |
 | `getMonthFraction()` | This tick's share of a month. Multiply a monthly amount by it. |
-| `getProductionEfficiency()` | The Flotilla's global efficiency: its Basic Needs level's figure, raised by colony items, the Guild Hall and the difficulty setting. 1.0 at the Normal level in Survival difficulty, with no items and no Guild Hall. |
-| `areNeedsMet()` | True while Basic Needs is at Spartan or better. A support Work only runs then, so this is for a production Work or a colony item. |
+| `getProductionEfficiency()` | The Flotilla's global efficiency: its goods upkeep's figure (0.20 short of food, 1.00 with food, 1.22 with domestic goods too, 1.44 with luxury goods too), raised by colony items, the Guild Hall and the difficulty setting. 1.0 with food only in Survival difficulty, with no items and no Guild Hall. |
+| `areNeedsMet()` | True while the pops have food (the food upkeep is covered). A support Work only runs then, so this is for a production Work or a colony item. |
 | `addCredits(amount)` | Pays the player credits, on the monthly income report. |
 | `addCommodity(id, units)` | Adds units of one of the fifteen goods to the Flotilla's stores, up to that store's target. Units past the target go to the player's cargo if the good's Out flag is on, the Flotilla is not detached and the cargo has room. Otherwise they are not added. |
 | `addFleetStat(stat, amount)` | Asks for a fleet-wide effect from `NomadFleetStat`, such as sensor range or burn. It lasts one tick, so ask every tick. |

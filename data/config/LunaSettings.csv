@@ -3,14 +3,14 @@ nomad_settingsHeader,Nomad Flotilla,Header,Nomad Flotilla,,,,,
 nomad_difficulty,Difficulty,Radio,Auto,"Auto, Survival, Normal, Story","Sets how much the Flotilla produces.
 - Auto: Survival in a Survival Mode game, and Normal otherwise.
 - Survival: no bonuses. The Flotilla sustains itself but has little surplus.
-- Normal: global efficiency is multiplied by 1.25, and Basic Needs requires 20%% less Space and pops.
-- Story: everything Normal gives, and global efficiency is multiplied by another 1.25, Basic Needs requires another 20%% less, and stored commodities take up half the Space.",,,
+- Normal: global efficiency is multiplied by 1.25.
+- Story: everything Normal gives, global efficiency is multiplied by another 1.25, and stored commodities take up half the Space.",,,
 nomad_survival_adjustments,Survival Mode Adjustments,Boolean,true,,"In a Survival Mode game, the Fuel Plant needs more volatiles, the Brokerage sells goods for less, and the autoforge builds everything at Survival Mode's prices, but the Foundry makes more Foundry production a month. Turn this off to keep the normal values.",,,
 nomad_mgmt_intel_only,Manage on Intel Screen,Boolean,false,,"Manage this mod through an intel screen entry instead of its own Management bar button (for mod compatibility). If you don't see the manage button at the bottom, try turning this on. Takes effect on the next game load.",,,
 nomad_mgmt_key,Manage Shortcut Key,Keycode,21,,"Press Escape while picking a key to clear it. A key the game already uses outside of combat is ignored. Other mods may have this setting, and if more than one is changed, the first in the Manage tab row wins. Takes effect on the next game load.",,,
 nomad_yield_mult,Production Multiplier,Double,1.0,,Global multiplier on all onboard production.,0.2,5.0,
 nomad_autoforge_yield_mult,Autoforge Yield Multiplier,Double,1.0,,"Multiplier on autoforge yield in particular (affects both inputs and outputs).",0.01,10.0,
-nomad_growth_rate,Population Growth Rate,Double,0.02,,"Compounding population growth at Normal Basic Needs. 0.02 = 2 percent per cycle. The population grows faster at the levels above Normal, in proportion. Most growth comes from migrant pickups or crew you manually move to the Flotilla.",0.0,0.2,
+nomad_growth_rate,Population Growth Rate,Double,0.02,,"Compounding population growth while the pops have food. 0.02 = 2 percent per cycle. The School adds to it. Most growth comes from migrant pickups or crew you manually move to the Flotilla.",0.0,0.2,
 nomad_pickup_cooldown_days,Migrant Pickup Cooldown (days),Int,180,,How long before a colony offers the Flotilla migrants again.,0,1000,
 nomad_topbar_enabled,Show Campaign Top Bar,Boolean,true,,"Whether the Flotilla status bar appears at the top of the campaign map.",,,
 nomad_handicapsHeader,Hullmod,Header,Handicaps,,,,,
