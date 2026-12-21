@@ -16,4 +16,10 @@ public class NomadForkModPlugin extends NomadModPlugin {
     }
     super.onApplicationLoad();
   }
+
+  @Override
+  public void onGameLoad(boolean newGame) {
+    super.onGameLoad(newGame);
+    nomad.crossmod.nex.HearthGrant.onGameLoad();
+  }
 }

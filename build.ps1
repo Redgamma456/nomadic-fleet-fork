@@ -56,10 +56,12 @@ foreach ($d in $downloads) {
   $libJars += Get-ChildItem $dir -Filter *.jar | ForEach-Object { $_.FullName }
 }
 
+# Nexerelin must be installed to build (nomad.crossmod.nex), not to play.
 $coreJars = Get-ChildItem (Join-Path $Starsector "starsector-core") -Filter *.jar | ForEach-Object { $_.FullName }
 $classpath = ($coreJars + @(
   (Find-ModJar "lunalib" "LunaLib.jar"),
-  (Find-ModJar "lw_lazylib" "LazyLib.jar")
+  (Find-ModJar "lw_lazylib" "LazyLib.jar"),
+  (Find-ModJar "nexerelin" "ExerelinCore.jar")
 ) + $libJars) -join ";"
 
 if (Test-Path $classes) { Remove-Item $classes -Recurse -Force }
