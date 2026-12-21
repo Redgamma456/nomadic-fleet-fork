@@ -20,6 +20,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import nomad.NomadStrings;
 import nomad.data.NomadFleetData;
 import nomad.ui.NomadAutoforgeTab;
+import nomad.ui.NomadCentralTab;
 import nomad.ui.NomadConfirm;
 import nomad.ui.NomadEconView;
 import nomad.ui.NomadFlotillaTab;
@@ -37,6 +38,7 @@ public class NomadIntel extends BaseIntelPlugin {
   public static final String TAG = "Flotilla";
 
   public static final String TAB_OVERVIEW = "overview";
+  public static final String TAB_CENTRALISED = "centralised";
   public static final String TAB_ITEMS = "items";
   public static final String TAB_AUTOFORGE = "autoforge";
   public static final String TAB_HISTORY = "history";
@@ -94,7 +96,8 @@ public class NomadIntel extends BaseIntelPlugin {
   }
 
   private static final List<String> TAB_IDS = java.util.Collections.unmodifiableList(
-      java.util.Arrays.asList(TAB_OVERVIEW, TAB_ITEMS, TAB_AUTOFORGE, TAB_HISTORY, TAB_MANUAL));
+      java.util.Arrays.asList(TAB_OVERVIEW, TAB_CENTRALISED, TAB_ITEMS, TAB_AUTOFORGE,
+          TAB_HISTORY, TAB_MANUAL));
 
   private List<String> tabIds(NomadFleetData data) {
     return TAB_IDS;
@@ -104,7 +107,9 @@ public class NomadIntel extends BaseIntelPlugin {
     List<String> labels = new ArrayList<String>();
     for (String id : ids) {
       if (TAB_OVERVIEW.equals(id)) {
-        labels.add("Overview");
+        labels.add(NomadCentralTab.tabLabel(false));
+      } else if (TAB_CENTRALISED.equals(id)) {
+        labels.add(NomadCentralTab.tabLabel(true));
       } else if (TAB_ITEMS.equals(id)) {
         labels.add("Items");
       } else if (TAB_AUTOFORGE.equals(id)) {
@@ -183,7 +188,9 @@ public class NomadIntel extends BaseIntelPlugin {
 
     activeBody = null;
     try {
-      if (TAB_ITEMS.equals(active)) {
+      if (TAB_CENTRALISED.equals(active)) {
+        activeBody = NomadCentralTab.build(panel, width, bodyH, this, data);
+      } else if (TAB_ITEMS.equals(active)) {
         activeBody = NomadItemsTab.build(panel, width, bodyH, this, data);
       } else if (TAB_AUTOFORGE.equals(active)) {
         activeBody = NomadAutoforgeTab.build(panel, width, bodyH, this, data);
@@ -224,6 +231,7 @@ public class NomadIntel extends BaseIntelPlugin {
     }
 
     boolean handled = NomadFlotillaTab.handle(buttonId, this, data, ui)
+        || NomadCentralTab.handle(buttonId, this, data, ui)
         || NomadItemsTab.handle(buttonId, this, data, ui)
         || NomadAutoforgeTab.handle(buttonId, this, data, ui);
     if (handled) {

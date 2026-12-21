@@ -56,7 +56,8 @@ public final class NomadConfirm {
       return o != null && o.asks();
     }
     return NomadFlotillaTab.needsConfirm(buttonId)
-        || NomadAutoforgeTab.needsConfirm(buttonId);
+        || NomadAutoforgeTab.needsConfirm(buttonId)
+        || NomadCentralTab.needsConfirm(buttonId);
   }
 
   public static void prompt(Object buttonId, TooltipMakerAPI prompt, NomadFleetData data) {
@@ -93,6 +94,9 @@ public final class NomadConfirm {
     }
     if (NomadAutoforgeTab.needsConfirm(buttonId)) {
       return "Clear";
+    }
+    if (NomadCentralTab.needsConfirm(buttonId)) {
+      return NomadCentralTab.confirmLabel(buttonId);
     }
     return "Confirm";
   }
@@ -173,6 +177,9 @@ public final class NomadConfirm {
     }
     NomadWorkActions.Press p = NomadWorkActions.parse(buttonId);
     if (p == null) {
+      if (NomadCentralTab.needsConfirm(buttonId)) {
+        return NomadCentralTab.ask(buttonId, data);
+      }
       return NomadAutoforgeTab.needsConfirm(buttonId)
           ? new Ask(NomadStrings.get("nomad_autoforge", "af_clear_confirm")) : null;
     }

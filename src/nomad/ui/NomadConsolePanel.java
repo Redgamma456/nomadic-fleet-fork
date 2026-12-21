@@ -200,6 +200,7 @@ public final class NomadConsolePanel implements CustomUIPanelPlugin {
 
     IntelUIAPI shim = new RefreshShim();
     boolean handled = NomadFlotillaTab.handle(buttonId, intel, data, shim)
+        || NomadCentralTab.handle(buttonId, intel, data, shim)
         || NomadItemsTab.handle(buttonId, intel, data, shim)
         || NomadAutoforgeTab.handle(buttonId, intel, data, shim);
     if (handled) {

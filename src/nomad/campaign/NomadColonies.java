@@ -85,15 +85,23 @@ public final class NomadColonies {
         v.removeMod(id);
       }
       FleetMemberAPI fresh = Global.getFactory().createFleetMember(FleetMemberType.SHIP, v);
-      fresh.updateStats();
+      try {
+        fresh.updateStats();
+      } catch (RuntimeException e) {
+        warnFigure(e);
+      }
       return fresh.getCargoCapacity() + fresh.getMaxCrew();
     } catch (RuntimeException e) {
-      if (!warnedFigure) {
-        warnedFigure = true;
-        Global.getLogger(NomadColonies.class).warn("Nomad Flotilla: could not read a ship's"
-            + " cargo and crew with its hullmods (" + e + "); using its base hull's", e);
-      }
+      warnFigure(e);
       return base;
+    }
+  }
+
+  private static void warnFigure(RuntimeException e) {
+    if (!warnedFigure) {
+      warnedFigure = true;
+      Global.getLogger(NomadColonies.class).warn("Nomad Flotilla: reading a ship's cargo and crew"
+          + " with its own hullmods failed (" + e + "); its figure may leave the hullmods out", e);
     }
   }
 
@@ -329,7 +337,7 @@ public final class NomadColonies {
   // The player switches centralisation on. The pops the Flotilla can no longer house once the
   // ship's capacity leaves it move aboard, as many as the ship's Housing takes.
   public static NomadColony enable(NomadFleetData data, FleetMemberAPI m) {
-    if (data == null || m == null || isCentralised(m) || !eligible(m)) {
+    if (data == null || m == null || data.getColony(m.getId()) != null || !eligible(m)) {
       return null;
     }
     NomadColony c = open(data, m);
