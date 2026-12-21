@@ -3,5 +3,5 @@ Nomad Flagship,nomad_flagship,3,,Nomad,"no_build_in,no_drop,no_drop_salvage,req_
 
 Converts part of the ship's cargo capacity and quarters for the Flotilla. Both percentages are %s by default. Raises monthly supply upkeep by %s.
 
-Ships with the Nomad Fleet Member hullmod add their Space and Berths to the Flotilla only while they are in the same fleet as the flagship. Only one ship can be the flagship. Can not be installed on frigates.","Makes this ship the flagship of the Flotilla.",,graphics/nomad/hullmods/nomad_flagship.png
+Ships with the Nomad Fleet Member hullmod add their Space and Housing to the Flotilla only while they are in the same fleet as the flagship. Only one ship can be the flagship. Can not be installed on frigates.","Makes this ship the flagship of the Flotilla.",,graphics/nomad/hullmods/nomad_flagship.png
 Nomad Fleet Member,nomad_member,3,,Nomad,"no_build_in,no_drop,no_drop_salvage,req_spaceport","Special, Requires Dock",,TRUE,,,8,16,24,40,nomad.hullmods.NomadMemberHullmod,"Converts part of the ship's cargo capacity and quarters for the Flotilla. Both percentages are %s by default. Raises monthly supply upkeep by %s.","Converts part of the ship's cargo capacity and quarters for the Flotilla.",,graphics/nomad/hullmods/nomad_member.png
