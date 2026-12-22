@@ -525,7 +525,7 @@ public final class NomadWorkHover {
     String limit = Integer.toString(sheet.supportLimit);
     NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "roster_standing_tip", limit),
         NomadUi.hl(), limit);
-    float next = Roster.nextAt(sheet.residents, view.rules);
+    float next = Roster.nextAt(sheet.workforce(), view.rules);
     if (Float.isInfinite(next)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "roster_standing_back_top"), PAD);
     } else {

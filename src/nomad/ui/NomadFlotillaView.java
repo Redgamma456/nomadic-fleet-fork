@@ -201,6 +201,9 @@ public final class NomadFlotillaView {
 
   public String stateText(String workId) {
     NomadWorkCardModel.State st = cardState(workId);
+    if (st.shown == NomadWorkCardModel.Shown.RUNNING && NomadWorkCardModel.someStopped(st)) {
+      return NomadWorkCardModel.statusName(st, FLOTILLA);
+    }
     WorkState w = work(workId);
     int days = w == null ? 0
         : NomadWorkCardModel.daysLeft(shared.workBuildDays - w.buildDays);

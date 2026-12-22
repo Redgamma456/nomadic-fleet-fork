@@ -186,6 +186,10 @@ public final class NomadTopBarTip {
 
   private static String stateText(TickSheet t, NomadPanelFigures.Attention a) {
     WorkState w = t.work(a.workId);
+    if (a.state.shown == NomadWorkCardModel.Shown.RUNNING
+        && NomadWorkCardModel.someStopped(a.state)) {
+      return NomadWorkCardModel.statusName(a.state, NomadFlotillaView.FLOTILLA);
+    }
     NomadWorkCardModel.Why why = a.state.why;
     if (a.state.shown == NomadWorkCardModel.Shown.SUSPENDED && w != null) {
       why = NomadFlotillaView.suspendedWhy(t, w);

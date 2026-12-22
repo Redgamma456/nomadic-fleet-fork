@@ -1109,6 +1109,7 @@
     "ct_confirm_back": "Send %s pops back to the Flotilla?",
     "ct_head_industries": "Centralised industries %s / %s",
     "ct_slot_empty": "Empty industry slot",
-    "ct_slot_empty_why": "No centralised industry can be built yet."
+    "ct_slot_empty_why": "No centralised industry can be built yet.",
+    "ct_space_tip_lent": "Centralised ships lend %s of their free Space."
   }
 }
