@@ -3,9 +3,11 @@ package nomad.ui;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import nomad.campaign.econ.EconConstants;
@@ -62,7 +64,7 @@ public final class NomadWorkHoverRows {
         widest = Math.max(widest, NomadText.need(headCell(s, built, building, flotillaStrings), m));
       }
     }
-    for (Row row : rows(def)) {
+    for (Row row : rows(def, true)) {
       for (int s = 1; s <= n; s++) {
         widest = Math.max(widest, NomadText.need(cell(row, s, relief), m));
       }
@@ -137,7 +139,10 @@ public final class NomadWorkHoverRows {
       case PARAM:
         return param(row.key, v, relief);
       case MAKES:
-        return Works.CREDITS.equals(row.key) ? credits(v) : amount(v);
+        return (row.line > 0 ? "+" : "") + (Works.CREDITS.equals(row.key) ? credits(v) : amount(v));
+      case USES:
+        // Grouped by line, makes and uses share a group, so the sign tells them apart.
+        return (row.line > 0 ? "-" : "") + amount(v);
       default:
         return amount(v);
     }
@@ -157,16 +162,19 @@ public final class NomadWorkHoverRows {
     public final String key;
     public final float[] values;
     public final String label;
+    // The production line a makes or uses row is grouped under, from 1; 0 when not grouped.
+    public final int line;
 
     Row(Kind kind, String key, float[] values) {
-      this(kind, key, values, null);
+      this(kind, key, values, null, 0);
     }
 
-    Row(Kind kind, String key, float[] values, String label) {
+    Row(Kind kind, String key, float[] values, String label, int line) {
       this.kind = kind;
       this.key = key;
       this.values = values;
       this.label = label;
+      this.line = line;
     }
 
     public float at(int size) {
@@ -206,6 +214,11 @@ public final class NomadWorkHoverRows {
       new LinkedHashSet<String>(Arrays.asList("credits_per_month")));
 
   public static List<Row> rows(WorkDef def) {
+    return rows(def, false);
+  }
+
+  // byLine groups makes and uses under their production line, for a Work with several.
+  public static List<Row> rows(WorkDef def, boolean byLine) {
     List<Row> out = new ArrayList<Row>();
     if (def == null) {
       return out;
@@ -233,21 +246,15 @@ public final class NomadWorkHoverRows {
     out.add(new Row(Kind.STAFF, null, staff));
     out.add(new Row(Kind.COST, null, cost));
     out.add(new Row(Kind.NEEDS, null, needs));
-    for (String good : makes) {
-      float[] v = new float[n];
-      for (int i = 0; i < n; i++) {
-        WorkSize s = def.size(i + 1);
-        v[i] = s.makes.containsKey(good) ? s.makes(good) : Float.NaN;
+    if (byLine && lined(def)) {
+      goodsByLine(out, def);
+    } else {
+      for (String good : makes) {
+        out.add(new Row(Kind.MAKES, good, figures(def, good, true)));
       }
-      out.add(new Row(Kind.MAKES, good, v));
-    }
-    for (String good : uses) {
-      float[] v = new float[n];
-      for (int i = 0; i < n; i++) {
-        WorkSize s = def.size(i + 1);
-        v[i] = s.uses.containsKey(good) ? s.uses(good) : Float.NaN;
+      for (String good : uses) {
+        out.add(new Row(Kind.USES, good, figures(def, good, false)));
       }
-      out.add(new Row(Kind.USES, good, v));
     }
     for (String name : params) {
       if (NEEDS_PARAMS.contains(name) || WorkDef.PARAM_UNIQUE.equals(name)
@@ -259,9 +266,69 @@ public final class NomadWorkHoverRows {
         WorkSize s = def.size(i + 1);
         v[i] = s.params.containsKey(name) ? s.param(name, 0f) : Float.NaN;
       }
-      out.add(new Row(Kind.PARAM, name, v, labelKey(def.id, name)));
+      out.add(new Row(Kind.PARAM, name, v, labelKey(def.id, name), 0));
     }
     return out;
+  }
+
+  // A Work with several production lines at any size.
+  public static boolean lined(WorkDef def) {
+    if (def == null) {
+      return false;
+    }
+    for (int i = 1; i <= def.maxSize(); i++) {
+      if (def.size(i).lines.size() > 1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Each line's makes, then its uses, line by line. A good sits on the line it has at the first
+  // size that names it.
+  private static void goodsByLine(List<Row> out, WorkDef def) {
+    Map<String, Integer> makesLine = new LinkedHashMap<String, Integer>();
+    Map<String, Integer> usesLine = new LinkedHashMap<String, Integer>();
+    int lines = 0;
+    for (int i = 1; i <= def.maxSize(); i++) {
+      List<WorkSize.Line> sized = def.size(i).lines;
+      lines = Math.max(lines, sized.size());
+      for (int l = 0; l < sized.size(); l++) {
+        for (String good : sized.get(l).makes.keySet()) {
+          if (!makesLine.containsKey(good)) {
+            makesLine.put(good, Integer.valueOf(l + 1));
+          }
+        }
+        for (String good : sized.get(l).uses.keySet()) {
+          if (!usesLine.containsKey(good)) {
+            usesLine.put(good, Integer.valueOf(l + 1));
+          }
+        }
+      }
+    }
+    for (int l = 1; l <= lines; l++) {
+      for (Map.Entry<String, Integer> e : makesLine.entrySet()) {
+        if (e.getValue().intValue() == l) {
+          out.add(new Row(Kind.MAKES, e.getKey(), figures(def, e.getKey(), true), null, l));
+        }
+      }
+      for (Map.Entry<String, Integer> e : usesLine.entrySet()) {
+        if (e.getValue().intValue() == l) {
+          out.add(new Row(Kind.USES, e.getKey(), figures(def, e.getKey(), false), null, l));
+        }
+      }
+    }
+  }
+
+  private static float[] figures(WorkDef def, String good, boolean makes) {
+    int n = def.maxSize();
+    float[] v = new float[n];
+    for (int i = 0; i < n; i++) {
+      WorkSize s = def.size(i + 1);
+      v[i] = (makes ? s.makes : s.uses).containsKey(good)
+          ? (makes ? s.makes(good) : s.uses(good)) : Float.NaN;
+    }
+    return v;
   }
 
   public static int builtSize(WorkState w) {

@@ -43,6 +43,13 @@ public final class NomadWorkHover {
   private static final float ICON = NomadWorkHoverRows.GOOD_ICON;
   private static final float MIN_W = 400f;
 
+  static final NomadWorkCardModel.GoodNames GOOD_NAMES = new NomadWorkCardModel.GoodNames() {
+    @Override
+    public String name(String good) {
+      return goodName(good);
+    }
+  };
+
   public static float width(WorkDef def, WorkState w) {
     int sizes = def == null ? 1 : def.maxSize();
     return Math.max(MIN_W, Math.max(labelW(def) + sizes * sizeW(def, w), nowWidth(def)) + 10f);
@@ -64,7 +71,7 @@ public final class NomadWorkHover {
     }
     float goods = 0f;
     float texts = 0f;
-    for (NomadWorkHoverRows.Row row : NomadWorkHoverRows.rows(def)) {
+    for (NomadWorkHoverRows.Row row : NomadWorkHoverRows.rows(def, true)) {
       String text = rowText(row);
       if (text != null) {
         texts = Math.max(texts, NomadText.need(text, NomadUi.PARA));
@@ -146,6 +153,7 @@ public final class NomadWorkHover {
     }
     stateLine(t, view, def, w);
     doingLines(t, view, def, w);
+    lineList(t, view, def, w);
     marinesLine(t, view, w);
     nowGrid(t, view, def, w);
     sizes(t, view, workId);
@@ -371,14 +379,15 @@ public final class NomadWorkHover {
     float need = Staffing.staffNeed(w.id, def.size(shownSize), view.sheet.s.items,
         view.sheet.s.normalOrStory, view.sheet.shared);
     float has = run == null ? 0f : Math.min(need, run.staffOwn);
-    String state = NomadWorkCardModel.shownName(st.shown, NomadFlotillaView.FLOTILLA);
+    String state = NomadWorkCardModel.statusName(st, NomadFlotillaView.FLOTILLA);
     String size = Integer.toString(shownSize);
     String hasText = NomadPanelFigures.heads(has);
     String needText = NomadPanelFigures.heads(need);
     LabelAPI line = t.addPara(NomadStrings.get("nomad_flotilla", "ui2_tip_state", state, size,
         NomadFlotillaView.priorityName(w.priority()), hasText, needText), OPAD);
     line.setHighlight(state, size, hasText, needText);
-    line.setHighlightColors(NomadWorkCard.toneColor(NomadWorkCardModel.tone(st.shown)),
+    line.setHighlightColors(NomadWorkCardModel.someStopped(st) ? NomadUi.warn()
+        : NomadWorkCard.toneColor(NomadWorkCardModel.tone(st.shown)),
         NomadUi.hl(), NomadUi.hl(), NomadUi.hl());
 
     int built = NomadWorkHoverRows.builtSize(w);
@@ -467,6 +476,38 @@ public final class NomadWorkHover {
         break;
       default:
         break;
+    }
+  }
+
+  // A built Work with several lines lists them, each with its state while the Work runs or idles.
+  private static void lineList(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def,
+      WorkState w) {
+    if (w == null) {
+      return;
+    }
+    int size = NomadWorkCardModel.shownSize(w);
+    WorkSize row = def.size(size);
+    if (row == null || row.lines.size() < 2) {
+      return;
+    }
+    // Line states only while the card shows the Work running or idle; otherwise its status
+    // already says why nothing runs.
+    NomadWorkCardModel.Shown shown = view.cardState(w.id).shown;
+    TickSheet.WorkRun run = view.sheet.run(w.id);
+    boolean live = run != null && run.size == size && run.lineRuns.size() == row.lines.size()
+        && (shown == NomadWorkCardModel.Shown.RUNNING || shown == NomadWorkCardModel.Shown.IDLE);
+    for (int i = 0; i < row.lines.size(); i++) {
+      String entry = NomadWorkCardModel.lineEntry(i + 1, row.lines.get(i), GOOD_NAMES,
+          NomadFlotillaView.FLOTILLA);
+      TickSheet.LineRun line = live ? run.lineRuns.get(i) : null;
+      String state = line == null ? null : NomadWorkCardModel.lineState(line.running,
+          line.reason, line.good, run.status, GOOD_NAMES, NomadFlotillaView.FLOTILLA);
+      if (state == null) {
+        t.addPara(entry, NomadUi.gray(), i == 0 ? OPAD : PAD);
+        continue;
+      }
+      t.addPara(NomadStrings.get("nomad_flotilla", "lines_entry_state", entry, state),
+          line.running ? NomadUi.text() : NomadUi.warn(), i == 0 ? OPAD : PAD);
     }
   }
 
@@ -609,12 +650,22 @@ public final class NomadWorkHover {
       firstPad = 0f;
     }
 
-    List<NomadWorkHoverRows.Row> rows = NomadWorkHoverRows.rows(def);
+    List<NomadWorkHoverRows.Row> rows = NomadWorkHoverRows.rows(def, true);
     NomadWorkHoverRows.Kind group = null;
+    int lineGroup = 0;
     for (NomadWorkHoverRows.Row row : rows) {
       boolean goods = row.kind == NomadWorkHoverRows.Kind.MAKES
           || row.kind == NomadWorkHoverRows.Kind.USES;
-      if (goods && row.kind != group) {
+      if (goods && row.line > 0) {
+        if (lineGroup == 0) {
+          t.addPara(NomadStrings.get("nomad_flotilla", "hover_group_lines"), NomadUi.gray(), PAD);
+        }
+        if (row.line != lineGroup) {
+          t.addPara(NomadStrings.get("nomad_flotilla", "lines_line", row.line), NomadUi.base(),
+              PAD);
+        }
+        lineGroup = row.line;
+      } else if (goods && row.kind != group) {
         t.addPara(row.kind == NomadWorkHoverRows.Kind.MAKES
             ? NomadStrings.get("nomad_flotilla", "hover_group_makes")
             : NomadStrings.get("nomad_flotilla", "hover_group_uses"), NomadUi.gray(), PAD);

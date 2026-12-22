@@ -2,6 +2,7 @@ package nomad.ui;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -609,13 +610,20 @@ public final class NomadWorkCardModel {
     public final String good;
     public final Prereq prereq;
     public final int residentsShort;
+    // A Work with several production lines: how many it has and how many ran in the latest
+    // sub-tick. Both 0 for a one-line Work.
+    public final int lines;
+    public final int linesRunning;
 
-    State(Shown shown, Why why, String good, Prereq prereq, int residentsShort) {
+    State(Shown shown, Why why, String good, Prereq prereq, int residentsShort, int lines,
+        int linesRunning) {
       this.shown = shown;
       this.why = why;
       this.good = good;
       this.prereq = prereq;
       this.residentsShort = residentsShort;
+      this.lines = lines;
+      this.linesRunning = linesRunning;
     }
   }
 
@@ -637,7 +645,31 @@ public final class NomadWorkCardModel {
     String good = shown == Shown.IDLE ? blockingGood(sheet, run) : null;
     Prereq prereq = shown == Shown.LACKING && w != null
         ? Prereqs.firstUnmet(sheet.s.prereqs, w.id, w.size) : null;
-    return new State(shown, why, good, prereq, residentsShort);
+    int lines = 0;
+    int linesRunning = 0;
+    if (run != null && run.lineRuns.size() > 1) {
+      lines = run.lineRuns.size();
+      for (TickSheet.LineRun line : run.lineRuns) {
+        linesRunning += line.running ? 1 : 0;
+      }
+    }
+    return new State(shown, why, good, prereq, residentsShort, lines, linesRunning);
+  }
+
+  // A running Work with several lines, some of which have stopped.
+  public static boolean someStopped(State st) {
+    return st != null && st.shown == Shown.RUNNING && st.lines > 1
+        && st.linesRunning < st.lines;
+  }
+
+  // The status word, as "Running · 2 of 3 lines" when some lines have stopped.
+  public static String statusName(State st, Strings flotillaStrings) {
+    if (st == null) {
+      return "";
+    }
+    String name = shownName(st.shown, flotillaStrings);
+    return someStopped(st) ? flotillaStrings.get("cards_status_lines", name,
+        Integer.valueOf(st.linesRunning), Integer.valueOf(st.lines)) : name;
   }
 
   public interface Strings {
@@ -817,6 +849,162 @@ public final class NomadWorkCardModel {
       }
       out.add(new Flow(e.getKey(), sign * Math.abs(v)));
     }
+  }
+
+  // One production line of a Work that has several, as its card row shows it.
+  public static final class LineStrip {
+
+    public final int number;
+    public final boolean running;
+    public final WorkStatus.Reason reason;
+    public final String good;
+    public final WorkSize.Line line;
+    public final Strip strip;
+
+    LineStrip(int number, TickSheet.LineRun run, Strip strip) {
+      this.number = number;
+      this.running = run.running;
+      this.reason = run.reason;
+      this.good = run.good;
+      this.line = run.line;
+      this.strip = strip;
+    }
+  }
+
+  // A running line shows its live rates, a stopped one its table figures. Goods are unique to
+  // a line, so the Work's rates split cleanly by line.
+  public static List<LineStrip> lineStrips(TickSheet.WorkRun run) {
+    List<LineStrip> out = new ArrayList<LineStrip>();
+    if (run == null) {
+      return out;
+    }
+    for (int i = 0; i < run.lineRuns.size(); i++) {
+      TickSheet.LineRun line = run.lineRuns.get(i);
+      Strip strip = line.running
+          ? strip(only(run.makesPerMonth, line.line.makes), only(run.usesPerMonth, line.line.uses))
+          : strip(line.line.makes, line.line.uses);
+      out.add(new LineStrip(i + 1, line, strip));
+    }
+    return out;
+  }
+
+  private static Map<String, Float> only(Map<String, Float> rates, Map<String, Float> goods) {
+    Map<String, Float> out = new LinkedHashMap<String, Float>();
+    for (String good : goods.keySet()) {
+      Float v = rates.get(good);
+      if (v != null) {
+        out.put(good, v);
+      }
+    }
+    return out;
+  }
+
+  // Card rows for a Work with several lines, the last one at LINE_Y: an optional status row,
+  // one row per line, and a "more lines" row when they do not all fit over the picture.
+  public static final int LINE_ROWS_MAX = 5;
+  // Line rows use the card's narrowest margin so the Heart's four-good line fits.
+  public static final float LINE_X = NAME_MARGIN_MIN;
+  public static final float LINE_NUM_GAP = 3f;
+
+  public static float lineRowBox(float w) {
+    return w - 2f * LINE_X;
+  }
+
+  public static final class LineRows {
+
+    public final boolean status;
+    public final int shown;
+    public final int more;
+    public final float topY;
+
+    LineRows(boolean status, int shown, int more, float topY) {
+      this.status = status;
+      this.shown = shown;
+      this.more = more;
+      this.topY = topY;
+    }
+
+    public int rows() {
+      return (status ? 1 : 0) + shown + (more > 0 ? 1 : 0);
+    }
+
+    public float y(int row) {
+      return topY + row * LINE_H;
+    }
+  }
+
+  public static LineRows lineRows(int lines, boolean status) {
+    int room = LINE_ROWS_MAX - (status ? 1 : 0);
+    int shown = lines <= room ? lines : room - 1;
+    int more = lines - shown;
+    int rows = (status ? 1 : 0) + shown + (more > 0 ? 1 : 0);
+    return new LineRows(status, shown, more, LINE_Y - (rows - 1) * LINE_H);
+  }
+
+  public interface GoodNames {
+    String name(String good);
+  }
+
+  // "20 Ore + 5 Rare Ore make 150 Supplies + 50 Heavy Machinery", at the table's figures.
+  public static String recipe(WorkSize.Line line, GoodNames names, Strings flotillaStrings) {
+    String uses = goods(line.uses, names, flotillaStrings);
+    String makes = goods(line.makes, names, flotillaStrings);
+    if (uses.isEmpty()) {
+      return flotillaStrings.get("lines_recipe_makes", makes);
+    }
+    if (makes.isEmpty()) {
+      return flotillaStrings.get("lines_recipe_uses", uses);
+    }
+    return flotillaStrings.get("lines_recipe", uses, makes);
+  }
+
+  private static String goods(Map<String, Float> goods, GoodNames names,
+      Strings flotillaStrings) {
+    StringBuilder out = new StringBuilder();
+    for (Map.Entry<String, Float> e : goods.entrySet()) {
+      if (out.length() > 0) {
+        out.append(flotillaStrings.get("lines_join"));
+      }
+      out.append(flotillaStrings.get("lines_good",
+          NomadWorkHoverRows.amount(e.getValue().floatValue()), names.name(e.getKey())));
+    }
+    return out.toString();
+  }
+
+  public static String lineEntry(int number, WorkSize.Line line, GoodNames names,
+      Strings flotillaStrings) {
+    return flotillaStrings.get("lines_entry", Integer.valueOf(number),
+        recipe(line, names, flotillaStrings));
+  }
+
+  // "running", "stopped" or "stopped: no Volatiles". Null when the whole Work has stopped for
+  // its own reason (unstaffed, building, mothballed...): its status says why.
+  public static String lineState(boolean running, WorkStatus.Reason reason, String good,
+      WorkStatus status, GoodNames names, Strings flotillaStrings) {
+    if (status != WorkStatus.RUNNING && status != WorkStatus.IDLE) {
+      return null;
+    }
+    if (running) {
+      return flotillaStrings.get("lines_running");
+    }
+    String why = lineWhy(reason, good, names, flotillaStrings);
+    return why.isEmpty() ? flotillaStrings.get("lines_stopped")
+        : flotillaStrings.get("lines_stopped_why", why);
+  }
+
+  public static String lineWhy(WorkStatus.Reason reason, String good, GoodNames names,
+      Strings flotillaStrings) {
+    if (reason == null || reason == WorkStatus.Reason.NONE) {
+      return "";
+    }
+    if (good != null && reason == WorkStatus.Reason.INPUT_EMPTY) {
+      return flotillaStrings.get("lines_why_input", names.name(good));
+    }
+    if (good != null && reason == WorkStatus.Reason.OUTPUT_FULL) {
+      return flotillaStrings.get("lines_why_output", names.name(good));
+    }
+    return whyText(idleWhy(reason, false), good == null ? null : names.name(good),
+        flotillaStrings);
   }
 
   public static String compact(float v) {

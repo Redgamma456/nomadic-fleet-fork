@@ -1,5 +1,6 @@
 package nomad.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -130,16 +131,54 @@ public final class NomadBuildPickerLayout {
     public final float[] numX;
     public final float[] iconX;
     public final float[] y;
+    // Where each production line's label sits, for goods grouped by line; empty otherwise.
+    public final float[] labelY;
     public final int lines;
     public final float h;
 
     private Flows(int n, int lines) {
+      this(n, lines, 0);
+    }
+
+    private Flows(int n, int lines, int labels) {
       this.numX = new float[n];
       this.iconX = new float[n];
       this.y = new float[n];
+      this.labelY = new float[labels];
       this.lines = lines;
       this.h = lines == 0 ? 0f : lines * FLOW_LINE_H + (lines - 1) * FLOW_LINE_GAP;
     }
+  }
+
+  public static final float LINE_LABEL_GAP = 8f;
+
+  // Goods of a Work with several production lines: each line starts a new row after its label,
+  // and wraps under its own first good.
+  public static Flows lineFlows(List<List<String>> figures, float labelW, float box,
+      NomadText.Measure m) {
+    List<Flows> parts = new ArrayList<Flows>();
+    int n = 0;
+    int rows = 0;
+    for (List<String> line : figures) {
+      Flows part = flows(line, Math.max(0f, box - labelW), m);
+      parts.add(part);
+      n += line.size();
+      rows += Math.max(1, part.lines);
+    }
+    Flows out = new Flows(n, rows, parts.size());
+    int at = 0;
+    int row = 0;
+    for (int l = 0; l < parts.size(); l++) {
+      Flows part = parts.get(l);
+      out.labelY[l] = row * (FLOW_LINE_H + FLOW_LINE_GAP);
+      for (int i = 0; i < part.numX.length; i++, at++) {
+        out.numX[at] = labelW + part.numX[i];
+        out.iconX[at] = labelW + part.iconX[i];
+        out.y[at] = out.labelY[l] + part.y[i];
+      }
+      row += Math.max(1, part.lines);
+    }
+    return out;
   }
 
   public static float flowWidth(String figure, NomadText.Measure m) {

@@ -22,10 +22,13 @@ import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkSize;
 import nomad.campaign.econ.model.WorkState;
+import nomad.campaign.econ.model.WorkStatus;
 import nomad.campaign.works.WorkInfo;
 import nomad.ui.NomadWorkCardModel.Face;
 import nomad.ui.NomadWorkCardModel.Flow;
 import nomad.ui.NomadWorkCardModel.LineKind;
+import nomad.ui.NomadWorkCardModel.LineRows;
+import nomad.ui.NomadWorkCardModel.LineStrip;
 import nomad.ui.NomadWorkCardModel.ReasonLine;
 import nomad.ui.NomadWorkCardModel.Strip;
 import nomad.ui.NomadWorkCardModel.Tone;
@@ -39,6 +42,7 @@ public final class NomadWorkCard {
   private static final Color DIM = new Color(95, 95, 95);
   private static final Color CLEAR = new Color(0, 0, 0, 0);
   private static final int GLOW = 36;
+  private static final int BAND = 190;
 
   static final NomadText.Measure WORD = new NomadText.Measure() {
     @Override
@@ -64,9 +68,18 @@ public final class NomadWorkCard {
     float markY = NomadWorkCardModel.WORD_Y
         + (NomadWorkCardModel.WORD_H - NomadWorkCardModel.MARK_PX) / 2f;
 
+    // A running Work with several lines shows one row per line, stacked up over the picture.
+    TickSheet.WorkRun run = view.sheet.run(workId);
+    List<LineStrip> lines = face.line == LineKind.FLOWS && run != null
+        && run.lineRuns.size() > 1 ? NomadWorkCardModel.lineStrips(run)
+        : new ArrayList<LineStrip>();
+    LineRows rows = lines.isEmpty() ? null
+        : NomadWorkCardModel.lineRows(lines.size(), NomadWorkCardModel.someStopped(st));
+
     Chrome chrome = new Chrome(w, h, true, selected, hit);
     chrome.image = illustration(workId, def, w / NomadWorkCardModel.IMAGE_H);
     chrome.dim = face.dim;
+    chrome.bandY = rows == null ? -1f : rows.topY - 1f;
     chrome.priority = prioritySprite(state.priority());
     chrome.priorityColor = priorityColor(state.priority());
     if (progress >= 0f) {
@@ -92,7 +105,11 @@ public final class NomadWorkCard {
     switch (face.line) {
       case FLOWS:
       case EFFECT:
-        line(panel, line.x, line.y, line.w, view, workId, state.size);
+        if (rows != null) {
+          lineRows(panel, w, view, workId, st, lines, rows, hit);
+        } else {
+          line(panel, line.x, line.y, line.w, view, workId, state.size);
+        }
         break;
       case REASON:
         reason(panel, line, view, st, toneColor(face.tone));
@@ -277,6 +294,13 @@ public final class NomadWorkCard {
       return live;
     }
 
+    flows(panel, x, y, w, strip, false);
+    return true;
+  }
+
+  // A stopped line's goods are drawn all grey.
+  private static void flows(CustomPanelAPI panel, float x, float y, float w, Strip strip,
+      boolean stopped) {
     List<String> figures = new ArrayList<String>();
     for (Flow f : strip.flows) {
       figures.add(NomadWorkCardModel.compact(f.amount));
@@ -287,7 +311,7 @@ public final class NomadWorkCard {
       Flow f = strip.flows.get(i);
       float numW = NomadText.need(figures.get(i), NomadUi.PARA);
       NomadCell.box(panel, at, y, numW, NomadWorkCardModel.LINE_H, figures.get(i),
-          f.amount < 0f ? NomadUi.gray() : NomadUi.text(), Alignment.TL, 0f);
+          stopped || f.amount < 0f ? NomadUi.gray() : NomadUi.text(), Alignment.TL, 0f);
       at += numW + NomadWorkCardModel.FLOW_NUM_PAD;
       icon(panel, f.good, at, y);
       at += NomadWorkCardModel.ICON_PX + NomadWorkCardModel.FLOW_GAP;
@@ -297,8 +321,63 @@ public final class NomadWorkCard {
       oneLine(panel, at, y, Math.min(NomadWorkCardModel.MORE_W, Math.max(1f, x + w - at)),
           NomadWorkCardModel.moreText(more, NomadFlotillaView.FLOTILLA), NomadUi.gray());
     }
-    return true;
   }
+
+  // One row per line: its number (green running, amber stopped), then its goods. Hovering a
+  // row tells that line's state and why it stopped.
+  private static void lineRows(CustomPanelAPI panel, float w, NomadFlotillaView view,
+      String workId, NomadWorkCardModel.State st, List<LineStrip> lines, LineRows rows,
+      NomadGrid.Box hit) {
+    float x = NomadWorkCardModel.LINE_X;
+    float box = NomadWorkCardModel.lineRowBox(w);
+    int row = 0;
+    if (rows.status) {
+      oneLine(panel, x, rows.y(row++), box, NomadWorkCardModel.statusName(st,
+          NomadFlotillaView.FLOTILLA), NomadUi.warn());
+    }
+    TickSheet.WorkRun run = view.sheet.run(workId);
+    for (int i = 0; i < rows.shown; i++) {
+      LineStrip line = lines.get(i);
+      float y = rows.y(row++);
+      String number = Integer.toString(line.number);
+      float numW = NomadText.need(number, NomadUi.PARA) + NomadWorkCardModel.LINE_NUM_GAP;
+      NomadCell.box(panel, x, y, numW, NomadWorkCardModel.LINE_H, number,
+          line.running ? NomadUi.good() : NomadUi.warn(), Alignment.TL, 0f);
+      flows(panel, x + numW, y, box - numW, line.strip, !line.running);
+      NomadGrid.Box at = new NomadGrid.Box(0f, y, w, NomadWorkCardModel.LINE_H);
+      if (hit != null && at.x >= hit.x && at.right() <= hit.right() && at.y >= hit.y
+          && at.bottom() <= hit.bottom()) {
+        hitArea(panel, at, NomadWorkActions.id(NomadWorkActions.Verb.SELECT, workId),
+            lineTip(line, run == null ? null : run.status));
+      }
+    }
+    if (rows.more > 0) {
+      oneLine(panel, x, rows.y(row), box, NomadStrings.get("nomad_flotilla", "cards_lines_more",
+          rows.more), NomadUi.gray());
+    }
+  }
+
+  private static TooltipMakerAPI.TooltipCreator lineTip(LineStrip line, WorkStatus status) {
+    final String entry = NomadWorkCardModel.lineEntry(line.number, line.line,
+        NomadWorkHover.GOOD_NAMES, NomadFlotillaView.FLOTILLA);
+    String state = NomadWorkCardModel.lineState(line.running, line.reason, line.good, status,
+        NomadWorkHover.GOOD_NAMES, NomadFlotillaView.FLOTILLA);
+    final String said = state == null ? null : NomadWorkCardModel.capFirst(state);
+    final boolean running = line.running;
+    return NomadTip.guard(new NomadTip(LINE_TIP_W) {
+      @Override
+      public void createTooltip(TooltipMakerAPI t, boolean expanded, Object param) {
+        t.addPara(entry, 0f);
+        if (said != null) {
+          t.addPara(said, running ? NomadUi.good() : NomadUi.warn(), 3f);
+        }
+        t.addPara(NomadStrings.get("nomad_flotilla", "hover_click_to_manage"), NomadUi.good(),
+            10f);
+      }
+    });
+  }
+
+  private static final float LINE_TIP_W = 360f;
 
   private static boolean effect(CustomPanelAPI panel, float x, float y, float w, WorkSize row,
       boolean live) {
@@ -422,6 +501,8 @@ public final class NomadWorkCard {
     float progress = -1f;
     NomadGrid.Box bar;
     float boxH;
+    // Top of the dark band behind line rows over the picture; below 0 for none.
+    float bandY = -1f;
     private PositionAPI pos;
 
     Chrome(float w, float h, boolean framed, boolean selected, NomadGrid.Box hot) {
@@ -468,6 +549,10 @@ public final class NomadWorkCard {
       }
       if (over) {
         NomadGl.fillRect(x, imageY, w, NomadWorkCardModel.IMAGE_H, Color.WHITE, GLOW, alphaMult);
+      }
+      float pictureEnd = NomadWorkCardModel.NAME_H + NomadWorkCardModel.IMAGE_H;
+      if (bandY >= 0f && bandY < pictureEnd) {
+        NomadGl.fillRect(x, imageY, w, pictureEnd - bandY, Color.BLACK, BAND, alphaMult);
       }
       if (priority != null) {
         NomadGrid.Box back = NomadWorkCardModel.priorityBack(w);

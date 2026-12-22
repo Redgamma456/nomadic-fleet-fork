@@ -296,6 +296,9 @@ public final class NomadBuildPicker {
     if (first == null) {
       return Body.NONE;
     }
+    if (def.isProduction() && first.lines.size() > 1) {
+      return lineBody(first, nameW);
+    }
     if (def.isProduction()) {
       Strip strip = NomadWorkCardModel.strip(first.makes, first.uses);
       if (strip.flows.isEmpty()) {
@@ -326,6 +329,32 @@ public final class NomadBuildPicker {
         NomadFlotillaView.FLOTILLA), value, box);
   }
 
+  // A Work with several production lines: one labelled row of goods per line.
+  private static Body lineBody(WorkSize first, float nameW) {
+    List<Flow> goods = new ArrayList<Flow>();
+    List<String> figures = new ArrayList<String>();
+    List<List<String>> byLine = new ArrayList<List<String>>();
+    List<String> labels = new ArrayList<String>();
+    float labelW = 0f;
+    for (int i = 0; i < first.lines.size(); i++) {
+      WorkSize.Line line = first.lines.get(i);
+      Strip strip = NomadWorkCardModel.strip(line.makes, line.uses);
+      List<String> lineFigures = new ArrayList<String>();
+      for (Flow f : strip.flows) {
+        goods.add(f);
+        lineFigures.add(NomadWorkCardModel.compact(f.amount));
+      }
+      figures.addAll(lineFigures);
+      byLine.add(lineFigures);
+      String label = text("lines_line", i + 1);
+      labels.add(label);
+      labelW = Math.max(labelW, NomadText.need(label, NomadUi.PARA));
+    }
+    labelW += NomadBuildPickerLayout.LINE_LABEL_GAP;
+    return new Body(goods, figures,
+        NomadBuildPickerLayout.lineFlows(byLine, labelW, nameW, NomadUi.PARA), labels, labelW);
+  }
+
   private static final class Body {
 
     static final Body NONE = new Body(null, null, 0f);
@@ -336,6 +365,8 @@ public final class NomadBuildPicker {
     private final List<Flow> goods;
     private final List<String> figures;
     private final NomadBuildPickerLayout.Flows at;
+    private final List<String> labels;
+    private final float labelW;
     final float h;
 
     Body(String words, String value, float box) {
@@ -345,21 +376,34 @@ public final class NomadBuildPicker {
       this.goods = null;
       this.figures = null;
       this.at = null;
+      this.labels = null;
+      this.labelW = 0f;
       this.h = NomadBuildPickerLayout.textHeight(words, box, NomadUi.PARA);
     }
 
     Body(List<Flow> goods, List<String> figures, NomadBuildPickerLayout.Flows at) {
+      this(goods, figures, at, null, 0f);
+    }
+
+    Body(List<Flow> goods, List<String> figures, NomadBuildPickerLayout.Flows at,
+        List<String> labels, float labelW) {
       this.words = null;
       this.value = null;
       this.box = 0f;
       this.goods = goods;
       this.figures = figures;
       this.at = at;
+      this.labels = labels;
+      this.labelW = labelW;
       this.h = at.h;
     }
 
     void draw(CustomPanelAPI row, float x, float y) {
       if (at != null) {
+        for (int l = 0; labels != null && l < labels.size(); l++) {
+          NomadCell.box(row, x, y + at.labelY[l] + NomadBuildPickerLayout.FLOW_NUM_Y, labelW,
+              NomadBuildPickerLayout.LINE_H, labels.get(l), NomadUi.gray(), Alignment.TL, 0f);
+        }
         for (int i = 0; i < goods.size(); i++) {
           Flow f = goods.get(i);
           String fig = figures.get(i);
