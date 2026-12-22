@@ -87,6 +87,12 @@ public final class NomadCentralTab {
     return m == null ? null : new Ship(c, m);
   }
 
+  public static void saveScroll() {
+    HOME.save();
+    WALL.save();
+    NomadFlotillaTab.saveSharedScroll();
+  }
+
   static void toggleSelected(String workId) {
     uiWork = workId == null || workId.isEmpty() || workId.equals(uiWork) ? null : workId;
     uiReveal = uiWork != null;

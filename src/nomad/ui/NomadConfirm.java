@@ -206,6 +206,13 @@ public final class NomadConfirm {
         NomadFlotillaView view = NomadFlotillaView.forOrders(data);
         int n = NomadWorkActions.crewMoved(view, p.arg(0));
         String heads = "" + Math.abs(n);
+        if (view.isShip()) {
+          // Pops assigned to a ship or sent back to the Flotilla: nothing to pay.
+          Ask ship = new Ask(NomadCentralTab.text(n >= 0 ? "ct_confirm_assign" : "ct_confirm_back",
+              heads), heads);
+          upkeepAfter(ship, view, NomadWorkActions.upkeepAfterCrew(view, p.arg(0)));
+          return ship;
+        }
         Ask a = new Ask(n >= 0 ? NomadStrings.get("nomad_flotilla", "confirm_crew_in", heads)
             : NomadStrings.get("nomad_flotilla", "screen_confirm_crew_out", heads), heads);
         if (n < 0) {

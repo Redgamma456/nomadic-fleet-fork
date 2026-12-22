@@ -72,7 +72,8 @@ public final class Staffing {
           || run.status == WorkStatus.IDLE) {
         continue;
       }
-      if (w.prereqUnmet && aboard < run.returnsAtResidents) {
+      // The RESIDENTS prerequisite counts the economy's own pops, not those ships lend.
+      if (w.prereqUnmet && Math.max(0f, t.residents) < run.returnsAtResidents) {
         continue;
       }
       boolean counted = Roster.counts(t.catalog.work(run.id));

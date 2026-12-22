@@ -109,6 +109,9 @@ public final class SplitShortfall {
     s.berths = Math.max(0f, frozenBerths);
     s.detached = true;
     s.detachedSuppliesPerMonth = Math.max(0f, suppliesPerMonth);
+    // A Flotilla split off sails without the centralised ships, which lend it nothing then.
+    s.lentPops = 0f;
+    s.lentSpace = 0f;
     s.site = siteAfter == null ? Mining.Site.NONE : siteAfter;
     s.cargoSpare.clear();
     s.elapsedDays = 0f;

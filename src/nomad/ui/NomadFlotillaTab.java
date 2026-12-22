@@ -128,6 +128,12 @@ public final class NomadFlotillaTab {
     PICKER.save();
   }
 
+  // The stores list and the build picker are shared with the Centralised tab.
+  static void saveSharedScroll() {
+    STORES.save();
+    PICKER.save();
+  }
+
   static void placeStoresScroll(TooltipMakerAPI list, float contentH, float viewH) {
     STORES.place(list, STORES.offset, contentH, viewH);
   }

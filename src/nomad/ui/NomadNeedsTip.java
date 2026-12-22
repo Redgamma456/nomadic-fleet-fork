@@ -254,6 +254,10 @@ public final class NomadNeedsTip {
     String total = NomadHomeFigures.whole(parts.total);
     para(t, NomadStrings.get("nomad_flotilla", "panels_space_total", total), OPAD, NomadUi.hl(),
         total);
+    if (s.s.lentSpace >= 0.5f) {
+      String lent = NomadHomeFigures.whole(s.s.lentSpace);
+      para(t, NomadCentralTab.text("ct_space_tip_lent", lent), PAD, NomadUi.hl(), lent);
+    }
     float founding = s.s.foundingSpace;
     if (founding >= 0.5f) {
       String ships = NomadHomeFigures.whole(

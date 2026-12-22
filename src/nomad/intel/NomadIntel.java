@@ -378,6 +378,8 @@ public class NomadIntel extends BaseIntelPlugin {
     }
     if (TAB_OVERVIEW.equals(currentTab)) {
       NomadFlotillaTab.saveScroll();
+    } else if (TAB_CENTRALISED.equals(currentTab)) {
+      NomadCentralTab.saveScroll();
     }
   }
 

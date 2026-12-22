@@ -25,6 +25,7 @@ import nomad.campaign.econ.ShellRules;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
+import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
@@ -212,8 +213,16 @@ public final class NomadColonies {
     }
     s.priorCargoFull = c.isLastCargoFull();
     s.priorFuelFull = c.isLastFuelFull();
+    // Work prerequisites hold on a ship as on the Flotilla, judged by the ship's own Works and pops.
+    if (fleet != null) {
+      s.prereqs.addAll(nomad.campaign.works.WorkPrereqChecks.readings(s.items, fleet,
+          c.getWorks(), c.getPops()));
+    }
     // The Flotilla's mining cache: same fleet and system, and the one the survey listener marks.
     NomadFleetData data = NomadFleetData.getOrNull();
+    // A ship's Marine Barracks trains toward the fleet's one marine target, as the Flotilla's does.
+    s.marinesTarget = data == null ? Float.NaN : data.getMarinesTarget();
+    s.marinesPending = c.getMarinesPending();
     s.site = NomadMiningResolver.site(data == null ? null : data.getMiningCache(), fleet,
         s.work(Works.MINING_RIG), catalog, shared.basePrice, NomadModel.rules());
     return s;
@@ -289,6 +298,11 @@ public final class NomadColonies {
     c.setLastUpkeepTier(sheet.upkeep.tier.key);
     c.setLastHoldFull(sheet.cargoFull, sheet.fuelFull);
     NomadModel.moveCargo(fleet.getCargo(), GlueRules.cargoNet(sheet));
+    int marines = Marines.finished(c.getMarinesPending(), sheet.marinesMade);
+    c.setMarinesPending(Marines.stillTraining(c.getMarinesPending(), sheet.marinesMade));
+    if (marines > 0) {
+      fleet.getCargo().addMarines(marines);
+    }
     if (!(sheet.credits > 0f)) {
       return;
     }

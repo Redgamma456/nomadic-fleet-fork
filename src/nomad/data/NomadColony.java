@@ -21,6 +21,8 @@ public class NomadColony {
   private Map<String, Float> stock;
   private Map<String, Float> targets;
   private Map<String, Integer> flags;
+  // Marines in training on the ship's Barracks (part of a marine). Absent in older saves: 0.
+  private float marinesPending;
   private List<WorkState> works;
   private int workOrderSeq;
   private String lastUpkeepTier;
@@ -104,6 +106,14 @@ public class NomadColony {
       flags = new LinkedHashMap<String, Integer>();
     }
     flags.put(good, Integer.valueOf(value));
+  }
+
+  public float getMarinesPending() {
+    return marinesPending;
+  }
+
+  public void setMarinesPending(float pending) {
+    marinesPending = Math.max(0f, pending);
   }
 
   public List<WorkState> getWorks() {

@@ -45,7 +45,7 @@ public final class NomadCrewPanel {
     // On the Flotilla, pops that centralised ships lend can work too.
     final float lent = view.isShip() ? 0f : Math.max(0f, t.s.lentPops);
     final NomadPanelFigures.ResidentParts parts = NomadPanelFigures.residentParts(
-        t.residents + lent, t.working, berths);
+        t.residents + lent, t.working, berths + lent);
     final int over = view.paused ? 0 : NomadPanelFigures.overBerths(t.residents, berths);
     boolean open = ordersOpen(view);
     String moveWord = view.isShip() ? NomadCentralTab.text("ct_assign_pops")

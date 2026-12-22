@@ -32,16 +32,22 @@ public final class WorkPrereqChecks {
 
   public static List<Prereqs.Reading> readings(final List<String> items,
       final CampaignFleetAPI carrier) {
+    NomadFleetData data = NomadFleetData.getOrNull();
+    return readings(items, carrier, data == null
+        ? Collections.<nomad.campaign.econ.model.WorkState>emptyList() : data.getWorkStates(),
+        data == null ? 0f : data.getResidents());
+  }
+
+  // Readings for one economy: the Flotilla's, or a centralised ship's own Works and pops.
+  public static List<Prereqs.Reading> readings(final List<String> items,
+      final CampaignFleetAPI carrier, final List<nomad.campaign.econ.model.WorkState> works,
+      final float residents) {
     List<Prereq> rows = WorkPrereqTable.read();
     if (rows.isEmpty()) {
       return Collections.emptyList();
     }
     final Set<String>[] hulls = new Set[1];
     final Set<String>[] hullmods = new Set[1];
-    NomadFleetData data = NomadFleetData.getOrNull();
-    final List<nomad.campaign.econ.model.WorkState> works = data == null
-        ? Collections.<nomad.campaign.econ.model.WorkState>emptyList() : data.getWorkStates();
-    final float residents = data == null ? 0f : data.getResidents();
     final float slack = nomad.campaign.NomadModel.rules().prereqResidentsSlack;
     return Prereqs.readings(rows, new Prereqs.Check() {
       @Override
