@@ -3,7 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File release.ps1 -Commit 713de6d
 param(
   [string]$Commit = "HEAD",
-  [string]$Target = "D:\Starsector modding\nomadic-fleet-fork-release"
+  [string]$Target = "D:\Starsector modding\nomadic-fleet-fork"
 )
 
 $root = $PSScriptRoot
