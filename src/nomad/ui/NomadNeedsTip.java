@@ -258,6 +258,16 @@ public final class NomadNeedsTip {
       String lent = NomadHomeFigures.whole(s.s.lentSpace);
       para(t, NomadCentralTab.text("ct_space_tip_lent", lent), PAD, NomadUi.hl(), lent);
     }
+    if (!view.isShip()) {
+      com.fs.starfarer.api.campaign.CampaignFleetAPI carrier = nomad.campaign.NomadModel.flotillaFleet();
+      float carried = carrier == null || carrier.getFleetData() == null ? 0f
+          : nomad.campaign.NomadCapacityUtil.carriedHeld(
+              carrier.getFleetData().getMembersListCopy());
+      if (carried >= 0.5f) {
+        String held = NomadHomeFigures.whole(carried);
+        para(t, NomadCentralTab.text("ct_space_tip_carried", held), PAD, NomadUi.hl(), held);
+      }
+    }
     float founding = s.s.foundingSpace;
     if (founding >= 0.5f) {
       String ships = NomadHomeFigures.whole(

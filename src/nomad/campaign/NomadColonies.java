@@ -22,6 +22,7 @@ import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.EconConstants;
 import nomad.campaign.econ.NomadCapacity;
 import nomad.campaign.econ.ShellRules;
+import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
@@ -31,7 +32,6 @@ import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkDef;
-import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.Works;
 import nomad.campaign.works.WorkCatalogTable;
@@ -327,12 +327,24 @@ public final class NomadColonies {
     }
   }
 
-  // Once a month: a colony whose ship no longer exists anywhere is dropped.
+  // Once a month: a colony, or Works carried, whose ship no longer exists anywhere is dropped.
   public static void monthEnd(NomadFleetData data) {
-    if (data == null || data.getColonies().isEmpty()) {
+    if (data == null || (data.getColonies().isEmpty() && data.getCarriedWorks().isEmpty())) {
       return;
     }
     Set<String> live = null;
+    for (String memberId : new ArrayList<String>(data.getCarriedWorks().keySet())) {
+      if (member(playerFleet(), memberId) != null) {
+        continue;
+      }
+      if (live == null) {
+        live = NomadDedicationHeal.liveMemberIds();
+      }
+      if (!live.contains(memberId)) {
+        data.getCarriedWorks().remove(memberId);
+        data.markChanged();
+      }
+    }
     for (NomadColony c : new ArrayList<NomadColony>(data.getColonies().values())) {
       if (member(playerFleet(), c.getMemberId()) != null) {
         continue;
@@ -376,13 +388,21 @@ public final class NomadColonies {
     }
   }
 
-  // Marks the ship and opens an empty colony for it. No pops move.
+  // Marks the ship and opens a colony for it, with the Works the ship carries. No pops move.
   public static NomadColony open(NomadFleetData data, FleetMemberAPI m) {
     NomadColony c = data.getColony(m.getId());
     if (c == null) {
       c = new NomadColony(m.getId(), m.getShipName());
       c.setLastTickTimestamp(Global.getSector().getClock().getTimestamp());
       data.getColonies().put(m.getId(), c);
+      List<WorkState> carried = data.getCarriedWorks().remove(m.getId());
+      if (carried != null) {
+        for (WorkState w : carried) {
+          WorkState back = w.copy();
+          back.order = c.nextWorkOrder();
+          c.getWorks().add(back);
+        }
+      }
     }
     setMark(m, true);
     data.markChanged();
@@ -414,19 +434,35 @@ public final class NomadColonies {
 
     public final float popsBack;
     public final float popsLeave;
-    public final float refund;
+    // The Flotilla Space the Works staying aboard will hold (0 if the ship gives none).
+    public final float space;
     public final List<String> works = new ArrayList<String>();
 
-    Release(float popsBack, float popsLeave, float refund) {
+    Release(float popsBack, float popsLeave, float space) {
       this.popsBack = popsBack;
       this.popsLeave = popsLeave;
-      this.refund = refund;
+      this.space = space;
     }
   }
 
+  // The Space the Works a ship carries hold.
+  public static float carriedSpace(String memberId) {
+    NomadFleetData data = NomadFleetData.getOrNull();
+    List<WorkState> carried = data == null ? null : data.getCarried(memberId);
+    if (carried == null || carried.isEmpty()) {
+      return 0f;
+    }
+    float held = 0f;
+    WorkCatalog catalog = NomadModel.catalog();
+    for (WorkState w : carried) {
+      held += Capacity.spaceHeld(w, catalog);
+    }
+    return held;
+  }
+
   // What switching centralisation off does: how many pops the Flotilla takes back (its free
-  // Housing once the ship's capacity returns to it), how many leave, which Works are scrapped and
-  // what their scrapping pays back.
+  // Housing once the ship's capacity returns to it), how many leave, and which Works stay aboard,
+  // hidden, holding Flotilla Space until the ship is centralised again.
   public static Release release(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
     float pops = c.getPops();
     float back = 0f;
@@ -438,20 +474,16 @@ public final class NomadColonies {
       back = Math.max(0f, Math.min(pops, after.berths - after.residents));
     }
     WorkCatalog catalog = NomadModel.catalog();
-    EconConstants shared = NomadEcon.constants();
-    float refund = 0f;
-    List<String> lost = new ArrayList<String>();
+    float held = 0f;
+    List<String> kept = new ArrayList<String>();
     for (WorkState w : c.getWorks()) {
-      refund += WorkOrders.scrapRefund(catalog, w.id, w.size, shared);
-      if (w.isBuilding()) {
-        refund += WorkOrders.stepCost(catalog, w.id, w.buildTo);
-      }
+      held += Capacity.spaceHeld(w, catalog);
       String name = NomadModel.workName(w.id, catalog);
-      lost.add(w.isBuilt() ? NomadStrings.get("nomad_central", "ct_work_sized", name,
+      kept.add(w.isBuilt() ? NomadStrings.get("nomad_central", "ct_work_sized", name,
           String.valueOf(w.size)) : name);
     }
-    Release r = new Release(back, Math.max(0f, pops - back), refund);
-    r.works.addAll(lost);
+    Release r = new Release(back, Math.max(0f, pops - back), carriesNomadMod(m) ? held : 0f);
+    r.works.addAll(kept);
     return r;
   }
 
@@ -460,8 +492,15 @@ public final class NomadColonies {
     if (c == null || locked(c)) {
       return;
     }
-    Release r = release(data, c, m);
     data.getColonies().remove(m.getId());
+    // The ship keeps its Works, hidden, until it is centralised again.
+    if (!c.getWorks().isEmpty()) {
+      List<WorkState> keep = new ArrayList<WorkState>();
+      for (WorkState w : c.getWorks()) {
+        keep.add(w.copy());
+      }
+      data.getCarriedWorks().put(m.getId(), keep);
+    }
     setMark(m, false);
     // With the ship's capacity back in the Flotilla, its free Housing is read, not forecast.
     float back = flotillaWithPlayer() ? Math.min(c.getPops(), flotillaRoom(data)) : 0f;
@@ -475,9 +514,6 @@ public final class NomadColonies {
         if (units > 0f) {
           cargo.addCommodity(good, units);
         }
-      }
-      if (r.refund > 0f) {
-        cargo.getCredits().add(r.refund);
       }
     }
     NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_disabled",

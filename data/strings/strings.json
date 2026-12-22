@@ -1081,10 +1081,10 @@
     "ct_move_none_out": "No pops can go back: the Flotilla's Housing is full or the ship has no pops.",
     "ct_ask_disable": "End centralisation on the %s?",
     "ct_ask_pops": "%s pops return to the Flotilla and %s leave.",
-    "ct_ask_works": "Works scrapped: %s.",
-    "ct_ask_no_works": "No Works are lost.",
+    "ct_ask_works": "Works that stay aboard, hidden until the ship is centralised again: %s.",
+    "ct_ask_no_works": "The ship has no Works.",
     "ct_ask_stores": "Its stores go to your cargo, and its Space and Housing return to the Flotilla if it carries a Nomad hullmod.",
-    "ct_ask_back": "Back from scrapping",
+    "ct_ask_works_space": "While hidden, they hold %s of the Space the ship gives the Flotilla.",
     "ct_tile_on": "Centralised",
     "ct_tile_off": "Not centralised",
     "ct_off_works": "Enable centralisation to give this ship its own pops, Space and Works.",
@@ -1110,6 +1110,7 @@
     "ct_head_industries": "Centralised industries %s / %s",
     "ct_slot_empty": "Empty industry slot",
     "ct_slot_empty_why": "No centralised industry can be built yet.",
-    "ct_space_tip_lent": "Centralised ships lend %s of their free Space."
+    "ct_space_tip_lent": "Centralised ships lend %s of their free Space.",
+    "ct_space_tip_carried": "Works carried by ships that are not centralised hold %s of the Space those ships give."
   }
 }

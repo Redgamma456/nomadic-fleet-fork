@@ -30,8 +30,8 @@ import nomad.data.NomadFleetData;
 // 1. On the first campaign frame: the Hearth joins as the player's flagship, without the Nomad Flagship.
 // 2. On a frame after the first economy tick that follows: the Nomad Flagship is fitted, which
 //    founds the Flotilla through the hullmod's normal path. On that same frame the Hearth is
-//    centralised: a colony of its own with its Heart of the Fleet, a farm, a mining rig, its pops
-//    and three months of food. Founding comes after, so the Flotilla starts with none of the
+//    centralised: a colony of its own with its Heart of the Fleet, a farm, its pops and three
+//    months of food. Founding comes after, so the Flotilla starts with none of the
 //    Hearth's Space or Housing, and its founders wait until some other ship gives it Housing.
 // Not earlier: Theory of Toolbox runs an economy step inside its new-game onGameLoad, where a
 // founded Flotilla tries to open its screen before the campaign screen exists (a crash).
@@ -50,14 +50,14 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
   static final float SUPPLIES = 100f;
   static final float FUEL = 500f;
 
-  // The Hearth's colony at the start. 1,200 pops staff the Heart (1,000), Farm 2 (96) and Rig 2
-  // (81); centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew as Space and
-  // Housing, and keeps 600 cargo and 400 crew for the fleet.
+  // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1 and Hydroponic Farm
+  // size 2. 1,200 pops staff the Heart (1,000) and the farm (96); the other 104 are free and
+  // work for the Flotilla. Centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew
+  // as Space and Housing, and keeps 600 cargo and 400 crew for the fleet.
   static final float POPS = 1200f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
   static final int FARM_SIZE = 2;
-  static final int RIG_SIZE = 2;
 
   private boolean done;
   private boolean listening;
@@ -196,7 +196,6 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     WorkCatalog catalog = NomadModel.catalog();
     preinstall(colony, Works.HEART_OF_THE_FLEET, HEART_SIZE, catalog);
     preinstall(colony, Works.HYDROPONIC_FARM, FARM_SIZE, catalog);
-    preinstall(colony, Works.MINING_RIG, RIG_SIZE, catalog);
     colony.setPops(POPS);
     colony.addStock(Commod.FOOD, FOOD);
     // Held as the store's target, so Out does not send the three months to cargo.

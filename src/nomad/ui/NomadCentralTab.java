@@ -399,14 +399,15 @@ public final class NomadCentralTab {
     if (r.works.isEmpty()) {
       a.lines.add(new NomadConfirm.Line(text("ct_ask_no_works")));
     } else {
-      String lost = String.join(", ", r.works);
-      a.lines.add(new NomadConfirm.Line(text("ct_ask_works", lost), lost));
+      String kept = String.join(", ", r.works);
+      a.lines.add(new NomadConfirm.Line(text("ct_ask_works", kept), kept));
+      if (r.space >= 0.5f) {
+        String space = NomadPanelFigures.heads(r.space);
+        a.lines.add(new NomadConfirm.Line(text("ct_ask_works_space", space), space));
+      }
     }
     a.lines.add(new NomadConfirm.Line(text("ct_ask_stores")));
-    if (r.refund > 0f) {
-      a.figure("+" + NomadUi.credits(r.refund), text("ct_ask_back"), NomadUi.good());
-    }
-    a.warns = r.popsLeave >= 0.5f || !r.works.isEmpty();
+    a.warns = r.popsLeave >= 0.5f;
     return a;
   }
 }

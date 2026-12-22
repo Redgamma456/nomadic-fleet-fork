@@ -76,25 +76,50 @@ public class NomadCapacityUtil {
     float berths = 0f;
     if (members != null) {
       for (FleetMemberAPI m : members) {
-        if (m == null || m.getVariant() == null) {
+        NomadCapacity.Capacity c = shipCapacity(m);
+        if (c == null) {
           continue;
         }
-        ShipVariantAPI variant = m.getVariant();
-        if (isCentralised(variant)) {
-          continue;
-        }
-        float[] pair = NomadDedication.of(m, variant);
-        String ourId = pair == null ? null : nomadModId(variant);
-        ShipHullSpecAPI spec = variant.getHullSpec();
-        if (pair == null || ourId == null || spec == null) {
-          continue;
-        }
-        NomadCapacity.Capacity c = delta(m.getStats(), spec, pair[0], pair[1], pair, ourId);
-        space += c.space;
+        // Works the ship carries hold part of the Space it gives the Flotilla.
+        space += Math.max(0f, c.space - NomadColonies.carriedSpace(m.getId()));
         berths += c.berths;
       }
     }
     return new NomadCapacity.Capacity(space, berths);
+  }
+
+  // The Flotilla Space the Works ships carry hold among these members (never more than a ship
+  // gives).
+  public static float carriedHeld(List<FleetMemberAPI> members) {
+    float held = 0f;
+    if (members != null) {
+      for (FleetMemberAPI m : members) {
+        NomadCapacity.Capacity c = shipCapacity(m);
+        if (c != null) {
+          held += Math.min(c.space, NomadColonies.carriedSpace(m.getId()));
+        }
+      }
+    }
+    return held;
+  }
+
+  // What a ship that is not centralised gives the Flotilla through its Nomad hullmod; null if
+  // it gives nothing.
+  private static NomadCapacity.Capacity shipCapacity(FleetMemberAPI m) {
+    if (m == null || m.getVariant() == null) {
+      return null;
+    }
+    ShipVariantAPI variant = m.getVariant();
+    if (isCentralised(variant)) {
+      return null;
+    }
+    float[] pair = NomadDedication.of(m, variant);
+    String ourId = pair == null ? null : nomadModId(variant);
+    ShipHullSpecAPI spec = variant.getHullSpec();
+    if (pair == null || ourId == null || spec == null) {
+      return null;
+    }
+    return delta(m.getStats(), spec, pair[0], pair[1], pair, ourId);
   }
 
   public static NomadCapacity.Capacity forFlotilla(nomad.data.NomadFleetData data,

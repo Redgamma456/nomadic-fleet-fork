@@ -754,6 +754,24 @@ public class NomadFleetData {
     return colonies == null || memberId == null ? null : colonies.get(memberId);
   }
 
+  // Works a ship carries while it is not centralised (kept when centralisation is switched off),
+  // by fleet member id. They don't run or show; they hold the Flotilla Space the ship gives.
+  private Map<String, List<nomad.campaign.econ.model.WorkState>> carriedWorks;
+
+  public Map<String, List<nomad.campaign.econ.model.WorkState>> getCarriedWorks() {
+    if (carriedWorks == null) {
+      carriedWorks = new LinkedHashMap<String, List<nomad.campaign.econ.model.WorkState>>();
+    }
+    return carriedWorks;
+  }
+
+  public List<nomad.campaign.econ.model.WorkState> getCarried(String memberId) {
+    List<nomad.campaign.econ.model.WorkState> works = carriedWorks == null || memberId == null
+        ? null : carriedWorks.get(memberId);
+    return works == null ? java.util.Collections.<nomad.campaign.econ.model.WorkState>emptyList()
+        : works;
+  }
+
   private List<String> activeWorkEffects;
 
   public List<String> getActiveWorkEffects() {
