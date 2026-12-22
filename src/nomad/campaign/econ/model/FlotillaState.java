@@ -11,6 +11,9 @@ public final class FlotillaState {
   public float space;
   public float berths;
   public float foundingSpace;
+  // Free pops and Space the centralised ships in the fleet lend this tick. Not saved.
+  public float lentPops;
+  public float lentSpace;
 
   public boolean normalOrStory;
   public boolean storyDifficulty;
@@ -96,6 +99,8 @@ public final class FlotillaState {
     c.space = space;
     c.berths = berths;
     c.foundingSpace = foundingSpace;
+    c.lentPops = lentPops;
+    c.lentSpace = lentSpace;
     c.normalOrStory = normalOrStory;
     c.storyDifficulty = storyDifficulty;
     c.paused = paused;

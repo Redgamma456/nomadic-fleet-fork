@@ -216,6 +216,28 @@ public final class NomadColonies {
     return s;
   }
 
+  // What the centralised ships in the fleet lend the Flotilla: their free pops (those not working
+  // the ship's own Works) and their free Space. Read from each ship's preview, before the
+  // Flotilla's tick; the ship's own Works always come first.
+  public static float[] lent(NomadFleetData data, CampaignFleetAPI fleet) {
+    float[] out = new float[2];
+    if (data == null || fleet == null || fleet.getFleetData() == null
+        || data.getColonies().isEmpty()) {
+      return out;
+    }
+    for (NomadColony c : data.getColonies().values()) {
+      FleetMemberAPI m = member(fleet, c.getMemberId());
+      if (m == null) {
+        continue;
+      }
+      TickSheet t = FlotillaTick.preview(snapshot(c, m, fleet, 0f), NomadModel.catalog(),
+          NomadModel.rules(), NomadEcon.constants());
+      out[0] += Math.max(0f, t.residents - t.working);
+      out[1] += t.spaceFree();
+    }
+    return out;
+  }
+
   public static TickSheet preview(NomadColony c, FleetMemberAPI m) {
     return FlotillaTick.preview(snapshot(c, m, playerFleet(), 0f), NomadModel.catalog(),
         NomadModel.rules(), NomadEcon.constants());
@@ -483,12 +505,30 @@ public final class NomadColonies {
     return Math.max(0f, t.berths - t.residents);
   }
 
-  // Whole pops that can move aboard (from the Flotilla) and ashore (back to the Flotilla).
-  public static int canMoveIn(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
-    if (!flotillaWithPlayer()) {
+  // The Flotilla's free pops: its own pops past those working. Works take the Flotilla's own
+  // pops before the ones ships lend, so any own pop past the working count is free.
+  public static int freeFlotillaPops(NomadFleetData data) {
+    if (data == null || !flotillaWithPlayer()) {
       return 0;
     }
-    return (int) Math.floor(Math.min(data.getResidents(), roomAboard(c, m)) + 1e-3f);
+    TickSheet t = NomadModel.preview(data, playerFleet());
+    return (int) Math.floor(Math.max(0f, data.getResidents() - t.working) + 1e-3f);
+  }
+
+  // Fleet crew above the fleet's skeleton crew.
+  public static int spareCrew(CampaignFleetAPI fleet) {
+    if (fleet == null || fleet.getCargo() == null || fleet.getFleetData() == null) {
+      return 0;
+    }
+    return Math.max(0, fleet.getCargo().getCrew()
+        - (int) Math.ceil(fleet.getFleetData().getMinCrew()));
+  }
+
+  // Whole pops that can be assigned to the ship (free Flotilla pops first, then fleet crew), and
+  // sent back to the Flotilla.
+  public static int canMoveIn(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
+    int room = (int) Math.floor(roomAboard(c, m) + 1e-3f);
+    return Math.max(0, Math.min(room, freeFlotillaPops(data) + spareCrew(playerFleet())));
   }
 
   public static int canMoveOut(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
@@ -498,15 +538,32 @@ public final class NomadColonies {
     return (int) Math.floor(Math.min(c.getPops(), flotillaRoom(data)) + 1e-3f);
   }
 
-  // n above 0 moves pops aboard the ship, below 0 back to the Flotilla.
+  // n above 0 assigns pops to the ship: the Flotilla's free pops first, then fleet crew. Below 0
+  // sends pops back to the Flotilla.
   public static void movePops(NomadFleetData data, NomadColony c, FleetMemberAPI m, int n) {
-    int moved = n >= 0 ? Math.min(n, canMoveIn(data, c, m))
-        : -Math.min(-n, canMoveOut(data, c, m));
-    if (moved == 0) {
+    if (n < 0) {
+      int back = Math.min(-n, canMoveOut(data, c, m));
+      if (back > 0) {
+        c.setPops(c.getPops() - back);
+        data.movePops(data.getResidents() + back);
+        data.markChanged();
+      }
       return;
     }
-    c.setPops(c.getPops() + moved);
-    data.movePops(data.getResidents() - moved);
+    int want = Math.min(n, canMoveIn(data, c, m));
+    if (want <= 0) {
+      return;
+    }
+    CampaignFleetAPI fleet = playerFleet();
+    int fromFlotilla = Math.min(want, freeFlotillaPops(data));
+    int fromCrew = Math.min(want - fromFlotilla, spareCrew(fleet));
+    if (fromFlotilla > 0) {
+      data.movePops(data.getResidents() - fromFlotilla);
+    }
+    if (fromCrew > 0) {
+      fleet.getCargo().removeCrew(fromCrew);
+    }
+    c.setPops(c.getPops() + fromFlotilla + fromCrew);
     data.markChanged();
   }
 

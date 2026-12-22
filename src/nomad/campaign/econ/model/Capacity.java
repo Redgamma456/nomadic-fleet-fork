@@ -18,7 +18,8 @@ public final class Capacity {
   static final float EPS = 0.01f;
 
   public static float flotillaSpace(FlotillaState s, Rules k, EconConstants shared) {
-    return flotillaSpace(s.space, s.items, k) + Math.max(0f, s.foundingSpace);
+    return flotillaSpace(s.space, s.items, k) + Math.max(0f, s.foundingSpace)
+        + Math.max(0f, s.lentSpace);
   }
 
   public static float foundingSpace(EconConstants shared) {

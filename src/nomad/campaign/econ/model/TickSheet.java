@@ -173,6 +173,11 @@ public final class TickSheet {
     return runs.get(id);
   }
 
+  // Pops who can staff Works: the Flotilla's own, then those centralised ships lend.
+  public float workforce() {
+    return Math.max(0f, residents) + Math.max(0f, s.lentPops);
+  }
+
   public float spaceFree() {
     return Math.max(0f, space - spaceWorks - spaceStores);
   }

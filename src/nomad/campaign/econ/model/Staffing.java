@@ -63,7 +63,7 @@ public final class Staffing {
 
   static Plan plan(TickSheet t) {
     Plan plan = new Plan();
-    float aboard = Math.max(0f, t.residents);
+    float aboard = t.workforce();
     float left = aboard;
     int places = Roster.limit(aboard, t.k);
     for (TickSheet.WorkRun run : t.runs.values()) {
@@ -98,7 +98,7 @@ public final class Staffing {
   }
 
   public static float shortOf(TickSheet t, String workId) {
-    float aboard = Math.max(0f, t.residents);
+    float aboard = t.workforce();
     float before = 0f;
     for (TickSheet.WorkRun run : t.runs.values()) {
       if (run.id.equals(workId)) {
@@ -138,7 +138,7 @@ public final class Staffing {
       return null;
     }
     java.util.Set<String> staffed = new java.util.HashSet<String>();
-    float left = Math.max(0f, t.residents);
+    float left = t.workforce();
     float atTurn = 0f;
     boolean inOrder = false;
     for (TickSheet.WorkRun run : t.runs.values()) {

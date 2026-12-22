@@ -43,7 +43,7 @@ public final class Roster {
   }
 
   static void settle(TickSheet t) {
-    int limit = limit(t.residents, t.k);
+    int limit = limit(t.workforce(), t.k);
     t.supportLimit = limit;
     int taken = 0;
     for (TickSheet.WorkRun run : t.runs.values()) {

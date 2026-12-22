@@ -133,6 +133,11 @@ public final class NomadModel {
       s.space = cap.space;
       s.berths = cap.berths;
     }
+    if (attached) {
+      float[] lent = NomadColonies.lent(data, carrier);
+      s.lentPops = lent[0];
+      s.lentSpace = lent[1];
+    }
     s.foundingSpace = nomad.campaign.econ.model.Capacity.foundingSpace(NomadEcon.constants());
     if (s.detached) {
       s.detachedSuppliesPerMonth = nomad.campaign.split.NomadSplitter.shipsBill(
