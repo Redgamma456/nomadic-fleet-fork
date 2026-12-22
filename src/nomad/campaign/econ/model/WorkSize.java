@@ -114,8 +114,15 @@ public final class WorkSize {
     Map<String, Float> uses = new LinkedHashMap<String, Float>();
     Map<String, String> feeds = new LinkedHashMap<String, String>();
     Map<String, Float> params = new LinkedHashMap<String, Float>();
-    pairs(str(cells, "makes"), "makes", where, makes, null, problems);
-    pairs(str(cells, "uses"), "uses", where, uses, feeds, problems);
+    String makesCell = str(cells, "makes");
+    String usesCell = str(cells, "uses");
+    List<Line> split = null;
+    if (makesCell.indexOf('|') >= 0 || usesCell.indexOf('|') >= 0) {
+      split = split(makesCell, usesCell, where, makes, uses, problems);
+    } else {
+      pairs(makesCell, "makes", where, makes, null, problems);
+      pairs(usesCell, "uses", where, uses, feeds, problems);
+    }
     pairs(str(cells, "params"), "params", where, params, null, problems);
     for (Map.Entry<String, String> feed : feeds.entrySet()) {
       if (!makes.containsKey(feed.getValue())) {
@@ -128,9 +135,54 @@ public final class WorkSize {
     }
     String scope = str(cells, "scope").toLowerCase(Locale.ROOT);
     return new WorkSize(rowId, work, size, space, staff, cost, makes, uses,
-        lines(makes, uses, feeds), params, str(cells, "name"), str(cells, "category"), scope,
+        split != null ? split : lines(makes, uses, feeds), params, str(cells, "name"),
+        str(cells, "category"), scope,
         str(cells, "illustration"), str(cells, "effect"), str(cells, "plugin"),
         sourceMod == null ? "" : sourceMod, ownRow);
+  }
+
+  // '|' splits makes and uses into production lines: the nth part of each column is line n, and
+  // a part may be empty. A row without '|' is read the old way, with '>' routing inputs.
+  private static List<Line> split(String makesCell, String usesCell, String where,
+      Map<String, Float> makes, Map<String, Float> uses, List<String> problems) {
+    List<Line> out = new ArrayList<Line>();
+    if (usesCell.indexOf('>') >= 0) {
+      problems.add(where + ": uses mixes '|' lines with the old '>' form; give each line's"
+          + " inputs in its own '|' part instead");
+      return out;
+    }
+    String[] made = makesCell.split("\\|", -1);
+    String[] used = usesCell.split("\\|", -1);
+    if (made.length != used.length) {
+      problems.add(where + ": makes has " + made.length + " lines but uses has " + used.length
+          + "; both columns need the same number of '|' parts");
+      return out;
+    }
+    for (int i = 0; i < made.length; i++) {
+      Map<String, Float> lineMakes = new LinkedHashMap<String, Float>();
+      Map<String, Float> lineUses = new LinkedHashMap<String, Float>();
+      pairs(made[i], "makes", where, lineMakes, null, problems);
+      pairs(used[i], "uses", where, lineUses, null, problems);
+      if (lineMakes.isEmpty() && lineUses.isEmpty()) {
+        problems.add(where + ": line " + (i + 1) + " makes and uses nothing");
+      }
+      total(lineMakes, makes, "makes", where, problems);
+      total(lineUses, uses, "uses", where, problems);
+      out.add(new Line(lineMakes, lineUses));
+    }
+    return out;
+  }
+
+  // A good may appear only once in a column, across all its lines.
+  private static void total(Map<String, Float> line, Map<String, Float> into, String column,
+      String where, List<String> problems) {
+    for (Map.Entry<String, Float> pair : line.entrySet()) {
+      if (into.containsKey(pair.getKey())) {
+        problems.add(where + ": " + column + " names " + pair.getKey() + " twice");
+        continue;
+      }
+      into.put(pair.getKey(), pair.getValue());
+    }
   }
 
   private static List<Line> lines(Map<String, Float> makes, Map<String, Float> uses,
