@@ -67,6 +67,13 @@ public final class WorkDef {
 
   public static final String PARAM_UNIQUE = "unique";
 
+  // A centralised industry: built only in a centralised ship's industry slots.
+  public boolean isCentralIndustry() {
+    return sizes.length > 0 && sizes[0].param(PARAM_CENTRAL, 0f) > 0f;
+  }
+
+  public static final String PARAM_CENTRAL = "central";
+
   public boolean isProduction() {
     for (WorkSize s : sizes) {
       if (!s.makes.isEmpty() || !s.uses.isEmpty()) {

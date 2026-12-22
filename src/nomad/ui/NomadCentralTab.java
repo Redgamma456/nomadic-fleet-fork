@@ -1,6 +1,7 @@
 package nomad.ui;
 
 import java.awt.Color;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -9,29 +10,22 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
+import com.fs.starfarer.api.ui.CutStyle;
 import com.fs.starfarer.api.ui.IntelUIAPI;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadColonies;
-import nomad.campaign.econ.model.Residents;
-import nomad.campaign.econ.model.StoreFlags;
-import nomad.campaign.econ.model.TickSheet;
-import nomad.campaign.econ.model.Upkeep;
-import nomad.campaign.econ.model.WorkCatalog;
-import nomad.campaign.econ.model.WorkDef;
-import nomad.campaign.econ.model.WorkOrders;
-import nomad.campaign.econ.model.WorkSize;
-import nomad.campaign.econ.model.WorkState;
 import nomad.data.NomadColony;
 import nomad.data.NomadFleetData;
 import nomad.intel.NomadIntel;
 
-// The Centralised tab: on the left the capitals in the fleet that can be centralised, on the
-// right the selected ship, switched off (its figures and Enable) or as a colony of its own (pops
-// and Housing, moving pops, Space, upkeep, Works, stores, Disable). Plain on purpose: it only has
-// to work; styling comes last.
+// The Centralised tab: laid out like the Decentralised tab, for the selected centralised ship.
+// Left, the Decentralised column over the ship's colony (Local pops, Local space, its stores).
+// Top right, a strip of the eligible ships to pick from. Below it, the ship's Works: its
+// centralised industry slots, then its normal Works, built and run with the same cards, panel
+// and build picker. The Work buttons act on the ship (NomadWorkActions via activeShip).
 public final class NomadCentralTab {
 
   private NomadCentralTab() {
@@ -40,32 +34,21 @@ public final class NomadCentralTab {
   static final String P = "ct_";
   private static final String SEP = "*";
 
-  private static final float LIST_W = 300f;
-  private static final float GAP = 20f;
-  private static final float ROW_BUTTON_H = 24f;
-  private static final float BUTTON_H = 22f;
   private static final float PAD = 3f;
   private static final float OPAD = 10f;
-  private static final float BUTTON_GAP = 6f;
-  private static final float STORE_TEXT_MIN_W = 220f;
-  private static final float FLAG_W = 56f;
-  private static final float HAND_OUT_W = 80f;
-  private static final float TARGET_W = 40f;
-  private static final float MOVE_W = 70f;
-  private static final float WIDE_W = 260f;
   private static final float TIP_W = 360f;
-  private static final int[] MOVE_STEPS = {10, 100};
-  private static final float TARGET_STEP = 10f;
+  private static final float TILE_W = 210f;
+  private static final float TILE_H = 64f;
+  private static final float TILE_GAP = 8f;
+  private static final float ICON = 56f;
+  private static final float SIDE_W = 200f;
+  private static final float BUTTON_H = 24f;
+  private static final Color CLEAR = new Color(0, 0, 0, 0);
 
   enum Verb {
     SHIP,
     ENABLE,
-    DISABLE,
-    MOVE,
-    BUILD,
-    UPGRADE,
-    FLAG,
-    TARGET;
+    DISABLE;
 
     final String wire = name().toLowerCase(Locale.ROOT);
   }
@@ -75,6 +58,9 @@ public final class NomadCentralTab {
   // The open Work card and the build picker, as on the Decentralised tab.
   private static String uiWork;
   private static boolean uiPicking;
+  private static boolean uiReveal;
+  private static final NomadFlotillaTab.Scroll HOME = new NomadFlotillaTab.Scroll();
+  private static final NomadFlotillaTab.Scroll WALL = new NomadFlotillaTab.Scroll();
 
   // A centralised ship the Work buttons act on.
   static final class Ship {
@@ -103,12 +89,14 @@ public final class NomadCentralTab {
 
   static void toggleSelected(String workId) {
     uiWork = workId == null || workId.isEmpty() || workId.equals(uiWork) ? null : workId;
+    uiReveal = uiWork != null;
   }
 
   static void setPicking(boolean picking) {
     uiPicking = picking;
     if (picking) {
       uiWork = null;
+      uiReveal = false;
     }
   }
 
@@ -149,7 +137,7 @@ public final class NomadCentralTab {
     return text(centralised ? "ct_tab_centralised" : "ct_tab_decentralised");
   }
 
-  // ---------- drawing
+  // ---------- the tab
 
   public static TooltipMakerAPI build(CustomPanelAPI panel, float width, float bodyHeight,
       NomadIntel intel, NomadFleetData data) {
@@ -166,293 +154,163 @@ public final class NomadCentralTab {
       selected = ships.get(0);
     }
     uiShip = selected == null ? null : selected.getId();
+    HOME.rest();
+    WALL.rest();
+    NomadStoresPanel.releaseTargetField();
 
-    float listW = Math.min(LIST_W, width / 3f);
-    list(panel, listW, bodyHeight, top, ships, selected);
-
-    float x = listW + GAP;
-    float w = Math.max(1f, width - x);
-    CustomPanelAPI right = panel.createCustomPanel(w, bodyHeight, NomadUi.consoleRow());
-    panel.addComponent(right).inTL(x, top);
-    TooltipMakerAPI body = right.createUIElement(w, bodyHeight, true);
-    if (selected == null) {
-      body.addPara(text("ct_pick"), NomadUi.gray(), 0f);
-    } else {
-      ship(right, body, w, data, selected);
+    NomadColony c = selected == null || data == null ? null : data.getColony(selected.getId());
+    NomadFlotillaView view = c == null ? null
+        : NomadFlotillaView.ofShip(data, c, selected, uiWork, uiPicking);
+    if (view != null) {
+      uiWork = view.selected;
+      uiPicking = view.picking;
     }
-    right.addUIElement(body).inTL(0f, 0f);
-    return body;
+
+    NomadGrid.Screen at = NomadGrid.Screen.of(width, bodyHeight,
+        view == null ? NomadGrid.Screen.LEDGER_ROWS : NomadPanelFigures.listed(view.standing).size());
+    if (view != null) {
+      NomadFlotillaTab.home(panel, at, top, view, HOME);
+    } else {
+      notCentralised(panel, at.home, top, selected, ships.isEmpty());
+    }
+
+    float stripH = strip(panel, at.toolbar.x, top, at.toolbar.w, ships, selected, c, view);
+    float belowY = stripH + NomadGrid.Screen.TOOLBAR_GAP;
+    NomadGrid.Box below = new NomadGrid.Box(at.wall.x, belowY, at.wall.w,
+        Math.max(0f, bodyHeight - belowY));
+    if (view == null) {
+      TooltipMakerAPI el = panel.createUIElement(below.w, below.h, false);
+      el.addPara(text(selected == null ? "ct_pick" : "ct_off_works"), NomadUi.gray(), 0f);
+      panel.addUIElement(el).inTL(below.x, top + below.y);
+    } else if (view.picking) {
+      NomadBuildPicker.build(NomadFlotillaTab.place(panel, below, top), below.w, below.h, view);
+    } else {
+      NomadFlotillaTab.wall(panel, below, top, view, NomadColonies.industrySlots(selected), WALL,
+          uiReveal, false);
+      uiReveal = false;
+    }
+    return null;
   }
 
-  private static void list(CustomPanelAPI panel, float w, float h, float top,
-      List<FleetMemberAPI> ships, FleetMemberAPI selected) {
-    CustomPanelAPI left = panel.createCustomPanel(w, h, NomadUi.consoleRow());
-    panel.addComponent(left).inTL(0f, top);
-    TooltipMakerAPI el = left.createUIElement(w, h, true);
-    el.addSectionHeading(text("ct_list_head"), NomadUi.base(), NomadUi.dark(), Alignment.MID, 0f);
+  // The ship picker: one tile per eligible ship (picture, name, hull, centralised or not), then
+  // credits, Add Work and Enable/Disable centralisation at the right end. Returns its height.
+  private static float strip(CustomPanelAPI panel, float x, float top, float w,
+      List<FleetMemberAPI> ships, FleetMemberAPI selected, NomadColony c,
+      NomadFlotillaView view) {
+    float tilesW = Math.max(TILE_W, w - SIDE_W - TILE_GAP);
+    int perRow = Math.max(1, (int) Math.floor((tilesW + TILE_GAP) / (TILE_W + TILE_GAP)));
+    int rows = Math.max(1, (ships.size() + perRow - 1) / perRow);
+    float sideH = 3f * BUTTON_H + 2f * PAD;
+    float h = Math.max(sideH, rows * TILE_H + (rows - 1) * TILE_GAP);
+
+    NomadStoresPanel.Paint paint = new NomadStoresPanel.Paint();
+    CustomPanelAPI row = panel.createCustomPanel(w, h, paint);
+    panel.addComponent(row).inTL(x, top);
     if (ships.isEmpty()) {
-      el.addPara(text("ct_list_none", NomadUi.i(NomadColonies.ELIGIBLE_AT)), NomadUi.gray(),
-          OPAD);
+      TooltipMakerAPI el = NomadCell.element(row, tilesW, h);
+      el.addPara(text("ct_list_none", NomadUi.i(NomadColonies.ELIGIBLE_AT)), NomadUi.gray(), 0f);
+      NomadCell.place(row, el, 0f, 0f);
     }
-    float boxW = Math.max(1f, w - 2f * NomadText.INSET);
-    for (FleetMemberAPI m : ships) {
-      ButtonAPI row = el.addAreaCheckbox(text("ct_row_name", m.getShipName(), hullName(m)),
-          id(Verb.SHIP, m.getId()), NomadUi.base(), NomadUi.dark(), NomadUi.bright(), boxW,
-          ROW_BUTTON_H, OPAD);
-      row.setChecked(m == selected);
-      boolean on = NomadColonies.isCentralised(m);
+    for (int i = 0; i < ships.size(); i++) {
+      float tx = (i % perRow) * (TILE_W + TILE_GAP);
+      float ty = (i / perRow) * (TILE_H + TILE_GAP);
+      tile(row, paint, tx, ty, ships.get(i), ships.get(i) == selected);
+    }
+    side(row, w - SIDE_W, SIDE_W, selected, c, view);
+    return h;
+  }
+
+  private static void tile(CustomPanelAPI row, NomadStoresPanel.Paint paint, float x, float y,
+      FleetMemberAPI m, boolean selected) {
+    paint.rect(x, y, TILE_W, TILE_H, NomadUi.dark(), selected ? 160 : 70);
+    paint.frame(x, y, TILE_W, TILE_H, selected ? NomadUi.bright() : NomadStoresPanel.openEdge(),
+        255);
+    float iconY = (TILE_H - ICON) / 2f;
+    TooltipMakerAPI icon = row.createUIElement(ICON, ICON, false);
+    icon.addShipList(1, 1, ICON, NomadUi.base(), Collections.singletonList(m), 0f);
+    row.addUIElement(icon).inTL(x + PAD, y + iconY);
+
+    float textX = x + ICON + 2f * PAD;
+    float textW = TILE_W - ICON - 3f * PAD;
+    boolean on = NomadColonies.isCentralised(m);
+    TooltipMakerAPI words = NomadCell.element(row, textW, TILE_H);
+    words.addPara(NomadText.fit(m.getShipName(), textW, NomadUi.PARA),
+        selected ? NomadUi.bright() : NomadUi.hl(), PAD);
+    words.addPara(NomadText.fit(hullName(m), textW, NomadUi.PARA), NomadUi.gray(), 0f);
+    words.addPara(text(on ? "ct_tile_on" : "ct_tile_off"), on ? NomadUi.good() : NomadUi.gray(),
+        0f);
+    NomadCell.place(row, words, textX, y);
+
+    TooltipMakerAPI hit = NomadCell.element(row, TILE_W, TILE_H);
+    hit.addButton("", id(Verb.SHIP, m.getId()), CLEAR, CLEAR, Alignment.MID, (CutStyle) null,
+        TILE_W, TILE_H, 0f);
+    NomadCell.place(row, hit, x, y);
+  }
+
+  private static void side(CustomPanelAPI row, float x, float w, FleetMemberAPI m, NomadColony c,
+      NomadFlotillaView view) {
+    TooltipMakerAPI purse = NomadCell.element(row, w, BUTTON_H);
+    LabelAPI credits = purse.addPara(NomadStrings.get("nomad_flotilla", "screen_credits"), 0f,
+        NomadUi.hl(), NomadUi.credits(NomadFlotillaView.playerFleet() == null ? 0f
+            : NomadFlotillaView.playerFleet().getCargo().getCredits().get()));
+    credits.setAlignment(Alignment.RMID);
+    NomadCell.place(row, purse, x, 0f);
+
+    float y = BUTTON_H + PAD;
+    String noAdd = view == null ? text("ct_off_works")
+        : !view.live ? view.notLiveReason()
+        : view.unbuilt().isEmpty() ? NomadStrings.get("nomad_flotilla", "hover_picker_empty")
+        : null;
+    button(row, x, y, w, NomadWorkActions.label(NomadWorkActions.Verb.PICK),
+        NomadWorkActions.id(NomadWorkActions.Verb.PICK), noAdd == null, noAdd);
+
+    y += BUTTON_H + PAD;
+    if (m == null) {
+      return;
+    }
+    if (c != null) {
+      boolean locked = NomadColonies.locked(c);
+      button(row, x, y, w, text("ct_disable"), id(Verb.DISABLE, m.getId()), !locked,
+          locked ? text("ct_disable_locked", m.getShipName()) : null);
+    } else {
+      boolean eligible = NomadColonies.eligible(m);
+      button(row, x, y, w, text("ct_enable"), id(Verb.ENABLE, m.getId()), eligible,
+          eligible ? text("ct_enable_tip")
+              : text("ct_enable_no", NomadPanelFigures.heads(NomadColonies.ELIGIBLE_AT)));
+    }
+  }
+
+  // The left column for a ship that is not centralised: its figures and what centralising does.
+  private static void notCentralised(CustomPanelAPI panel, NomadGrid.Box box, float top,
+      FleetMemberAPI m, boolean none) {
+    TooltipMakerAPI el = panel.createUIElement(box.w, box.h, true);
+    if (m == null) {
+      el.addPara(text(none ? "ct_list_none" : "ct_pick", NomadUi.i(NomadColonies.ELIGIBLE_AT)),
+          NomadUi.gray(), 0f);
+    } else {
+      el.addSectionHeading(text("ct_row_name", m.getShipName(), hullName(m)), NomadUi.base(),
+          NomadUi.dark(), Alignment.MID, 0f);
       String figure = NomadPanelFigures.heads(NomadColonies.figure(m));
-      LabelAPI l = el.addPara(text(on ? "ct_row_figure_on" : "ct_row_figure_off", figure),
-          on ? NomadUi.text() : NomadUi.gray(), PAD);
-      l.setHighlight(figure);
-      l.setHighlightColor(NomadUi.hl());
+      String needed = NomadPanelFigures.heads(NomadColonies.ELIGIBLE_AT);
+      para(el, text("ct_off_figure", figure, needed), NomadUi.text(), OPAD, figure, needed);
+      el.addPara(text("ct_off_what"), NomadUi.gray(), OPAD);
     }
-    left.addUIElement(el).inTL(0f, 0f);
+    panel.addUIElement(el).inTL(box.x, top + box.y);
   }
 
   private static String hullName(FleetMemberAPI m) {
     return m.getHullSpec() == null ? "" : m.getHullSpec().getHullName();
   }
 
-  private static void ship(CustomPanelAPI maker, TooltipMakerAPI body, float w,
-      NomadFleetData data, FleetMemberAPI m) {
-    body.addSectionHeading(text("ct_row_name", m.getShipName(), hullName(m)), NomadUi.base(),
-        NomadUi.dark(), Alignment.MID, 0f);
-    NomadColony c = data.getColony(m.getId());
-    if (c == null) {
-      off(maker, body, w, m);
-    } else {
-      on(maker, body, w, data, c, m);
-    }
-  }
-
-  private static void off(CustomPanelAPI maker, TooltipMakerAPI body, float w,
-      FleetMemberAPI m) {
-    String figure = NomadPanelFigures.heads(NomadColonies.figure(m));
-    String needed = NomadPanelFigures.heads(NomadColonies.ELIGIBLE_AT);
-    para(body, text("ct_off_figure", figure, needed), NomadUi.text(), OPAD, figure, needed);
-    body.addPara(text("ct_off_what"), NomadUi.gray(), OPAD);
-    boolean eligible = NomadColonies.eligible(m);
-    String tip = eligible ? text("ct_enable_tip") : text("ct_enable_no", needed);
-    CustomPanelAPI row = row(maker, w);
-    button(row, 0f, WIDE_W, text("ct_enable"), id(Verb.ENABLE, m.getId()), NomadUi.base(),
-        eligible, tip, !eligible);
-    body.addCustom(row, OPAD);
-  }
-
-  private static void on(CustomPanelAPI maker, TooltipMakerAPI body, float w,
-      NomadFleetData data, NomadColony c, FleetMemberAPI m) {
-    TickSheet t = NomadColonies.preview(c, m);
-    String pops = NomadPanelFigures.heads(t.residents);
-    String housing = NomadPanelFigures.heads(t.berths);
-    para(body, text("ct_pops", pops, housing), NomadUi.text(), OPAD, pops, housing);
-    moves(maker, body, w, data, c, m);
-
-    String used = NomadUi.i(t.spaceWorks + t.spaceStores);
-    String space = NomadUi.i(t.space);
-    String works = NomadUi.i(t.spaceWorks);
-    String stores = NomadUi.i(t.spaceStores);
-    String free = NomadUi.i(t.spaceFree());
-    para(body, text("ct_space", used, space, works, stores, free), NomadUi.text(), OPAD, used,
-        space, works, stores, free);
-
-    upkeep(body, t);
-    works(maker, body, w, data, c, m, t);
-    stores(maker, body, w, c, m, t);
-
-    boolean locked = NomadColonies.locked(c);
-    CustomPanelAPI row = row(maker, w);
-    button(row, 0f, WIDE_W, text("ct_disable"), id(Verb.DISABLE, m.getId()), NomadUi.base(),
-        !locked, locked ? text("ct_disable_locked", m.getShipName()) : null, true);
-    body.addCustom(row, OPAD * 2f);
-  }
-
-  private static void moves(CustomPanelAPI maker, TooltipMakerAPI body, float w,
-      NomadFleetData data, NomadColony c, FleetMemberAPI m) {
-    int in = NomadColonies.canMoveIn(data, c, m);
-    int out = NomadColonies.canMoveOut(data, c, m);
-    String inText = NomadPanelFigures.heads(in);
-    String outText = NomadPanelFigures.heads(out);
-    para(body, text("ct_move_line", inText, outText), NomadUi.gray(), PAD, inText, outText);
-    boolean away = !NomadColonies.flotillaWithPlayer();
-    String inWhy = away ? text("ct_move_away") : in <= 0 ? text("ct_move_none_in") : null;
-    String outWhy = away ? text("ct_move_away") : out <= 0 ? text("ct_move_none_out") : null;
-    CustomPanelAPI row = row(maker, w);
-    float x = 0f;
-    for (int step : MOVE_STEPS) {
-      button(row, x, MOVE_W, text("ct_move_in", Integer.toString(step)),
-          id(Verb.MOVE, m.getId(), Integer.toString(step)), NomadUi.base(), in > 0, inWhy, true);
-      x += MOVE_W + BUTTON_GAP;
-    }
-    button(row, x, MOVE_W, text("ct_move_in_max"), id(Verb.MOVE, m.getId(), Integer.toString(in)),
-        NomadUi.base(), in > 0, inWhy, true);
-    x += MOVE_W + BUTTON_GAP * 3f;
-    for (int step : MOVE_STEPS) {
-      button(row, x, MOVE_W, text("ct_move_out", Integer.toString(step)),
-          id(Verb.MOVE, m.getId(), Integer.toString(-step)), NomadUi.base(), out > 0, outWhy,
-          true);
-      x += MOVE_W + BUTTON_GAP;
-    }
-    button(row, x, MOVE_W, text("ct_move_out_max"),
-        id(Verb.MOVE, m.getId(), Integer.toString(-out)), NomadUi.base(), out > 0, outWhy, true);
-    body.addCustom(row, PAD);
-  }
-
-  private static void upkeep(TooltipMakerAPI body, TickSheet t) {
-    body.addSectionHeading(text("ct_head_upkeep"), NomadUi.base(), NomadUi.dark(),
-        Alignment.MID, OPAD);
-    Upkeep.Reading r = t.upkeep;
-    for (Upkeep.Line line : r.lines()) {
-      String amount = NomadNeedsTip.amount(line.perMonth);
-      String stock = NomadUi.i((float) Math.floor(line.stock));
-      String state = NomadNeedsTip.stateName(line);
-      LabelAPI l = body.addPara(text("ct_upkeep_line", NomadUi.commodityName(line.good), amount,
-          stock, state), PAD);
-      l.setHighlight(amount, stock, state);
-      l.setHighlightColors(NomadUi.hl(), NomadUi.hl(), NomadNeedsTip.stateColor(line));
-    }
-    String eff = NomadUi.pct(t.efficiency);
-    String tier = NomadFlotillaView.tierName(r.tier);
-    LabelAPI l = body.addPara(text("ct_efficiency", eff, tier), OPAD);
-    l.setHighlight(eff, tier);
-    l.setHighlightColors(NomadHomeColumn.efficiencyColor(t.efficiency),
-        NomadHomeColumn.tierColor(r.tier));
-    if (r.fed()) {
-      String rate = NomadUi.pct(Residents.growthPerYear(t));
-      para(body, text("ct_growth_on", rate), NomadUi.gray(), PAD, rate);
-    } else {
-      String low = NomadUi.pct(Upkeep.efficiencyAt(t, Upkeep.Tier.SHORT));
-      body.addPara(text("ct_growth_off", low), NomadUi.bad(), PAD);
-    }
-  }
-
-  private static void works(CustomPanelAPI maker, TooltipMakerAPI body, float w,
-      NomadFleetData data, NomadColony c, FleetMemberAPI m, TickSheet t) {
-    body.addSectionHeading(text("ct_head_works"), NomadUi.base(), NomadUi.dark(),
-        Alignment.MID, OPAD);
-    WorkCatalog catalog = t.catalog;
-    if (t.works.isEmpty()) {
-      body.addPara(text("ct_works_none"), NomadUi.gray(), PAD);
-    }
-    for (WorkState ws : t.works) {
-      WorkDef def = catalog.work(ws.id);
-      String name = def == null ? ws.id : NomadFlotillaView.workName(catalog, ws.id);
-      String label = ws.isBuilt() ? text("ct_work_line", NomadStrings.get("nomad_central",
-          "ct_work_sized", name, Integer.toString(ws.size)), state(t, ws, def)) :
-          text("ct_work_line", name, state(t, ws, def));
-      body.addPara(label, NomadUi.text(), OPAD).setHighlight(name);
-      WorkSize row = catalog.size(ws.id, Math.max(1, ws.size));
-      if (row != null) {
-        TickSheet.WorkRun run = t.run(ws.id);
-        String staff = NomadUi.i(run == null ? row.staff : run.staffNeed);
-        String space = NomadUi.i(row.space);
-        para(body, text("ct_work_staff", staff, space), NomadUi.gray(), PAD, staff, space);
-      }
-      if (NomadColonies.BUILDABLE.contains(ws.id) && def != null && ws.isBuilt()
-          && !ws.isBuilding() && ws.size < def.maxSize()) {
-        WorkOrders.Quote q = NomadColonies.quoteUpgrade(c, m, ws.id);
-        CustomPanelAPI r = row(maker, w);
-        button(r, 0f, WIDE_W, text("ct_upgrade", Integer.toString(ws.size + 1),
-            NomadUi.credits(q.credits)), id(Verb.UPGRADE, m.getId(), ws.id), NomadUi.base(),
-            q.allowed(), q.allowed() ? null : NomadFlotillaView.refusalText(q), true);
-        body.addCustom(r, PAD);
-      }
-    }
-    for (String workId : NomadColonies.BUILDABLE) {
-      if (t.work(workId) != null || catalog.work(workId) == null) {
-        continue;
-      }
-      WorkOrders.Quote q = NomadColonies.quoteBuild(c, m, workId);
-      CustomPanelAPI r = row(maker, w);
-      button(r, 0f, WIDE_W, text("ct_build", NomadFlotillaView.workName(catalog, workId),
-          NomadUi.credits(q.credits)), id(Verb.BUILD, m.getId(), workId), NomadUi.base(),
-          q.allowed(), q.allowed() ? null : NomadFlotillaView.refusalText(q), true);
-      body.addCustom(r, OPAD);
-    }
-  }
-
-  private static String state(TickSheet t, WorkState ws, WorkDef def) {
-    NomadWorkCardModel.State st = NomadWorkCardModel.state(t, ws, def, false, null);
-    int days = NomadWorkCardModel.daysLeft(t.shared.workBuildDays - ws.buildDays);
-    return NomadWorkCardModel.stateText(st.shown, st.why,
-        st.good == null ? null : NomadWorkHover.goodName(st.good), days,
-        NomadFlotillaView.FLOTILLA);
-  }
-
-  private static void stores(CustomPanelAPI maker, TooltipMakerAPI body, float w, NomadColony c,
-      FleetMemberAPI m, TickSheet t) {
-    body.addSectionHeading(text("ct_head_stores"), NomadUi.base(), NomadUi.dark(),
-        Alignment.MID, OPAD);
-    float buttons = 2f * (FLAG_W + BUTTON_GAP) + HAND_OUT_W + BUTTON_GAP
-        + 2f * (TARGET_W + BUTTON_GAP);
-    float textW = Math.max(STORE_TEXT_MIN_W, w - buttons - OPAD);
-    for (TickSheet.Store store : t.stores.values()) {
-      if (!listed(t, store)) {
-        continue;
-      }
-      String good = store.good;
-      int flags = t.s.flags(good);
-      CustomPanelAPI row = row(maker, w);
-      String stock = NomadUi.i((float) Math.floor(t.stock(good) + 1e-3f));
-      String target = NomadUi.i(store.target);
-      String net = NomadUi.signed(store.netPerMonth);
-      LabelAPI l = NomadCell.box(row, 0f, 0f, textW, BUTTON_H, text("ct_store_line",
-          NomadUi.commodityName(good), stock, target, net), NomadUi.text(), Alignment.LMID, 0f);
-      l.setHighlight(stock, target, net);
-      l.setHighlightColors(NomadUi.hl(), NomadUi.hl(), NomadUi.colorFor(store.netPerMonth));
-      float x = textW + OPAD;
-      flag(row, x, FLAG_W, text("ct_flag_in"), m, good, StoreFlags.IN, flags,
-          NomadStrings.get("nomad_flotilla", "store_flag_in_tip", NomadUi.commodityName(good)));
-      x += FLAG_W + BUTTON_GAP;
-      flag(row, x, FLAG_W, text("ct_flag_out"), m, good, StoreFlags.OUT, flags,
-          NomadStrings.get("nomad_flotilla", "store_flag_out_tip", NomadUi.commodityName(good)));
-      x += FLAG_W + BUTTON_GAP;
-      if (Upkeep.optional(good)) {
-        flag(row, x, HAND_OUT_W, text("ct_flag_distribute"), m, good, StoreFlags.DISTRIBUTE,
-            flags, NomadStrings.get("nomad_flotilla", "store_flag_distribute_tip",
-                NomadUi.commodityName(good)));
-      }
-      x += HAND_OUT_W + BUTTON_GAP;
-      button(row, x, TARGET_W, text("ct_target_down"),
-          id(Verb.TARGET, m.getId(), good, Float.toString(-TARGET_STEP)), NomadUi.base(),
-          c.target(good) > 0f, text("ct_target_tip"), false);
-      x += TARGET_W + BUTTON_GAP;
-      button(row, x, TARGET_W, text("ct_target_up"),
-          id(Verb.TARGET, m.getId(), good, Float.toString(TARGET_STEP)), NomadUi.base(), true,
-          text("ct_target_tip"), false);
-      body.addCustom(row, PAD);
-    }
-  }
-
-  // Upkeep goods always; others while they hold stock, have a target or move.
-  private static boolean listed(TickSheet t, TickSheet.Store store) {
-    return Upkeep.GOODS.contains(store.good) || t.stock(store.good) >= 0.5f
-        || store.target > 0f || Math.abs(store.netPerMonth) > 0.05f;
-  }
-
-  private static void flag(CustomPanelAPI row, float x, float w, String label, FleetMemberAPI m,
-      String good, int bit, int flags, final String tip) {
+  private static void button(CustomPanelAPI row, float x, float y, float w, String label,
+      String id, boolean enabled, String tip) {
     TooltipMakerAPI el = NomadCell.element(row, w, BUTTON_H);
-    ButtonAPI box = el.addAreaCheckbox(label, id(Verb.FLAG, m.getId(), good, Integer.toString(bit)),
-        NomadUi.base(), NomadUi.dark(), NomadUi.bright(), w, BUTTON_H, 0f);
-    box.setChecked(StoreFlags.has(flags, bit));
-    el.addTooltipToPrevious(tip(tip, false), TooltipMakerAPI.TooltipLocation.BELOW, false);
-    NomadCell.place(row, el, x, 0f);
-  }
-
-  private static CustomPanelAPI row(CustomPanelAPI maker, float w) {
-    return maker.createCustomPanel(w, BUTTON_H, NomadUi.consoleRow());
-  }
-
-  private static void button(CustomPanelAPI row, float x, float w, String label, String id,
-      Color face, boolean enabled, String tip, boolean warnTip) {
-    TooltipMakerAPI el = NomadCell.element(row, w, BUTTON_H);
-    ButtonAPI b = el.addButton(label, id, face, NomadUi.dark(), w, BUTTON_H, 0f);
+    ButtonAPI b = el.addButton(label, id, NomadUi.base(), NomadUi.dark(), w, BUTTON_H, 0f);
     NomadUi.setEnabledSayingWhy(b, enabled);
     if (tip != null) {
-      el.addTooltipToPrevious(tip(tip, warnTip), TooltipMakerAPI.TooltipLocation.BELOW, false);
+      el.addTooltipToPrevious(tip(tip, !enabled), TooltipMakerAPI.TooltipLocation.BELOW, false);
     }
-    NomadCell.place(row, el, x, 0f);
+    NomadCell.place(row, el, x, y);
   }
 
   private static TooltipMakerAPI.TooltipCreator tip(final String line, final boolean warn) {
@@ -482,7 +340,13 @@ public final class NomadCentralTab {
     }
     String memberId = arg(parts, 0);
     if (verb == Verb.SHIP) {
-      uiShip = memberId;
+      if (!memberId.equals(uiShip)) {
+        uiShip = memberId;
+        uiWork = null;
+        uiPicking = false;
+        HOME.forget();
+        WALL.forget();
+      }
       return true;
     }
     FleetMemberAPI m = NomadColonies.member(NomadColonies.playerFleet(), memberId);
@@ -491,51 +355,12 @@ public final class NomadCentralTab {
     }
     if (verb == Verb.ENABLE) {
       NomadColonies.enable(data, m);
-      return true;
-    }
-    NomadColony c = data.getColony(memberId);
-    if (c == null) {
-      return true;
-    }
-    switch (verb) {
-      case DISABLE:
-        NomadColonies.disable(data, m);
-        break;
-      case MOVE:
-        NomadColonies.movePops(data, c, m, whole(arg(parts, 1)));
-        break;
-      case BUILD:
-        NomadColonies.build(data, c, m, arg(parts, 1));
-        break;
-      case UPGRADE:
-        NomadColonies.upgrade(data, c, m, arg(parts, 1));
-        break;
-      case FLAG:
-        NomadColonies.toggleFlag(data, c, arg(parts, 1), whole(arg(parts, 2)));
-        break;
-      case TARGET:
-        NomadColonies.changeTarget(data, c, arg(parts, 1), number(arg(parts, 2)));
-        break;
-      default:
-        break;
+    } else if (verb == Verb.DISABLE && data.getColony(memberId) != null) {
+      NomadColonies.disable(data, m);
+      uiWork = null;
+      uiPicking = false;
     }
     return true;
-  }
-
-  private static int whole(String s) {
-    try {
-      return Integer.parseInt(s);
-    } catch (NumberFormatException e) {
-      return 0;
-    }
-  }
-
-  private static float number(String s) {
-    try {
-      return Float.parseFloat(s);
-    } catch (NumberFormatException e) {
-      return 0f;
-    }
   }
 
   // ---------- the Disable confirm

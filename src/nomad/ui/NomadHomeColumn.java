@@ -16,6 +16,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadColonies;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.TickSheet;
@@ -204,12 +205,16 @@ public final class NomadHomeColumn {
     NomadGrid.Box box = NomadHomeFigures.migrantsButton(at.w, bw);
     CustomPanelAPI p = sub(panel, box);
     TooltipMakerAPI cell = NomadCell.element(p, box.w, box.h);
-    cell.addButton(word, NomadWorkActions.id(NomadWorkActions.Verb.MIGRANTS), NomadUi.base(),
+    final boolean ship = view.isShip();
+    com.fs.starfarer.api.ui.ButtonAPI b = cell.addButton(ship ? migrantsFace(false) : word,
+        NomadWorkActions.id(NomadWorkActions.Verb.MIGRANTS), NomadUi.base(),
         NomadUi.dark(), Alignment.MID, com.fs.starfarer.api.ui.CutStyle.NONE, box.w, box.h, 0f);
+    NomadUi.setEnabledSayingWhy(b, !ship);
     cell.addTooltipToPrevious(NomadTip.guard(new NomadTip(NomadHomeFigures.SIDE_TIP_W) {
       @Override
       public void createTooltip(TooltipMakerAPI t, boolean expanded, Object param) {
-        t.addPara(NomadStrings.get("nomad_flotilla", "migrants_tip"), 0f);
+        t.addPara(ship ? NomadCentralTab.text("ct_migrants_ship")
+            : NomadStrings.get("nomad_flotilla", "migrants_tip"), 0f);
       }
     }), TooltipMakerAPI.TooltipLocation.BELOW, false);
     NomadCell.place(p, cell, 0f, 0f);
@@ -303,10 +308,15 @@ public final class NomadHomeColumn {
     Color used = usedColor();
 
     float captionX = 0f;
-    String caption = NomadStrings.get("nomad_flotilla", "panels_space_title");
+    String caption = view.isShip() ? NomadCentralTab.text("ct_local_space")
+        : NomadStrings.get("nomad_flotilla", "panels_space_title");
     label(panel, captionX, at.spaceCaption.y, NomadText.need(caption, NomadUi.PARA),
         at.spaceCaption.h, caption, NomadUi.text(), Alignment.LMID, Face.PARA);
     String total = NomadHomeFigures.whole(parts.total);
+    if (!view.isShip() && s.s.lentSpace >= 0.5f) {
+      total = NomadCentralTab.text("ct_space_from_ships", total,
+          NomadHomeFigures.whole(s.s.lentSpace));
+    }
     float totalW = NomadText.need(total, NomadUi.PARA);
     label(panel, at.w - totalW, at.spaceCaption.y, totalW, at.spaceCaption.h, total,
         NomadUi.hl(), Alignment.RMID, Face.PARA);
@@ -338,7 +348,10 @@ public final class NomadHomeColumn {
       leftN = NomadHomeFigures.whole(parts.used);
       left = NomadStrings.get("nomad_flotilla", "ui3_space_used", leftN);
       rightN = parts.unused > 0 ? NomadHomeFigures.whole(parts.unused) : null;
+      // A ship's free Space counts for the Flotilla while it sails with the player.
       right = rightN == null ? null
+          : view.isShip() && NomadColonies.flotillaWithPlayer()
+              ? NomadCentralTab.text("ct_lent", rightN)
           : NomadStrings.get("nomad_flotilla", "top_space_unused", rightN);
     }
 

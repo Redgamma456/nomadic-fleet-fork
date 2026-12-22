@@ -250,7 +250,8 @@ public final class NomadWorkHoverRows {
       out.add(new Row(Kind.USES, good, v));
     }
     for (String name : params) {
-      if (NEEDS_PARAMS.contains(name)) {
+      if (NEEDS_PARAMS.contains(name) || WorkDef.PARAM_UNIQUE.equals(name)
+          || WorkDef.PARAM_CENTRAL.equals(name)) {
         continue;
       }
       float[] v = new float[n];

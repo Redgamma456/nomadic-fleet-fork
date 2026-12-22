@@ -270,6 +270,13 @@ public final class NomadGrid {
     }
   }
 
+  // Card groups, top to bottom: a centralised ship's industry slots (none on the Flotilla),
+  // production Works with the Add Work card, support Works.
+  public static final int GROUP_INDUSTRY = 0;
+  public static final int GROUP_PRODUCTION = 1;
+  public static final int GROUP_SUPPORT = 2;
+
+  public final int industry;
   public final int production;
   public final int support;
   public final boolean add;
@@ -281,36 +288,47 @@ public final class NomadGrid {
   public final int open;
   private final float openH;
   private final int firstCards;
-  private final float[] headY = { -1f, -1f };
-  private final float[] rowsY = { 0f, 0f };
+  private final float[] headY = { -1f, -1f, -1f };
+  private final float[] rowsY = { 0f, 0f, 0f };
 
-  private NomadGrid(int production, int support, boolean add, int columns, float viewH, int open,
-      float openH) {
+  private NomadGrid(int industry, int production, int support, boolean add, int columns,
+      float viewH, int open, float openH) {
+    this.industry = Math.max(0, industry);
     this.production = Math.max(0, production);
     this.support = Math.max(0, support);
     this.add = add;
-    this.firstCards = this.production + (add ? 1 : 0);
+    this.firstCards = this.industry + this.production + (add ? 1 : 0);
     this.count = firstCards + this.support;
     this.columns = Math.max(1, columns);
     this.width = widthOf(this.columns);
     this.viewH = Math.max(0f, viewH);
 
     float y = 0f;
-    if (firstCards > 0) {
+    if (this.industry > 0) {
+      headY[GROUP_INDUSTRY] = y;
+      y += HEAD_H + HEAD_GAP;
+      rowsY[GROUP_INDUSTRY] = y;
+      y += rowsHeight(this.industry);
+    }
+    int middle = this.production + (add ? 1 : 0);
+    if (middle > 0) {
+      if (this.industry > 0) {
+        y += HEAD_ABOVE;
+      }
       if (this.production > 0) {
-        headY[0] = y;
+        headY[GROUP_PRODUCTION] = y;
         y += HEAD_H + HEAD_GAP;
       }
-      rowsY[0] = y;
-      y += rowsHeight(firstCards);
+      rowsY[GROUP_PRODUCTION] = y;
+      y += rowsHeight(middle);
     }
     if (this.support > 0) {
       if (firstCards > 0) {
         y += HEAD_ABOVE;
       }
-      headY[1] = y;
+      headY[GROUP_SUPPORT] = y;
       y += HEAD_H + HEAD_GAP;
-      rowsY[1] = y;
+      rowsY[GROUP_SUPPORT] = y;
       y += rowsHeight(this.support);
     }
     float rowsBottom = count == 0 ? 0f : y + FOOT;
@@ -346,15 +364,24 @@ public final class NomadGrid {
 
   public static NomadGrid wall(int production, int support, boolean add, float availW,
       float viewH) {
-    return new NomadGrid(production, support, add, columnsFor(availW), viewH, -1, 0f);
+    return wall(0, production, support, add, availW, viewH);
+  }
+
+  public static NomadGrid wall(int industry, int production, int support, boolean add,
+      float availW, float viewH) {
+    return new NomadGrid(industry, production, support, add, columnsFor(availW), viewH, -1, 0f);
   }
 
   public NomadGrid withPanel(int index, float panelH) {
-    return new NomadGrid(production, support, add, columns, viewH, index, panelH);
+    return new NomadGrid(industry, production, support, add, columns, viewH, index, panelH);
   }
 
   public int addIndex() {
-    return add ? production : -1;
+    return add ? industry + production : -1;
+  }
+
+  public int productionStart() {
+    return industry;
   }
 
   public int supportStart() {
@@ -362,19 +389,24 @@ public final class NomadGrid {
   }
 
   public int group(int index) {
-    return index < firstCards ? 0 : 1;
+    return index < industry ? GROUP_INDUSTRY
+        : index < firstCards ? GROUP_PRODUCTION : GROUP_SUPPORT;
+  }
+
+  private int start(int group) {
+    return group == GROUP_INDUSTRY ? 0 : group == GROUP_PRODUCTION ? industry : firstCards;
   }
 
   public int row(int index) {
-    return (index - (group(index) == 0 ? 0 : firstCards)) / columns;
+    return (index - start(group(index))) / columns;
   }
 
   public int column(int index) {
-    return (index - (group(index) == 0 ? 0 : firstCards)) % columns;
+    return (index - start(group(index))) % columns;
   }
 
   public Box heading(int group) {
-    return group < 0 || group > 1 || headY[group] < 0f ? null
+    return group < 0 || group >= headY.length || headY[group] < 0f ? null
         : new Box(0f, headY[group], width, HEAD_H);
   }
 

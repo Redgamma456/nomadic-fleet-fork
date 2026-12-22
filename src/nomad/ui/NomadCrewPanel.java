@@ -14,6 +14,7 @@ import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadColonies;
 import nomad.campaign.NomadCrew;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.Residents;
@@ -41,16 +42,20 @@ public final class NomadCrewPanel {
   public static float build(CustomPanelAPI panel, float w, final NomadFlotillaView view) {
     TickSheet t = view.sheet;
     float berths = view.standing.berths;
-    final NomadPanelFigures.ResidentParts parts = NomadPanelFigures.residentParts(t.residents,
-        t.working, berths);
+    // On the Flotilla, pops that centralised ships lend can work too.
+    final float lent = view.isShip() ? 0f : Math.max(0f, t.s.lentPops);
+    final NomadPanelFigures.ResidentParts parts = NomadPanelFigures.residentParts(
+        t.residents + lent, t.working, berths);
     final int over = view.paused ? 0 : NomadPanelFigures.overBerths(t.residents, berths);
     boolean open = ordersOpen(view);
-    String moveWord = NomadWorkActions.label(NomadWorkActions.Verb.CREW_OPEN);
+    String moveWord = view.isShip() ? NomadCentralTab.text("ct_assign_pops")
+        : NomadWorkActions.label(NomadWorkActions.Verb.CREW_OPEN);
     NomadPanelFigures.ResidentsLayout at = NomadPanelFigures.ResidentsLayout.of(w, over > 0, open,
         NomadUi.BUTTON.width(moveWord));
+    float lineH = view.isShip() ? at.caption.h : 0f;
 
     NomadStoresPanel.Paint paint = new NomadStoresPanel.Paint();
-    CustomPanelAPI own = panel.createCustomPanel(w, at.height, paint);
+    CustomPanelAPI own = panel.createCustomPanel(w, at.height + lineH, paint);
     panel.addComponent(own).inTL(0f, 0f);
 
     TooltipMakerAPI.TooltipCreator tip = NomadTip.guard(new NomadTip(TIP_W) {
@@ -64,7 +69,8 @@ public final class NomadCrewPanel {
       NomadMark.add(own, at.mark.x, at.mark.y, at.mark.w, NomadUi.warn());
     }
     TooltipMakerAPI caption = NomadCell.element(own, w - at.caption.x, at.caption.h);
-    caption.addPara(NomadStrings.get("nomad_flotilla", "panels_residents_title"), 0f);
+    caption.addPara(view.isShip() ? NomadCentralTab.text("ct_local_pops")
+        : NomadStrings.get("nomad_flotilla", "panels_residents_title"), 0f);
     caption.addTooltipToPrevious(tip, TooltipMakerAPI.TooltipLocation.RIGHT, false);
     NomadCell.place(own, caption, at.caption.x, at.caption.y);
 
@@ -72,17 +78,34 @@ public final class NomadCrewPanel {
 
     TooltipMakerAPI value = NomadCell.element(own, at.value.w, at.value.h);
     LabelAPI count = value.addPara(NomadStrings.get("nomad_flotilla", "ui2_residents_value"), 0f,
-        NomadUi.hl(), NomadPanelFigures.heads(parts.residents), NomadPanelFigures.heads(berths));
+        NomadUi.hl(), NomadPanelFigures.heads(t.residents), NomadPanelFigures.heads(berths));
     count.setAlignment(Alignment.RMID);
     value.addTooltipToPrevious(tip, TooltipMakerAPI.TooltipLocation.RIGHT, false);
     NomadCell.place(own, value, at.value.x, at.value.y);
 
     bar(own, paint, at.bar, parts.workingShare, tip);
-    partsLine(own, at, view, parts, over, tip);
+    partsLine(own, at, view, parts, over, lent, tip);
     if (open) {
       crewOrders(own, paint, at, view, berths);
     }
-    return at.height;
+    if (view.isShip()) {
+      flotillaLine(own, w, at.height, lineH, view);
+    }
+    return at.height + lineH;
+  }
+
+  // On a ship: the Flotilla's pops beside the ship's, and where assigned pops come from.
+  private static void flotillaLine(CustomPanelAPI own, float w, float y, float h,
+      NomadFlotillaView view) {
+    String pops = NomadPanelFigures.heads(view.flotilla.residents);
+    String free = Integer.toString(NomadColonies.freeFlotillaPops(view.data));
+    String crew = Integer.toString(NomadColonies.spareCrew(NomadColonies.playerFleet()));
+    TooltipMakerAPI el = NomadCell.element(own, w, h);
+    LabelAPI l = el.addPara(NomadText.fit(NomadCentralTab.text("ct_flotilla_line", pops, free,
+        crew), w, NomadUi.PARA), NomadUi.gray(), 0f);
+    l.setHighlight(pops, free, crew);
+    l.setHighlightColors(NomadUi.hl(), NomadUi.hl(), NomadUi.hl());
+    NomadCell.place(own, el, 0f, y);
   }
 
   private static void bar(CustomPanelAPI own, NomadStoresPanel.Paint paint, NomadGrid.Box at,
@@ -99,7 +122,7 @@ public final class NomadCrewPanel {
   }
 
   private static void partsLine(CustomPanelAPI own, NomadPanelFigures.ResidentsLayout at,
-      NomadFlotillaView view, NomadPanelFigures.ResidentParts parts, int over,
+      NomadFlotillaView view, NomadPanelFigures.ResidentParts parts, int over, float lent,
       TooltipMakerAPI.TooltipCreator tip) {
     float box = at.parts.w;
     if (view.paused) {
@@ -117,9 +140,14 @@ public final class NomadCrewPanel {
     String left = NomadStrings.get("nomad_flotilla", "top_residents_working", working);
     part(own, at.parts, left, NomadUi.text(), NomadHomeColumn.usedColor(), working,
         Alignment.LMID, tip);
-    if (parts.unused > 0) {
-      String unusedN = NomadPanelFigures.heads(parts.unused);
-      String right = NomadStrings.get("nomad_flotilla", "top_residents_unused", unusedN);
+    if (lent > 0.5f || parts.unused > 0) {
+      // A ship's free pops work for the Flotilla while it sails with the player; the Flotilla
+      // shows how many pops ships lend it.
+      String unusedN = NomadPanelFigures.heads(lent > 0.5f ? lent : parts.unused);
+      String right = lent > 0.5f ? NomadCentralTab.text("ct_from_ships", unusedN)
+          : view.isShip() && NomadColonies.flotillaWithPlayer()
+              ? NomadCentralTab.text("ct_lent", unusedN)
+          : NomadStrings.get("nomad_flotilla", "top_residents_unused", unusedN);
       if (NomadHomeFigures.partsBothFit(NomadText.need(left, NomadUi.PARA),
           NomadText.need(right, NomadUi.PARA), box)) {
         part(own, at.parts, right, NomadUi.text(), NomadUi.hl(), unusedN, Alignment.RMID, tip);
@@ -152,7 +180,8 @@ public final class NomadCrewPanel {
     cell.addTooltipToPrevious(NomadTip.guard(new NomadTip(MOVE_TIP_W) {
       @Override
       public void createTooltip(TooltipMakerAPI t, boolean expanded, Object param) {
-        t.addPara(NomadStrings.get("nomad_flotilla", "ui3_move_crew_tip"), 0f);
+        t.addPara(view.isShip() ? NomadCentralTab.text("ct_assign_pops_tip")
+            : NomadStrings.get("nomad_flotilla", "ui3_move_crew_tip"), 0f);
         if (!view.live) {
           t.addPara(view.notLiveReason(), NomadUi.warn(), PAD * 2f);
         }
@@ -169,11 +198,18 @@ public final class NomadCrewPanel {
 
     String room = NomadPanelFigures.heads(
         Math.max(0f, Math.round(berths) - Math.round(view.sheet.residents)));
-    String[] labels = { NomadStrings.get("nomad_flotilla", "ui3_crew_in"),
-        NomadStrings.get("nomad_flotilla", "ui3_crew_out") };
-    String[] notes = { NomadStrings.get("nomad_flotilla", "ui3_crew_berths_free", room),
-        NomadStrings.get("nomad_flotilla", "ui3_crew_price_each",
-            NomadUi.credits(NomadCrew.crewBasePrice())) };
+    String[] labels = view.isShip()
+        ? new String[] { NomadCentralTab.text("ct_pops_assign"),
+            NomadCentralTab.text("ct_pops_back") }
+        : new String[] { NomadStrings.get("nomad_flotilla", "ui3_crew_in"),
+            NomadStrings.get("nomad_flotilla", "ui3_crew_out") };
+    String[] notes = view.isShip()
+        ? new String[] { NomadStrings.get("nomad_flotilla", "ui3_crew_berths_free", room),
+            NomadCentralTab.text("ct_pops_back_note", NomadPanelFigures.heads(
+                Math.max(0f, view.flotilla.berths - view.flotilla.residents))) }
+        : new String[] { NomadStrings.get("nomad_flotilla", "ui3_crew_berths_free", room),
+            NomadStrings.get("nomad_flotilla", "ui3_crew_price_each",
+                NomadUi.credits(NomadCrew.crewBasePrice())) };
     for (int r = 0; r < ARGS.length; r++) {
       NomadGrid.Box label = at.crewLabel[r];
       NomadCell.box(own, label.x, label.y, label.w, label.h, labels[r], NomadUi.text(),
@@ -190,7 +226,7 @@ public final class NomadCrewPanel {
   private static void button(CustomPanelAPI own, NomadGrid.Box at, final String arg,
       final NomadFlotillaView view) {
     final int n = NomadWorkActions.crewMoved(view, arg);
-    final boolean affordable = n >= 0 || NomadCrew.canTakeCrew(-n);
+    final boolean affordable = n >= 0 || view.isShip() || NomadCrew.canTakeCrew(-n);
     boolean enabled = view.live && n != 0 && affordable;
 
     TooltipMakerAPI cell = NomadCell.element(own, at.w, at.h);
@@ -234,6 +270,10 @@ public final class NomadCrewPanel {
   private static void tip(TooltipMakerAPI t, NomadFlotillaView view, String arg, int n,
       boolean affordable) {
     boolean in = !arg.startsWith("-");
+    if (view.isShip()) {
+      shipTip(t, view, in, n);
+      return;
+    }
     what(t, view, arg);
     if (!view.live) {
       t.addPara(view.notLiveReason(), NomadUi.warn(), PAD * 2f);
@@ -263,6 +303,32 @@ public final class NomadCrewPanel {
             PAD * 2f);
         return;
       }
+    }
+    FlotillaState changed = view.state.copy();
+    changed.residents = Math.max(0f, changed.residents + n);
+    TickSheet then = view.sheetAfter(changed);
+    moves(t, view, then);
+    upkeepAfter(t, view, then.upkeep);
+  }
+
+  // Assigning pops to a ship, or sending them back to the Flotilla.
+  private static void shipTip(TooltipMakerAPI t, NomadFlotillaView view, boolean in, int n) {
+    t.addPara(NomadCentralTab.text(in ? "ct_assign_pops_tip" : "ct_pops_back_tip"), 0f);
+    if (!view.live) {
+      t.addPara(view.notLiveReason(), NomadUi.warn(), PAD * 2f);
+      return;
+    }
+    if (n == 0) {
+      t.addPara(NomadCentralTab.text(in ? "ct_move_none_in" : "ct_move_none_out"),
+          NomadUi.warn(), PAD * 2f);
+      return;
+    }
+    if (in) {
+      int fromFlotilla = Math.min(n, NomadColonies.freeFlotillaPops(view.data));
+      t.addPara(NomadCentralTab.text("ct_pops_tip_assign"), PAD * 2f, NomadUi.hl(), "" + n,
+          "" + fromFlotilla, "" + (n - fromFlotilla));
+    } else {
+      t.addPara(NomadCentralTab.text("ct_pops_tip_back"), PAD * 2f, NomadUi.hl(), "" + (-n));
     }
     FlotillaState changed = view.state.copy();
     changed.residents = Math.max(0f, changed.residents + n);

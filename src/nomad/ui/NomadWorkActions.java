@@ -506,6 +506,11 @@ public final class NomadWorkActions {
         break;
       case CREW: {
         int n = crewMoved(view, id);
+        if (view.isShip()) {
+          para(prompt, NomadCentralTab.text(n >= 0 ? "ct_confirm_assign" : "ct_confirm_back"),
+              NomadUi.hl(), "" + Math.abs(n));
+          break;
+        }
         flotillaPara(prompt, n >= 0 ? "confirm_crew_in" : "screen_confirm_crew_out",
             NomadUi.hl(), "" + Math.abs(n));
         if (n < 0) {

@@ -26,7 +26,6 @@ import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.Rules;
-import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
@@ -52,8 +51,6 @@ public final class NomadColonies {
   public static final String HULLMOD_ID = NomadManager.CENTRALISED_HULLMOD_ID;
   // Cargo + max crew a capital needs, from its base hull and its own hullmods only.
   public static final float ELIGIBLE_AT = 2000f;
-  // The Works a colony can build. Others are only ever pre-installed (the Hearth's).
-  public static final List<String> BUILDABLE = Collections.singletonList(Works.HYDROPONIC_FARM);
 
   private static final String INCOME_ROW_PREFIX = "node_id_nomad_colony_";
   // Hullmods left out of the eligibility figure: Nomad's own capacity changes.
@@ -63,6 +60,12 @@ public final class NomadColonies {
   private static boolean warnedFigure;
 
   // ---------- which ships
+
+  // Centralised-industry slots a ship has. The rule is not decided yet (it will come from the
+  // ship's stats); for now every centralised ship has one.
+  public static int industrySlots(FleetMemberAPI m) {
+    return 1;
+  }
 
   public static boolean isCentralised(FleetMemberAPI m) {
     return m != null && NomadCapacityUtil.isCentralised(m.getVariant());
@@ -565,79 +568,6 @@ public final class NomadColonies {
     }
     c.setPops(c.getPops() + fromFlotilla + fromCrew);
     data.markChanged();
-  }
-
-  // ---------- Works and stores
-
-  public static WorkOrders.Quote quoteBuild(NomadColony c, FleetMemberAPI m, String workId) {
-    return WorkOrders.quoteBuild(snapshot(c, m, playerFleet(), 0f), workId, credits(),
-        NomadModel.catalog(), NomadModel.rules(), NomadEcon.constants());
-  }
-
-  public static WorkOrders.Quote quoteUpgrade(NomadColony c, FleetMemberAPI m, String workId) {
-    return WorkOrders.quoteUpgrade(snapshot(c, m, playerFleet(), 0f), workId, credits(),
-        NomadModel.catalog(), NomadModel.rules(), NomadEcon.constants());
-  }
-
-  public static boolean build(NomadFleetData data, NomadColony c, FleetMemberAPI m,
-      String workId) {
-    if (!BUILDABLE.contains(workId)) {
-      return false;
-    }
-    WorkOrders.Quote q = quoteBuild(c, m, workId);
-    if (!q.allowed() || !charge(q.credits)) {
-      return false;
-    }
-    WorkOrders.build(c.getWorks(), workId, c.nextWorkOrder(), NomadModel.catalog());
-    data.markChanged();
-    return true;
-  }
-
-  public static boolean upgrade(NomadFleetData data, NomadColony c, FleetMemberAPI m,
-      String workId) {
-    if (!BUILDABLE.contains(workId)) {
-      return false;
-    }
-    WorkOrders.Quote q = quoteUpgrade(c, m, workId);
-    if (!q.allowed() || !charge(q.credits)) {
-      return false;
-    }
-    WorkOrders.upgrade(c.getWorks(), workId, NomadModel.catalog());
-    data.markChanged();
-    return true;
-  }
-
-  public static void toggleFlag(NomadFleetData data, NomadColony c, String good, int bit) {
-    if (!Commod.STORED.contains(good) || bit == 0) {
-      return;
-    }
-    int flags = c.flags(good);
-    c.setFlags(good, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
-    data.markChanged();
-  }
-
-  public static void changeTarget(NomadFleetData data, NomadColony c, String good, float by) {
-    c.setTarget(good, Math.max(0f, (float) Math.ceil(c.target(good)) + by));
-    data.markChanged();
-  }
-
-  private static float credits() {
-    CampaignFleetAPI fleet = playerFleet();
-    return fleet == null || fleet.getCargo() == null ? 0f : fleet.getCargo().getCredits().get();
-  }
-
-  private static boolean charge(float credits) {
-    CampaignFleetAPI fleet = playerFleet();
-    if (fleet == null || fleet.getCargo() == null) {
-      return false;
-    }
-    if (credits > 0f) {
-      if (fleet.getCargo().getCredits().get() < credits) {
-        return false;
-      }
-      fleet.getCargo().getCredits().subtract(credits);
-    }
-    return true;
   }
 
   static String pops(float pops) {

@@ -18,6 +18,7 @@ import nomad.NomadStrings;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Roster;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.split.NomadSplitLines;
 import nomad.campaign.split.NomadSplitter;
@@ -44,7 +45,7 @@ public final class NomadFlotillaTab {
   private static final Scroll STORES = new Scroll();
   private static final Scroll PICKER = new Scroll();
 
-  private static final class Scroll {
+  static final class Scroll {
 
     private WeakReference<TooltipMakerAPI> live;
     private float offset;
@@ -161,7 +162,7 @@ public final class NomadFlotillaTab {
     return null;
   }
 
-  private static CustomPanelAPI place(CustomPanelAPI parent, NomadGrid.Box box, float top) {
+  static CustomPanelAPI place(CustomPanelAPI parent, NomadGrid.Box box, float top) {
     CustomPanelAPI p = parent.createCustomPanel(box.w, box.h, NomadUi.consoleRow());
     parent.addComponent(p).inTL(box.x, top + box.y);
     return p;
@@ -169,6 +170,11 @@ public final class NomadFlotillaTab {
 
   private static void home(CustomPanelAPI panel, NomadGrid.Screen at, float top,
       NomadFlotillaView view) {
+    home(panel, at, top, view, HOME);
+  }
+
+  static void home(CustomPanelAPI panel, NomadGrid.Screen at, float top,
+      NomadFlotillaView view, Scroll homeScroll) {
     NomadGrid.Box box = at.home;
     if (!at.homeScrolls) {
       NomadHomeColumn.build(place(panel, box, top), box.w, box.h, view);
@@ -184,7 +190,7 @@ public final class NomadFlotillaTab {
     TooltipMakerAPI scroll = panel.createUIElement(box.w + SHIFT + NomadGrid.GUTTER, box.h, true);
     scroll.addCustom(content, 0f);
     panel.addUIElement(scroll).inTL(box.x - SHIFT, top + box.y);
-    HOME.place(scroll, at.homeFollowsOrders ? Math.max(0f, contentH - box.h) : HOME.offset,
+    homeScroll.place(scroll, at.homeFollowsOrders ? Math.max(0f, contentH - box.h) : homeScroll.offset,
         contentH, box.h);
   }
 
@@ -286,22 +292,43 @@ public final class NomadFlotillaTab {
 
   private static void wall(CustomPanelAPI panel, NomadGrid.Box box, float top,
       NomadFlotillaView view) {
+    wall(panel, box, top, view, 0, GRID, uiReveal, uiShowCounted);
+    uiReveal = false;
+    uiShowCounted = false;
+  }
+
+  // The Works wall: a centralised ship's industry slots (slots 0 on the Flotilla), production
+  // Works and the Add Work card, support Works, and the open Work's panel.
+  static void wall(CustomPanelAPI panel, NomadGrid.Box box, float top, NomadFlotillaView view,
+      int slots, Scroll gridScroll, boolean reveal, boolean showCounted) {
+    List<WorkState> industry = new ArrayList<WorkState>();
     List<WorkState> production = new ArrayList<WorkState>();
     List<WorkState> support = new ArrayList<WorkState>();
     for (WorkState w : view.works()) {
-      (NomadGrid.production(view.catalog.work(w.id)) ? production : support).add(w);
+      WorkDef def = view.catalog.work(w.id);
+      if (def != null && def.isCentralIndustry()) {
+        industry.add(w);
+      } else {
+        (NomadGrid.production(def) ? production : support).add(w);
+      }
     }
+    int industryCards = Math.max(Math.max(0, slots), industry.size());
     boolean addCard = NomadGrid.addCard(production.size(), support.size(),
         view.unbuilt().size(), NomadGrid.columnsFor(box.w));
-    NomadGrid grid = NomadGrid.wall(production.size(), support.size(), addCard, box.w, box.h);
+    NomadGrid grid = NomadGrid.wall(industryCards, production.size(), support.size(), addCard,
+        box.w, box.h);
 
-    List<WorkState> works = new ArrayList<WorkState>(production);
+    List<WorkState> works = new ArrayList<WorkState>(industry);
+    works.addAll(production);
     works.addAll(support);
     int[] index = new int[works.size()];
     int open = -1;
     int firstCounted = -1;
+    int beforeSupport = industry.size() + production.size();
     for (int i = 0; i < works.size(); i++) {
-      index[i] = i < production.size() ? i : grid.supportStart() + i - production.size();
+      index[i] = i < industry.size() ? i
+          : i < beforeSupport ? grid.productionStart() + i - industry.size()
+          : grid.supportStart() + i - beforeSupport;
       String id = works.get(i).id;
       if (id.equals(view.selected)) {
         open = i;
@@ -318,6 +345,11 @@ public final class NomadFlotillaTab {
     CustomPanelAPI content = panel.createCustomPanel(grid.width, grid.contentH,
         NomadUi.consoleRow());
     headings(content, grid, view, production, support);
+    industryHeading(content, grid, industry.size(), industryCards);
+    for (int i = industry.size(); i < industryCards; i++) {
+      NomadGrid.Box c = grid.card(i);
+      emptySlot(place(content, c, 0f), c.w, c.h);
+    }
     for (int i = 0; i < works.size(); i++) {
       NomadGrid.Box c = grid.card(index[i]);
       NomadWorkCard.build(place(content, c, 0f), c.w, c.h, view, works.get(i).id,
@@ -336,16 +368,29 @@ public final class NomadFlotillaTab {
     scroll.addCustom(content, 0f);
     panel.addUIElement(scroll).inTL(box.x - SHIFT, top + box.y);
 
-    float wanted = NomadGrid.clampScroll(GRID.offset, grid.contentH, grid.viewH);
-    if (uiShowCounted && firstCounted >= 0) {
+    float wanted = NomadGrid.clampScroll(gridScroll.offset, grid.contentH, grid.viewH);
+    if (showCounted && firstCounted >= 0) {
       wanted = grid.scrollToShow(index[firstCounted], wanted);
     }
-    if (open >= 0 && uiReveal) {
+    if (open >= 0 && reveal) {
       wanted = grid.scrollToShow(index[open], wanted);
     }
-    uiReveal = false;
-    uiShowCounted = false;
-    GRID.place(scroll, wanted, grid.contentH, grid.viewH);
+    gridScroll.place(scroll, wanted, grid.contentH, grid.viewH);
+  }
+
+  private static void industryHeading(CustomPanelAPI content, NomadGrid grid, int built,
+      int slots) {
+    heading(content, grid.heading(NomadGrid.GROUP_INDUSTRY),
+        NomadStrings.get("nomad_central", "ct_head_industries", Integer.toString(built),
+            Integer.toString(slots)), NomadUi.base(), null);
+  }
+
+  // An industry slot with nothing in it. No centralised industry can be built yet.
+  private static void emptySlot(CustomPanelAPI p, float w, float h) {
+    TooltipMakerAPI el = p.createUIElement(w, h, false);
+    el.addPara(NomadStrings.get("nomad_central", "ct_slot_empty"), NomadUi.gray(), 0f);
+    el.addPara(NomadStrings.get("nomad_central", "ct_slot_empty_why"), NomadUi.gray(), PAD);
+    p.addUIElement(el).inTL(0f, 0f);
   }
 
   private static void headings(CustomPanelAPI content, NomadGrid grid,
@@ -353,7 +398,7 @@ public final class NomadFlotillaTab {
     String ran = Integer.toString(running(view, production));
     String built = Integer.toString(production.size());
     String withUnit = NomadStrings.get("nomad_flotilla", "ui2_head_production_month", ran, built);
-    NomadGrid.Box bar = grid.heading(0);
+    NomadGrid.Box bar = grid.heading(NomadGrid.GROUP_PRODUCTION);
     heading(content, bar,
         bar != null && NomadText.need(withUnit, NomadUi.BUTTON) <= NomadText.box(bar.w) ? withUnit
             : NomadStrings.get("nomad_flotilla", "ui2_head_production", ran, built),
@@ -369,7 +414,8 @@ public final class NomadFlotillaTab {
         supportLines(t, view);
       }
     });
-    heading(content, grid.heading(1), text, off ? NomadUi.warn() : NomadUi.base(), tip);
+    heading(content, grid.heading(NomadGrid.GROUP_SUPPORT), text,
+        off ? NomadUi.warn() : NomadUi.base(), tip);
   }
 
   private static int running(NomadFlotillaView view, List<WorkState> works) {
@@ -401,7 +447,7 @@ public final class NomadFlotillaTab {
     NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "roster_heading_tip", limit),
         NomadUi.hl(), limit);
     t.addPara(NomadStrings.get("nomad_flotilla", "roster_heading_down"), PAD);
-    float next = Roster.nextAt(sheet.residents, view.rules);
+    float next = Roster.nextAt(sheet.workforce(), view.rules);
     if (Float.isInfinite(next)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "roster_heading_top"), PAD);
     } else {

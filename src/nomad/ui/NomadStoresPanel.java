@@ -251,7 +251,7 @@ public final class NomadStoresPanel {
 
     heading(own, at, view);
     fillButton(own, at, view);
-    captions(own, at);
+    captions(own, at, view.isShip());
     Map<String, NomadPanelFigures.Stopped> stopped = NomadPanelFigures.stopped(view.sheet);
     for (int i = 0; i < stores.size(); i++) {
       row(own, paint, at, i, stores.get(i), stopped.get(stores.get(i).good), view);
@@ -331,9 +331,9 @@ public final class NomadStoresPanel {
     }
   }
 
-  private static void captions(CustomPanelAPI own, NomadPanelFigures.Ledger at) {
-    label(own, at.capStock, 0f, NomadStrings.get("nomad_flotilla", "panels_col_stock"),
-        NomadUi.gray(), Alignment.RMID);
+  private static void captions(CustomPanelAPI own, NomadPanelFigures.Ledger at, boolean ship) {
+    label(own, at.capStock, 0f, ship ? NomadCentralTab.text("ct_col_stock")
+        : NomadStrings.get("nomad_flotilla", "panels_col_stock"), NomadUi.gray(), Alignment.RMID);
     label(own, at.capNet, 0f, NomadStrings.get("nomad_flotilla", "ui2_stores_col_net"),
         NomadUi.gray(), Alignment.RMID);
     for (int i = 0; i < at.capFlag.length; i++) {
@@ -379,8 +379,10 @@ public final class NomadStoresPanel {
     float fill = NomadPanelFigures.meterFill(stock, target);
     paint.rect(at.meter.x, y + at.meter.y, at.meter.w, at.meter.h, NomadUi.dark(), TRACK_ALPHA);
     if (fill > 0f) {
+      // What is stored on a ship shows in a brighter blue.
       paint.rect(at.meter.x, y + at.meter.y, Math.max(1f, Math.round(at.meter.w * fill)),
-          at.meter.h, NomadPanelFigures.meterFull(stock, target) ? NomadUi.base() : meterFill(),
+          at.meter.h, view.isShip() ? NomadUi.bright()
+              : NomadPanelFigures.meterFull(stock, target) ? NomadUi.base() : meterFill(),
           255);
     }
 
@@ -398,17 +400,29 @@ public final class NomadStoresPanel {
 
     boolean bad = NomadPanelFigures.stockBad(outOf, stock, store.minTarget, net);
     TooltipMakerAPI amounts = NomadCell.element(own, at.stock.w, at.stock.h);
-    LabelAPI figures = amounts.addPara(NomadStrings.get("nomad_flotilla", "panels_store_amounts"),
-        0f, new Color[] { bad ? NomadUi.bad() : NomadUi.hl(),
-            atMin ? NomadUi.gray() : NomadUi.hl() },
-        NomadPanelFigures.heads(NomadPanelFigures.shownStock(stock, target, store.minTarget)),
-        NomadPanelFigures.heads(target));
+    String shownStock = NomadPanelFigures.heads(
+        NomadPanelFigures.shownStock(stock, target, store.minTarget));
+    LabelAPI figures = view.isShip()
+        // On a ship: the Flotilla's stock, then the ship's stock and target in a brighter blue.
+        ? amounts.addPara(NomadCentralTab.text("ct_store_amounts"), 0f,
+            new Color[] { NomadUi.gray(), bad ? NomadUi.bad() : NomadUi.bright(),
+                atMin ? NomadUi.gray() : NomadUi.bright() },
+            NomadPanelFigures.heads(view.flotilla.stock(good)), shownStock,
+            NomadPanelFigures.heads(target))
+        : amounts.addPara(NomadStrings.get("nomad_flotilla", "panels_store_amounts"),
+            0f, new Color[] { bad ? NomadUi.bad() : NomadUi.hl(),
+                atMin ? NomadUi.gray() : NomadUi.hl() },
+            shownStock, NomadPanelFigures.heads(target));
     figures.setAlignment(Alignment.RMID);
     NomadCell.place(own, amounts, at.stock.x, y + at.stock.y);
 
-    label(own, at.net, y, NomadPanelFigures.flowText(net),
-        net > 0.05f ? NomadUi.good() : net < -0.05f ? NomadUi.bad() : NomadUi.gray(),
-        Alignment.RMID);
+    if (view.isShip()) {
+      shipFlow(own, at, y, view.sheet, good);
+    } else {
+      label(own, at.net, y, NomadPanelFigures.flowText(net),
+          net > 0.05f ? NomadUi.good() : net < -0.05f ? NomadUi.bad() : NomadUi.gray(),
+          Alignment.RMID);
+    }
 
     boolean[] on = NomadPanelFigures.rowFlags(view.state.flags(good));
     Color c = view.live && view.state.flagsAct() ? NomadUi.base() : NomadUi.gray();
@@ -443,6 +457,32 @@ public final class NomadStoresPanel {
       rowFlag(own, at.flagHit[k], y, good, NomadPanelFigures.FLAG_COLUMNS[k], on[k], brokerage,
           view);
     }
+  }
+
+  // A ship's output and input of a good a month, in two colours: what its Works make, and what
+  // its Works and pops use.
+  private static void shipFlow(CustomPanelAPI own, NomadPanelFigures.Ledger at, float y,
+      TickSheet t, String good) {
+    float made = NomadPanelFigures.madePerMonth(t, good);
+    float used = NomadPanelFigures.usedPerMonth(t, good);
+    Upkeep.Line upkeep = t.upkeep == null ? null : t.upkeep.line(good);
+    if (upkeep != null && !upkeep.off) {
+      used += upkeep.perMonth;
+    }
+    String out = made >= 0.05f ? "+" + NomadPanelFigures.flowText(made) : null;
+    String in = used >= 0.05f ? "-" + NomadPanelFigures.flowText(used) : null;
+    if (out == null && in == null) {
+      label(own, at.net, y, "0", NomadUi.gray(), Alignment.RMID);
+      return;
+    }
+    if (out == null || in == null) {
+      label(own, at.net, y, out != null ? out : in, out != null ? NomadUi.good() : NomadUi.bad(),
+          Alignment.RMID);
+      return;
+    }
+    LabelAPI l = label(own, at.net, y, out + " " + in, NomadUi.text(), Alignment.RMID);
+    l.setHighlight(out, in);
+    l.setHighlightColors(NomadUi.good(), NomadUi.bad());
   }
 
   private static void rowFlag(CustomPanelAPI own, NomadGrid.Box at, float y, final String good,

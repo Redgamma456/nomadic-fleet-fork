@@ -130,4 +130,4 @@ welding_shop_1,welding_shop,1,Welding Shop,Combat,flotilla,70,25,15000,,,recover
 shops_1,shops,1,Shops,Economy,flotilla,40,12,15000,,,needs_amenity:3,,,
 theater_1,theater,1,Theater,Economy,flotilla,50,15,25000,,,needs_amenity:3,,,
 luxury_quarters_1,luxury_quarters,1,Luxury Quarters,Economy,flotilla,70,8,30000,,,needs_amenity:4,,,
-heart_of_the_fleet_1,heart_of_the_fleet,1,Heart of the Fleet,Economy,flotilla,500,1000,0,supplies:150;fuel:300;credits:5000,volatiles:5>fuel;ore:20>supplies;rare_ore:5>credits,unique:1,nomad_work_illus_supplies_factory,,
+heart_of_the_fleet_1,heart_of_the_fleet,1,Heart of the Fleet,Economy,flotilla,500,1000,0,supplies:150;fuel:300;credits:5000,volatiles:5>fuel;ore:20>supplies;rare_ore:5>credits,unique:1;central:1,nomad_work_illus_supplies_factory,,
