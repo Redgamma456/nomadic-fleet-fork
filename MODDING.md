@@ -40,8 +40,8 @@ Every Work needs an illustration, so register one under the derived key in your 
 | `space` | Amount of space for the work at this size. |
 | `staff` | Staffing of the work at this size. |
 | `cost` | Credits to build this size: the build for size 1, the upgrade from the size below for the rest. |
-| `makes` | What the Work makes a month at 100% global efficiency, as `good:amount` pairs joined by `;`, for example `supplies:9.4`. Blank if it makes nothing. |
-| `uses` | What it uses a month, written the same way. A pair ending in `>good` feeds only that good, so that good stops on its own when the input runs out: `ore:86>metals`. |
+| `makes` | What the Work makes a month at 100% global efficiency, as `good:amount` pairs joined by `;`, for example `supplies:9.4`. Blank if it makes nothing. `\|` splits it into production lines (see below). |
+| `uses` | What it uses a month, written the same way, with as many `\|` parts as `makes`. |
 | `params` | Numbers for Nomad Flotilla's own Works. Your plugin can't read them, so leave it blank. |
 | `illustration` | Registry key for the illustration, which is required. Blank defaults to `nomad_work_illus_<work>`. Size 1 only. |
 | `effect` | The one-line effect shown in the Work's hover. Size 1 only. |
@@ -54,6 +54,21 @@ A Work with `makes` or `uses` on any of its rows is a production Work. It runs w
 A support Work whose `category` is `Fleet`, `Combat` or `Fortune` counts toward the Flotilla's support limit, and one in `Economy` or `Capacity` does not. The Flotilla runs 3 counted Works at once, one more at 200 residents and one more each time that number doubles, and the lowest in the staffing order past that are disabled. A disabled Work gets no effect calls, like a mothballed one: no `applyTick`, and `getEffectSize` returns 0.
 
 A row Nomad Flotilla can't use is left out, and `starsector.log` names the row and your mod's folder. Your other rows still load.
+
+### Production lines
+
+A Work makes its goods on production lines. Each line has its own inputs and outputs and runs or stops on its own: when one line runs out of an input, the Work's other lines keep running. A line with several outputs stops when any of them has no room, so write outputs that should run apart as separate lines. Staff and global efficiency belong to the whole Work: all its lines share one staff figure, and efficiency scales every line.
+
+`|` splits `makes` and `uses` into lines. The first part of `makes` pairs with the first part of `uses`, the second with the second, and so on, so both columns need the same number of parts. A part may be empty: a line with no inputs. Heart of the Fleet has three lines:
+
+```
+makes: supplies:150;heavy_machinery:50 | fuel:300 | credits:5000
+uses:  ore:20;rare_ore:5 | volatiles:5 |
+```
+
+A row without `|` is one line. A good may appear only once in each column, across all its lines.
+
+The old form still loads, so older rows keep working: a `uses` pair ending in `>good` (`ore:86>metals`) gives that good its own line, fed by that input, and every output that no `>` names shares one line with the inputs that have no `>`. A row can't mix `>` and `|`. Write new rows with `|`.
 
 ## Running code from a Work
 

@@ -564,7 +564,7 @@
     "ui3_tip_upkeep": "Pops' upkeep",
     "store_row_handed_out": "Handed out to the pops as upkeep.",
     "store_row_not_handed_out": "Not handed out to the pops.",
-    "hover_desc_heart_of_the_fleet": "The Hearth's own Work, found on no other ship. Makes Supplies from Ore, Fuel from Volatiles and credits from Rare Ore, each on its own line. It can not be built, upgraded or scrapped."
+    "hover_desc_heart_of_the_fleet": "The Hearth's own Work, found on no other ship. It runs three lines: Supplies and Heavy Machinery from Ore and Rare Ore, Fuel from Volatiles, and 5,000 credits a month that need no input. A line that runs short stops on its own, and the other lines keep running. It can not be built, upgraded or scrapped."
   },
   "nomad_stores": {
     "st_crew_out_all_tip": "Move out as many pops as possible, %s per person, down to the reserve of %s.",
