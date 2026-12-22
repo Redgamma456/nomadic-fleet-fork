@@ -33,6 +33,9 @@ import nomad.data.NomadFleetData;
 //    centralised: a colony of its own with its Heart of the Fleet, a farm, its pops and three
 //    months of food. Founding comes after, so the Flotilla starts with none of the
 //    Hearth's Space or Housing, and its founders wait until some other ship gives it Housing.
+//    The tick is the one reported to this listener, or, if none is, the one that must have come
+//    once the longest gap between two ticks has passed since the Hearth joined (Marcus's
+//    2026-12-23 test: the Hearth joined, the economy stepped, and no tick reached the grant).
 // Not earlier: Theory of Toolbox runs an economy step inside its new-game onGameLoad, where a
 // founded Flotilla tries to open its screen before the campaign screen exists (a crash).
 // No Nexerelin classes here: the mod plugin loads this class with or without Nexerelin.
@@ -42,6 +45,8 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
   public static final String FLAG_PENDING = "$nomad_hearth_pending";
   // Set once the Hearth is in the fleet; cleared once the Nomad Flagship is fitted.
   public static final String FLAG_AWAITING_HQ = "$nomad_hearth_awaiting_hq";
+  // The campaign timestamp of the frame the Hearth joined; cleared with FLAG_AWAITING_HQ.
+  static final String KEY_JOINED_AT = "$nomad_hearth_joined_at";
 
   static final String HULL_ID = "nomad_hearth";
   static final String VARIANT_ID = "nomad_hearth_standard";
@@ -94,7 +99,9 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     if (mem.getBoolean(FLAG_PENDING)) {
       if (grantHearth()) {
         mem.set(FLAG_AWAITING_HQ, true);
+        mem.set(KEY_JOINED_AT, Global.getSector().getClock().getTimestamp());
         mem.unset(FLAG_PENDING);
+        log("the Hearth joined the fleet; its HQ follows after the first economy tick");
       }
       return;
     }
@@ -106,6 +113,11 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     if (!listening) {
       Global.getSector().getListenerManager().addListener(this, true);
       listening = true;
+      // A save made while waiting, before this key existed, counts from now.
+      if (!mem.contains(KEY_JOINED_AT)) {
+        mem.set(KEY_JOINED_AT, Global.getSector().getClock().getTimestamp());
+      }
+      log("waiting for the first economy tick to fit the Hearth's HQ");
       return;
     }
     // Fit on a frame after the one the tick ran in, never inside the tick.
@@ -115,10 +127,29 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
         centralise(hearth);
       }
       mem.unset(FLAG_AWAITING_HQ);
+      mem.unset(KEY_JOINED_AT);
       finish();
     } else if (tickFinished) {
+      log("an economy tick was reported; fitting the Hearth's HQ next frame");
       fitNextFrame = true;
+    } else {
+      float days = Global.getSector().getClock().getElapsedDaysSince(mem.getLong(KEY_JOINED_AT));
+      float gap = maxDaysBetweenTicks();
+      if (days >= gap) {
+        log("no economy tick was reported in the " + gap + " days since the Hearth joined, the"
+            + " longest gap between two ticks; fitting the Hearth's HQ next frame");
+        fitNextFrame = true;
+      }
     }
+  }
+
+  // A 31-day month over the economy ticks in it (vanilla: 10 a month, so 3.1 days).
+  private static float maxDaysBetweenTicks() {
+    return 31f / Global.getSettings().getFloat("economyIterPerMonth");
+  }
+
+  private static void log(String text) {
+    Global.getLogger(HearthGrant.class).info("Nomad Flotilla: " + text);
   }
 
   private static boolean grantHearth() {
@@ -159,6 +190,7 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     }
     ShipVariantAPI variant = hearth.getVariant();
     if (variant.hasHullMod(NomadManager.FLAGSHIP_HULLMOD_ID)) {
+      log("the Hearth already carries the Nomad Flagship");
       return hearth;
     }
     NomadManager manager = NomadManager.getInstance();
@@ -184,12 +216,14 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     fleet.getFleetData().setSyncNeeded();
     fleet.getFleetData().syncIfNeeded();
     fleet.forceSync();
+    log("the Nomad Flagship is fitted to the Hearth");
     return hearth;
   }
 
   private static void centralise(FleetMemberAPI hearth) {
     NomadFleetData data = NomadFleetData.getInstance();
     if (data.getColony(hearth.getId()) != null) {
+      log("the Hearth is already centralised");
       return;
     }
     NomadColony colony = NomadColonies.open(data, hearth);
@@ -202,6 +236,8 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     colony.setTarget(Commod.FOOD, FOOD);
     NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_enabled",
         hearth.getShipName(), String.valueOf(Math.round(POPS))));
+    log("the Hearth is centralised with " + colony.getWorks().size() + " Works and "
+        + Math.round(POPS) + " pops");
   }
 
   private static void preinstall(NomadColony colony, String workId, int size,
