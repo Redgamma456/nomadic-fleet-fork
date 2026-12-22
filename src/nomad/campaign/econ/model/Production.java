@@ -221,15 +221,7 @@ public final class Production {
     }
     float share = share(t);
     for (WorkSize.Line line : run.def.lines) {
-      if (line.uses.isEmpty()) {
-        for (Map.Entry<String, Float> made : line.makes.entrySet()) {
-          if (outputFull(t, made.getKey(), output(t, run.id, made))) {
-            out.put(made.getKey(), fullWhy(t, made.getKey()));
-          }
-        }
-        continue;
-      }
-      WorkStatus.Reason why = blocked(t, run.id, line, share);
+      WorkStatus.Reason why = blocked(t, run.id, line, share, null);
       if (why != WorkStatus.Reason.NONE) {
         for (String good : line.makes.keySet()) {
           out.put(good, why);
@@ -273,10 +265,24 @@ public final class Production {
         run.status = WorkStatus.IDLE;
         run.reason = why;
         run.staffOwn = 0f;
+        stopLines(t, run, why);
         any = true;
       }
     }
     return any;
+  }
+
+  // A Work idled before it runs keeps these line results for the tick.
+  private static void stopLines(TickSheet t, TickSheet.WorkRun run, WorkStatus.Reason why) {
+    boolean ownCode = Works.MINING_RIG.equals(run.id) || Works.FOUNDRY.equals(run.id)
+        || Works.BROKERAGE.equals(run.id);
+    float share = share(t);
+    for (TickSheet.LineRun line : run.lineRuns) {
+      line.reset();
+      if (ownCode || blocked(t, run.id, line.line, share, line) == WorkStatus.Reason.NONE) {
+        line.reason = why;
+      }
+    }
   }
 
   static void run(TickSheet t) {
@@ -286,6 +292,11 @@ public final class Production {
     for (TickSheet.WorkRun run : t.runs.values()) {
       run.makesPerMonth.clear();
       run.usesPerMonth.clear();
+      if (run.status != WorkStatus.IDLE) {
+        for (TickSheet.LineRun line : run.lineRuns) {
+          line.reset();
+        }
+      }
     }
     for (TickSheet.WorkRun run : inRunOrder(t)) {
       if (!runsLines(run) || run.status != WorkStatus.RUNNING) {
@@ -295,11 +306,24 @@ public final class Production {
         mine(t, run);
       } else if (Works.FOUNDRY.equals(run.id)) {
         Foundry.run(t);
+        ownLines(run, run.makesPerMonth.isEmpty() ? Foundry.cannotRun(t, run.def)
+            : WorkStatus.Reason.NONE);
       } else if (Works.BROKERAGE.equals(run.id)) {
         broker(t, run);
+        ownLines(run, WorkStatus.Reason.NONE);
       } else {
         runLines(t, run);
       }
+    }
+  }
+
+  // Works with their own code (Mining Rig, Foundry, Brokerage): every line runs while the Work
+  // makes anything.
+  private static void ownLines(TickSheet.WorkRun run, WorkStatus.Reason why) {
+    boolean on = !run.makesPerMonth.isEmpty();
+    for (TickSheet.LineRun line : run.lineRuns) {
+      line.running = on;
+      line.reason = on ? WorkStatus.Reason.NONE : why;
     }
   }
 
@@ -353,18 +377,7 @@ public final class Production {
     float share = share(t);
     WorkStatus.Reason first = WorkStatus.Reason.NONE;
     for (WorkSize.Line line : run.def.lines) {
-      if (line.uses.isEmpty() && !line.makes.isEmpty()) {
-        for (Map.Entry<String, Float> made : line.makes.entrySet()) {
-          if (!outputFull(t, made.getKey(), output(t, run.id, made))) {
-            return WorkStatus.Reason.NONE;
-          }
-          if (first == WorkStatus.Reason.NONE) {
-            first = fullWhy(t, made.getKey());
-          }
-        }
-        continue;
-      }
-      WorkStatus.Reason why = blocked(t, run.id, line, share);
+      WorkStatus.Reason why = blocked(t, run.id, line, share, null);
       if (why == WorkStatus.Reason.NONE) {
         return WorkStatus.Reason.NONE;
       }
@@ -375,14 +388,16 @@ public final class Production {
     return first;
   }
 
+  // A line stops when any of its outputs has no room or any input runs short. When into is
+  // given, it notes the reason and the good behind it.
   private static WorkStatus.Reason blocked(TickSheet t, String workId, WorkSize.Line line,
-      float share) {
+      float share, TickSheet.LineRun into) {
     for (Map.Entry<String, Float> made : line.makes.entrySet()) {
       float perMonth = output(t, workId, made);
       if (Works.MARINES.equals(made.getKey())) {
         WorkStatus.Reason why = Marines.blocked(t, perMonth * share);
         if (why != WorkStatus.Reason.NONE) {
-          return why;
+          return stop(into, why, made.getKey());
         }
         continue;
       }
@@ -390,12 +405,12 @@ public final class Production {
         WorkStatus.Reason noRoom = perMonth * share > EPS
             ? Residents.roomFor(t, perMonth * share) : WorkStatus.Reason.NONE;
         if (noRoom != WorkStatus.Reason.NONE) {
-          return noRoom;
+          return stop(into, noRoom, made.getKey());
         }
         continue;
       }
       if (outputFull(t, made.getKey(), perMonth)) {
-        return fullWhy(t, made.getKey());
+        return stop(into, fullWhy(t, made.getKey()), made.getKey());
       }
     }
     float part = marinesPart(t, workId, line, share);
@@ -404,15 +419,24 @@ public final class Production {
           t.shared) * share * part;
       if (Works.RESIDENTS.equals(used.getKey())) {
         if (need > EPS && !Residents.canSpare(t, need)) {
-          return WorkStatus.Reason.NO_RESIDENTS_TO_SPARE;
+          return stop(into, WorkStatus.Reason.NO_RESIDENTS_TO_SPARE, used.getKey());
         }
         continue;
       }
       if (need > EPS && t.stock(used.getKey()) + EPS < need) {
-        return WorkStatus.Reason.INPUT_EMPTY;
+        return stop(into, WorkStatus.Reason.INPUT_EMPTY, used.getKey());
       }
     }
     return WorkStatus.Reason.NONE;
+  }
+
+  private static WorkStatus.Reason stop(TickSheet.LineRun into, WorkStatus.Reason why,
+      String good) {
+    if (into != null) {
+      into.reason = why;
+      into.good = good;
+    }
+    return why;
   }
 
   private static boolean outputFull(TickSheet t, String good, float perMonth) {
@@ -505,22 +529,9 @@ public final class Production {
     float share = share(t);
     boolean any = false;
     WorkStatus.Reason first = WorkStatus.Reason.NONE;
-    for (WorkSize.Line line : run.def.lines) {
-      if (line.uses.isEmpty() && !line.makes.isEmpty()) {
-        for (Map.Entry<String, Float> made : line.makes.entrySet()) {
-          float perMonth = output(t, run.id, made);
-          if (outputFull(t, made.getKey(), perMonth)) {
-            if (first == WorkStatus.Reason.NONE) {
-              first = fullWhy(t, made.getKey());
-            }
-            continue;
-          }
-          any = true;
-          make(t, run, made.getKey(), perMonth);
-        }
-        continue;
-      }
-      WorkStatus.Reason why = blocked(t, run.id, line, share);
+    for (TickSheet.LineRun result : run.lineRuns) {
+      WorkSize.Line line = result.line;
+      WorkStatus.Reason why = blocked(t, run.id, line, share, result);
       if (why != WorkStatus.Reason.NONE) {
         if (first == WorkStatus.Reason.NONE) {
           first = why;
@@ -528,6 +539,7 @@ public final class Production {
         continue;
       }
       any = true;
+      result.running = true;
       float part = marinesPart(t, run.id, line, share);
       for (Map.Entry<String, Float> used : line.uses.entrySet()) {
         use(t, run, used.getKey(), need(run.id, line, used, t.efficiency, t.s.items,
@@ -560,6 +572,7 @@ public final class Production {
             raw.getValue().floatValue() * t.stepFrac);
       }
     }
+    ownLines(run, full);
     if (!any) {
       idleNow(t, run, full);
     }

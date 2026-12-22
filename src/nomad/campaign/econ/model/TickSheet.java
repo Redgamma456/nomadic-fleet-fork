@@ -28,15 +28,44 @@ public final class TickSheet {
     public final Map<String, Float> used = new LinkedHashMap<String, Float>();
     public float buildDaysLeft;
     public float returnsAtResidents = Float.POSITIVE_INFINITY;
+    // One result per production line, in the order of def.lines.
+    public final List<LineRun> lineRuns = new ArrayList<LineRun>();
 
     WorkRun(String id, int size, WorkSize def) {
       this.id = id;
       this.size = size;
       this.def = def;
+      if (def != null) {
+        for (WorkSize.Line line : def.lines) {
+          lineRuns.add(new LineRun(line));
+        }
+      }
     }
 
     public boolean hasStaff() {
       return staffOwn + 1e-4f >= staffNeed;
+    }
+  }
+
+  // A production line's result in the latest sub-tick: running, or stopped and why. Rebuilt
+  // every tick and never saved. A stopped line with reason NONE stopped with its whole Work: read
+  // the Work's status.
+  public static final class LineRun {
+
+    public final WorkSize.Line line;
+    public boolean running;
+    public WorkStatus.Reason reason = WorkStatus.Reason.NONE;
+    // The good behind the reason: the input that ran short or the output with no room.
+    public String good;
+
+    LineRun(WorkSize.Line line) {
+      this.line = line;
+    }
+
+    void reset() {
+      running = false;
+      reason = WorkStatus.Reason.NONE;
+      good = null;
     }
   }
 
