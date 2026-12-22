@@ -9,8 +9,10 @@ import java.util.Map;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadColonies;
 import nomad.campaign.NomadEcon;
 import nomad.campaign.NomadModel;
 import nomad.campaign.econ.EconConstants;
@@ -29,6 +31,7 @@ import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.WorkStatus;
 import nomad.campaign.econ.model.Works;
+import nomad.data.NomadColony;
 import nomad.data.NomadFleetData;
 
 public final class NomadFlotillaView {
@@ -55,6 +58,13 @@ public final class NomadFlotillaView {
   public final String selected;
   public final boolean picking;
 
+  // A centralised ship's view: its colony and fleet member, and the Flotilla's own sheet for the
+  // figures shown beside the ship's. For the Flotilla's view colony and member are null and
+  // flotilla is the sheet itself.
+  public final NomadColony colony;
+  public final FleetMemberAPI member;
+  public final TickSheet flotilla;
+
   private final List<WorkState> works;
   private final List<WorkDef> unbuilt;
   private final Map<String, WorkOrders.Quote> quotes = new HashMap<String, WorkOrders.Quote>();
@@ -66,6 +76,14 @@ public final class NomadFlotillaView {
 
   private NomadFlotillaView(NomadFleetData data, TickSheet sheet, String selected,
       boolean picking) {
+    this(data, sheet, selected, picking, null, null, sheet);
+  }
+
+  private NomadFlotillaView(NomadFleetData data, TickSheet sheet, String selected,
+      boolean picking, NomadColony colony, FleetMemberAPI member, TickSheet flotilla) {
+    this.colony = colony;
+    this.member = member;
+    this.flotilla = flotilla;
     this.data = data;
     this.sheet = sheet;
     this.state = sheet.s;
@@ -82,8 +100,14 @@ public final class NomadFlotillaView {
     this.fleetMarines = hasCargo ? fleet.getCargo().getMarines() : 0f;
     this.skeletonCrew = fleet == null || fleet.getFleetData() == null
         ? 0f : fleet.getFleetData().getMinCrew();
-    this.crewInMax = Residents.maxCrewIn(sheet.residents, sheet.berths, fleetCrew, skeletonCrew);
-    this.crewOutMax = Residents.maxCrewOut(sheet.residents, shared);
+    if (colony == null) {
+      this.crewInMax = Residents.maxCrewIn(sheet.residents, sheet.berths, fleetCrew, skeletonCrew);
+      this.crewOutMax = Residents.maxCrewOut(sheet.residents, shared);
+    } else {
+      // On a ship the pops panel assigns pops (free Flotilla pops, then crew) and sends them back.
+      this.crewInMax = NomadColonies.canMoveIn(data, colony, member);
+      this.crewOutMax = NomadColonies.canMoveOut(data, colony, member);
+    }
 
     this.live = !state.paused && !state.detached;
     this.foundryQueuePaused = !data.getAutoforgeQueue().isEmpty() && NomadAutoforge.isPaused();
@@ -99,8 +123,21 @@ public final class NomadFlotillaView {
     return new NomadFlotillaView(data, sheet, selected, picking);
   }
 
+  public static NomadFlotillaView ofShip(NomadFleetData data, NomadColony colony,
+      FleetMemberAPI member, String selected, boolean picking) {
+    return new NomadFlotillaView(data, NomadColonies.preview(colony, member), selected, picking,
+        colony, member, NomadModel.preview(data, playerFleet()));
+  }
+
+  // The view Work buttons act on: the selected centralised ship while the Centralised tab is
+  // open, the Flotilla otherwise.
   static NomadFlotillaView forOrders(NomadFleetData data) {
-    return of(data, null, false);
+    NomadCentralTab.Ship ship = NomadCentralTab.activeShip(data);
+    return ship == null ? of(data, null, false) : ofShip(data, ship.colony, ship.member, null, false);
+  }
+
+  public boolean isShip() {
+    return colony != null;
   }
 
   private static TickSheet standingSheet(TickSheet paused) {
@@ -369,6 +406,8 @@ public final class NomadFlotillaView {
         return NomadStrings.get("nomad_flotilla", "screen_refusal_switching");
       case NEEDS_PREREQ:
         return NomadStrings.get("nomad_flotilla", "prereq_card_unmet");
+      case UNIQUE:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_unique");
       default:
         return "";
     }

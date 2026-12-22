@@ -107,6 +107,7 @@
     "screen_refusal_no_space": "The Flotilla does not have enough free Space for this. Add ships, lower a target or scrap a Work.",
     "screen_refusal_no_credits": "You do not have enough credits.",
     "screen_refusal_switching": "Remote mining is already turning on.",
+    "screen_refusal_unique": "A unique Work can not be scrapped or downgraded.",
     "screen_priority_high": "High",
     "screen_priority_medium": "Medium",
     "screen_priority_low": "Low",

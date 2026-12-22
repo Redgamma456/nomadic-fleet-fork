@@ -72,6 +72,45 @@ public final class NomadCentralTab {
 
   // The selected ship's fleet member id. A ship no longer listed falls back to the first one.
   private static String uiShip;
+  // The open Work card and the build picker, as on the Decentralised tab.
+  private static String uiWork;
+  private static boolean uiPicking;
+
+  // A centralised ship the Work buttons act on.
+  static final class Ship {
+
+    final NomadColony colony;
+    final FleetMemberAPI member;
+
+    Ship(NomadColony colony, FleetMemberAPI member) {
+      this.colony = colony;
+      this.member = member;
+    }
+  }
+
+  // The selected ship, while the Centralised tab is open and the ship is centralised and in the
+  // fleet. Null otherwise, and the Work buttons then act on the Flotilla.
+  static Ship activeShip(NomadFleetData data) {
+    NomadIntel intel = NomadIntel.get();
+    if (data == null || uiShip == null || intel == null
+        || !NomadIntel.TAB_CENTRALISED.equals(intel.getCurrentTab())) {
+      return null;
+    }
+    NomadColony c = data.getColony(uiShip);
+    FleetMemberAPI m = c == null ? null : NomadColonies.member(NomadColonies.playerFleet(), uiShip);
+    return m == null ? null : new Ship(c, m);
+  }
+
+  static void toggleSelected(String workId) {
+    uiWork = workId == null || workId.isEmpty() || workId.equals(uiWork) ? null : workId;
+  }
+
+  static void setPicking(boolean picking) {
+    uiPicking = picking;
+    if (picking) {
+      uiWork = null;
+    }
+  }
 
   static String id(Verb verb, Object... args) {
     StringBuilder sb = new StringBuilder(P).append(verb.wire);

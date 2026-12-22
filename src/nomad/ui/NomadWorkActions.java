@@ -11,6 +11,7 @@ import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadColonies;
 import nomad.campaign.NomadCrew;
 import nomad.campaign.NomadHistory;
 import nomad.campaign.econ.model.FlotillaState;
@@ -227,6 +228,27 @@ public final class NomadWorkActions {
     if (p == null || data == null) {
       return false;
     }
+    // On the Centralised tab the same buttons act on the selected ship.
+    NomadCentralTab.Ship ship = NomadCentralTab.activeShip(data);
+    if (ship != null) {
+      switch (p.verb) {
+        case SELECT:
+          NomadCentralTab.toggleSelected(p.arg(0));
+          return true;
+        case PICK:
+          NomadCentralTab.setPicking(true);
+          return true;
+        case PICK_CLOSE:
+          NomadCentralTab.setPicking(false);
+          return true;
+        case SPLIT:
+        case MIGRANTS:
+        case CHECK:
+          return true;
+        default:
+          break;
+      }
+    }
     switch (p.verb) {
       case SELECT:
         NomadFlotillaTab.toggleSelected(data, p.arg(0));
@@ -264,14 +286,19 @@ public final class NomadWorkActions {
     if (!view.live) {
       return true;
     }
-    List<WorkState> works = data.getWorkStates();
+    List<WorkState> works = ship != null ? ship.colony.getWorks() : data.getWorkStates();
     String id = p.arg(0);
     switch (p.verb) {
       case BUILD: {
         WorkOrders.Quote q = view.quoteBuild(id);
         if (q.allowed() && settle(q)) {
-          WorkOrders.build(works, id, data.nextWorkOrder(), view.catalog);
-          NomadFlotillaTab.setPicking(data, false);
+          if (ship != null) {
+            WorkOrders.build(works, id, ship.colony.nextWorkOrder(), view.catalog);
+            NomadCentralTab.setPicking(false);
+          } else {
+            WorkOrders.build(works, id, data.nextWorkOrder(), view.catalog);
+            NomadFlotillaTab.setPicking(data, false);
+          }
         }
         break;
       }
@@ -336,11 +363,15 @@ public final class NomadWorkActions {
       }
       case TARGET:
         if (Works.MARINES.equals(id)) {
-          if (view.work(Works.MARINE_BARRACKS) != null) {
+          if (ship == null && view.work(Works.MARINE_BARRACKS) != null) {
             data.setMarinesTarget(targetAfter(view, id, p.arg(1)));
           }
         } else if (view.sheet.stores.containsKey(id)) {
-          data.setStoreTarget(id, targetAfter(view, id, p.arg(1)));
+          if (ship != null) {
+            ship.colony.setTarget(id, targetAfter(view, id, p.arg(1)));
+          } else {
+            data.setStoreTarget(id, targetAfter(view, id, p.arg(1)));
+          }
         }
         if (TYPED.equals(p.arg(1))) {
           NomadStoresPanel.releaseTargetField();
@@ -349,8 +380,13 @@ public final class NomadWorkActions {
       case FLAG: {
         int bit = flagBit(p.arg(1));
         if (bit != 0 && view.sheet.stores.containsKey(id)) {
-          int flags = data.getStoreFlags(id);
-          data.setStoreFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
+          if (ship != null) {
+            int flags = ship.colony.flags(id);
+            ship.colony.setFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
+          } else {
+            int flags = data.getStoreFlags(id);
+            data.setStoreFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
+          }
         }
         break;
       }
@@ -359,7 +395,9 @@ public final class NomadWorkActions {
         break;
       case CREW: {
         int n = crewMoved(view, id);
-        if (n > 0) {
+        if (ship != null) {
+          NomadColonies.movePops(data, ship.colony, ship.member, n);
+        } else if (n > 0) {
           NomadCrew.addCrewToFlotilla(n);
         } else if (n < 0 && NomadCrew.canTakeCrew(-n)) {
           NomadCrew.takeCrewFromFlotilla(-n);
@@ -393,8 +431,8 @@ public final class NomadWorkActions {
   private static void fill(NomadFlotillaView view, NomadFleetData data) {
     CampaignFleetAPI fleet = NomadFlotillaView.playerFleet();
     CargoAPI yours = fleet == null ? null : fleet.getCargo();
-    CargoAPI hold = data.getFlotillaCargo();
-    if (yours == null || hold == null) {
+    CargoAPI hold = view.isShip() ? null : data.getFlotillaCargo();
+    if (yours == null || (hold == null && !view.isShip())) {
       return;
     }
     Map<String, Float> take = Stores.fill(view.state, view.catalog, view.rules, view.shared);
@@ -402,7 +440,11 @@ public final class NomadWorkActions {
       float units = Math.min(e.getValue().floatValue(), yours.getCommodityQuantity(e.getKey()));
       if (units > 0.001f) {
         yours.removeCommodity(e.getKey(), units);
-        hold.addCommodity(e.getKey(), units);
+        if (view.isShip()) {
+          view.colony.addStock(e.getKey(), units);
+        } else {
+          hold.addCommodity(e.getKey(), units);
+        }
       }
     }
   }

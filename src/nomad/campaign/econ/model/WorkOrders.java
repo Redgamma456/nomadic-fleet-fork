@@ -23,7 +23,8 @@ public final class WorkOrders {
     NO_SPACE,
     NO_CREDITS,
     SWITCHING,
-    NEEDS_PREREQ
+    NEEDS_PREREQ,
+    UNIQUE
   }
 
   public static final class Quote {
@@ -126,6 +127,9 @@ public final class WorkOrders {
     if (catalog.work(workId) == null) {
       return refused(Refusal.UNKNOWN_WORK);
     }
+    if (catalog.work(workId).isUnique()) {
+      return refused(Refusal.UNIQUE);
+    }
     if (w == null) {
       return refused(Refusal.NOT_BUILT);
     }
@@ -149,6 +153,9 @@ public final class WorkOrders {
     WorkState w = s.work(workId);
     if (catalog.work(workId) == null) {
       return refused(Refusal.UNKNOWN_WORK);
+    }
+    if (catalog.work(workId).isUnique()) {
+      return refused(Refusal.UNIQUE);
     }
     if (w == null) {
       return refused(Refusal.NOT_BUILT);
