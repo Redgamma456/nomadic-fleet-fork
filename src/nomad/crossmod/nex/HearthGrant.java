@@ -5,7 +5,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
-import com.fs.starfarer.api.campaign.listeners.EconomyTickListener;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
@@ -28,25 +27,23 @@ import nomad.data.NomadFleetData;
 // Hands the Keeper of the Hearth start its ship in two steps, both driven by sector memory flags
 // so a save in between picks up where it left off:
 // 1. On the first campaign frame: the Hearth joins as the player's flagship, without the Nomad Flagship.
-// 2. On a frame after the first economy tick that follows: the Nomad Flagship is fitted, which
-//    founds the Flotilla through the hullmod's normal path. On that same frame the Hearth is
-//    centralised: a colony of its own with its Heart of the Fleet, a farm, its pops and three
-//    months of food. Founding comes after, so the Flotilla starts with none of the
-//    Hearth's Space or Housing, and its founders wait until some other ship gives it Housing.
-//    The tick is the one reported to this listener, or, if none is, the one that must have come
-//    once the longest gap between two ticks has passed since the Hearth joined (Marcus's
-//    2026-12-23 test: the Hearth joined, the economy stepped, and no tick reached the grant).
-// Not earlier: Theory of Toolbox runs an economy step inside its new-game onGameLoad, where a
-// founded Flotilla tries to open its screen before the campaign screen exists (a crash).
+// 2. On the next frame: the Nomad Flagship is fitted, which founds the Flotilla through the
+//    hullmod's normal path. On that same frame the Hearth is centralised: a colony of its own
+//    with its Heart of the Fleet, a farm, a Mining Rig, its pops and three months of food.
+//    Founding comes after, so the Flotilla starts with none of the Hearth's Space or Housing,
+//    and its founders wait until some other ship gives it Housing.
+// Not during the new-game hooks: Theory of Toolbox runs an economy step inside its new-game
+// onGameLoad, where a founded Flotilla tries to open its screen before the campaign screen
+// exists (a crash). Campaign frames come after every onGameLoad. Until 2026-12-23 the HQ waited
+// for the first economy tick as well; with Toolbox that came only at the month change, and
+// Marcus wants the HQ there from the start.
 // No Nexerelin classes here: the mod plugin loads this class with or without Nexerelin.
-public class HearthGrant implements EveryFrameScript, EconomyTickListener {
+public class HearthGrant implements EveryFrameScript {
 
   // Set by HearthBackground; cleared once the Hearth is in the fleet.
   public static final String FLAG_PENDING = "$nomad_hearth_pending";
   // Set once the Hearth is in the fleet; cleared once the Nomad Flagship is fitted.
   public static final String FLAG_AWAITING_HQ = "$nomad_hearth_awaiting_hq";
-  // The campaign timestamp of the frame the Hearth joined; cleared with FLAG_AWAITING_HQ.
-  static final String KEY_JOINED_AT = "$nomad_hearth_joined_at";
 
   static final String HULL_ID = "nomad_hearth";
   static final String VARIANT_ID = "nomad_hearth_standard";
@@ -55,19 +52,18 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
   static final float SUPPLIES = 100f;
   static final float FUEL = 500f;
 
-  // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1 and Hydroponic Farm
-  // size 2. 1,200 pops staff the Heart (1,000) and the farm (96); the other 104 are free and
-  // work for the Flotilla. Centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew
-  // as Space and Housing, and keeps 600 cargo and 400 crew for the fleet.
+  // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm size 2
+  // and Mining Rig size 2. 1,200 pops staff the Heart (1,000), the farm (96) and the Rig (81);
+  // the other 23 are free and work for the Flotilla (104 while the Rig has no deposit). The three
+  // take 1,100 Space. Centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew as
+  // Space and Housing, and keeps 600 cargo and 400 crew for the fleet.
   static final float POPS = 1200f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
   static final int FARM_SIZE = 2;
+  static final int RIG_SIZE = 2;
 
   private boolean done;
-  private boolean listening;
-  private boolean tickFinished;
-  private boolean fitNextFrame;
 
   public static void onGameLoad() {
     SectorAPI sector = Global.getSector();
@@ -99,53 +95,20 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     if (mem.getBoolean(FLAG_PENDING)) {
       if (grantHearth()) {
         mem.set(FLAG_AWAITING_HQ, true);
-        mem.set(KEY_JOINED_AT, Global.getSector().getClock().getTimestamp());
         mem.unset(FLAG_PENDING);
-        log("the Hearth joined the fleet; its HQ follows after the first economy tick");
+        log("the Hearth joined the fleet; its HQ follows next frame");
       }
       return;
     }
-    if (!mem.getBoolean(FLAG_AWAITING_HQ)) {
-      finish();
-      return;
-    }
-    // Ticks are counted only from here, after the Hearth is in the fleet and every onGameLoad is done.
-    if (!listening) {
-      Global.getSector().getListenerManager().addListener(this, true);
-      listening = true;
-      // A save made while waiting, before this key existed, counts from now.
-      if (!mem.contains(KEY_JOINED_AT)) {
-        mem.set(KEY_JOINED_AT, Global.getSector().getClock().getTimestamp());
-      }
-      log("waiting for the first economy tick to fit the Hearth's HQ");
-      return;
-    }
-    // Fit on a frame after the one the tick ran in, never inside the tick.
-    if (fitNextFrame) {
+    // The frame after the Hearth joined, or the first frame after loading a save made in between.
+    if (mem.getBoolean(FLAG_AWAITING_HQ)) {
       FleetMemberAPI hearth = fitFlagship();
       if (hearth != null) {
         centralise(hearth);
       }
       mem.unset(FLAG_AWAITING_HQ);
-      mem.unset(KEY_JOINED_AT);
-      finish();
-    } else if (tickFinished) {
-      log("an economy tick was reported; fitting the Hearth's HQ next frame");
-      fitNextFrame = true;
-    } else {
-      float days = Global.getSector().getClock().getElapsedDaysSince(mem.getLong(KEY_JOINED_AT));
-      float gap = maxDaysBetweenTicks();
-      if (days >= gap) {
-        log("no economy tick was reported in the " + gap + " days since the Hearth joined, the"
-            + " longest gap between two ticks; fitting the Hearth's HQ next frame");
-        fitNextFrame = true;
-      }
     }
-  }
-
-  // A 31-day month over the economy ticks in it (vanilla: 10 a month, so 3.1 days).
-  private static float maxDaysBetweenTicks() {
-    return 31f / Global.getSettings().getFloat("economyIterPerMonth");
+    finish();
   }
 
   private static void log(String text) {
@@ -230,6 +193,7 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
     WorkCatalog catalog = NomadModel.catalog();
     preinstall(colony, Works.HEART_OF_THE_FLEET, HEART_SIZE, catalog);
     preinstall(colony, Works.HYDROPONIC_FARM, FARM_SIZE, catalog);
+    preinstall(colony, Works.MINING_RIG, RIG_SIZE, catalog);
     colony.setPops(POPS);
     colony.addStock(Commod.FOOD, FOOD);
     // Held as the store's target, so Out does not send the three months to cargo.
@@ -274,19 +238,6 @@ public class HearthGrant implements EveryFrameScript, EconomyTickListener {
 
   private void finish() {
     done = true;
-    if (listening) {
-      Global.getSector().getListenerManager().removeListener(this);
-      listening = false;
-    }
-  }
-
-  @Override
-  public void reportEconomyTick(int iterIndex) {
-    tickFinished = true;
-  }
-
-  @Override
-  public void reportEconomyMonthEnd() {
   }
 
   @Override
