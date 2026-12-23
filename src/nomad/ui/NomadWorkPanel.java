@@ -199,14 +199,6 @@ public final class NomadWorkPanel {
     return MARINES_TARGET.typed();
   }
 
-  static void releaseMarinesField() {
-    MARINES_TARGET.release();
-  }
-
-  static void forgetMarinesField() {
-    MARINES_TARGET.forget();
-  }
-
   private static void marinesRow(CustomPanelAPI panel, float w, float y,
       final NomadFlotillaView view) {
     MARINES_TARGET.release();
@@ -258,6 +250,11 @@ public final class NomadWorkPanel {
       @Override
       public String id() {
         return Works.MARINES;
+      }
+
+      @Override
+      public String buttonId(String arg) {
+        return NomadWorkActions.id(NomadWorkActions.Verb.TARGET, Works.MARINES, arg);
       }
 
       @Override

@@ -48,15 +48,9 @@ public final class NomadStoresPanel {
     return TARGET.typed();
   }
 
-  public static void releaseTargetField() {
-    TARGET.release();
-    NomadWorkPanel.releaseMarinesField();
-  }
-
   static void forgetTypedTarget() {
-    TARGET.forget();
+    NomadTargetRow.forgetAll();
     ORDERS.close();
-    NomadWorkPanel.forgetMarinesField();
   }
 
   static void pressStore(String good) {
@@ -559,6 +553,11 @@ public final class NomadStoresPanel {
       @Override
       public String id() {
         return good;
+      }
+
+      @Override
+      public String buttonId(String arg) {
+        return NomadWorkActions.id(NomadWorkActions.Verb.TARGET, good, arg);
       }
 
       @Override

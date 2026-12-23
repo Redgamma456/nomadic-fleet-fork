@@ -94,7 +94,7 @@ public final class NomadFlotillaTab {
     uiReveal = false;
     uiShowCounted = false;
     PICKER.forget();
-    NomadStoresPanel.releaseTargetField();
+    NomadTargetRow.releaseAll();
     NomadStoresPanel.forgetTypedTarget();
   }
 
@@ -149,7 +149,7 @@ public final class NomadFlotillaTab {
     HOME.rest();
     STORES.rest();
     PICKER.rest();
-    NomadStoresPanel.releaseTargetField();
+    NomadTargetRow.releaseAll();
 
     NomadFlotillaView view = NomadFlotillaView.of(data, uiSelected, uiPicking);
     uiSelected = view.selected;

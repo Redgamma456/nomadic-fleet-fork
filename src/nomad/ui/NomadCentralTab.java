@@ -162,7 +162,7 @@ public final class NomadCentralTab {
     uiShip = selected == null ? null : selected.getId();
     HOME.rest();
     WALL.rest();
-    NomadStoresPanel.releaseTargetField();
+    NomadTargetRow.releaseAll();
 
     NomadColony c = selected == null || data == null ? null : data.getColony(selected.getId());
     NomadFlotillaView view = c == null ? null

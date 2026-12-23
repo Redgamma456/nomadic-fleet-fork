@@ -86,7 +86,7 @@ public final class NomadConsolePanel implements CustomUIPanelPlugin {
 
   private void rebuild() {
     NomadAutoforgeTab.releaseSearchPoll();
-    NomadStoresPanel.releaseTargetField();
+    NomadTargetRow.releaseAll();
     confirmBox = null;
     if (content != null) {
       try {

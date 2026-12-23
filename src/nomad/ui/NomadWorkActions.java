@@ -374,7 +374,7 @@ public final class NomadWorkActions {
           }
         }
         if (TYPED.equals(p.arg(1))) {
-          NomadStoresPanel.releaseTargetField();
+          NomadTargetRow.releaseAll();
         }
         break;
       case FLAG: {

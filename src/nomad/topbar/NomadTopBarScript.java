@@ -30,8 +30,8 @@ import nomad.ui.NomadEconView;
 import nomad.ui.NomadFlotillaView;
 import nomad.ui.NomadMining;
 import nomad.ui.NomadPanelFigures;
-import nomad.ui.NomadStoresPanel;
 import nomad.ui.NomadTable;
+import nomad.ui.NomadTargetRow;
 import nomad.ui.NomadTip;
 import nomad.ui.NomadTopBarTip;
 import nomad.ui.NomadUi;
@@ -153,7 +153,7 @@ public class NomadTopBarScript implements EveryFrameScript {
     NomadFleetData data = NomadFleetData.exists() ? NomadFleetData.getInstance() : null;
     boolean bare = data != null && data.isFounded() && onBareMap();
     if (bare && !wasBare) {
-      NomadStoresPanel.releaseTargetField();
+      NomadTargetRow.releaseAll();
     }
     wasBare = bare;
     boolean show = bare && NomadSettings.tunableBool("nomad_topbar_enabled", true);
