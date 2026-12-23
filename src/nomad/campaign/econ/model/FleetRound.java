@@ -31,14 +31,19 @@ public final class FleetRound {
       WorkCatalog catalog, Rules k, EconConstants shared) {
     boolean inReach = flotilla.flagsAct();
     Map<String, Stores.Outlet> shut = new LinkedHashMap<String, Stores.Outlet>();
+    float[] housed = new float[ships.size()];
     if (inReach && !ships.isEmpty()) {
-      shut = shut(FlotillaTick.preview(flotilla.copy(), catalog, k, shared));
+      TickSheet p = FlotillaTick.preview(flotilla.copy(), catalog, k, shared);
+      shut = shut(p);
+      housed = housed(p, ships);
     }
     Map<String, Float> arriving = new LinkedHashMap<String, Float>();
     List<TickSheet> sheets = new ArrayList<TickSheet>();
     Map<String, Float> cargoMoved = new LinkedHashMap<String, Float>();
-    for (FlotillaState ship : ships) {
+    for (int i = 0; i < ships.size(); i++) {
+      FlotillaState ship = ships.get(i);
       ship.ship = true;
+      ship.housedOut = housed[i];
       ship.toStockpile = inReach;
       ship.supply.clear();
       ship.shut.clear();
@@ -49,6 +54,9 @@ public final class FleetRound {
       afterCargo(ship, cargoMoved);
       TickSheet t = FlotillaTick.tick(ship, catalog, k, shared);
       sheets.add(t);
+      // Housing the ship's pops grew into this tick is no longer free to lend (#21).
+      flotilla.lentBerths = Math.max(0f,
+          flotilla.lentBerths - Math.max(0f, t.residents - ship.residents));
       if (inReach) {
         for (Map.Entry<String, Float> e : t.drawn.entrySet()) {
           flotilla.stock.put(e.getKey(),
@@ -74,6 +82,17 @@ public final class FleetRound {
       }
     }
     return out;
+  }
+
+  // Each ship's Housing the Flotilla's pops live in: the Flotilla's pops past its own Housing,
+  // placed on the ships in order, each up to its free Housing.
+  public static float[] housed(TickSheet flotillaPreview, List<FlotillaState> ships) {
+    float own = flotillaPreview.berths - Math.max(0f, flotillaPreview.s.lentBerths);
+    float[] free = new float[ships.size()];
+    for (int i = 0; i < free.length; i++) {
+      free[i] = ships.get(i).berths - ships.get(i).residents;
+    }
+    return Residents.housedOut(flotillaPreview.residents - own, free);
   }
 
   // Cargo the ships before this one moved this tick (above 0 went to cargo).
