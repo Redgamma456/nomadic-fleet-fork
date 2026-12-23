@@ -59,7 +59,9 @@
     ],
     "builtInMods": [
         "civgrade",
-        "nomad_hearth_core"
+        "nomad_hearth_core",
+        "repair_gantry",
+        "surveying_equipment"
     ],
     "center": [
         99,
