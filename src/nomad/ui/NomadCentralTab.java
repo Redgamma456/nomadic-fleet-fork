@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
@@ -17,6 +18,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadColonies;
+import nomad.campaign.ark.ArkUpgrade;
 import nomad.data.NomadColony;
 import nomad.data.NomadFleetData;
 import nomad.intel.NomadIntel;
@@ -26,7 +28,8 @@ import nomad.intel.NomadIntel;
 // Top right, a strip of the eligible ships to pick from. Below it, the ship's Works: its
 // centralised industry slots, then its normal Works, built and run with the same cards, panel
 // and build picker. The Work buttons act on the ship (NomadWorkActions via activeShip).
-// The Supercapital tab is the same tab over the supercapitals, with nothing to enable or disable.
+// The Supercapital tab is the same tab over the supercapitals, with nothing to enable or disable;
+// an ark with a stage left to rebuild into (ArkUpgrade) shows what that takes beside its tile.
 public final class NomadCentralTab {
 
   private NomadCentralTab() {
@@ -49,7 +52,9 @@ public final class NomadCentralTab {
   enum Verb {
     SHIP,
     ENABLE,
-    DISABLE;
+    DISABLE,
+    HAND_IN,
+    REBUILD;
 
     final String wire = name().toLowerCase(Locale.ROOT);
   }
@@ -230,7 +235,9 @@ public final class NomadCentralTab {
   private static float strip(CustomPanelAPI panel, float x, float top, float w,
       List<FleetMemberAPI> ships, FleetMemberAPI selected, NomadColony c,
       NomadFlotillaView view) {
-    float tilesW = Math.max(TILE_W, w - SIDE_W - TILE_GAP);
+    ArkUpgrade.Step step = c != null && onSupercapitals() ? ArkUpgrade.next(selected) : null;
+    // The next stage takes the room beside the tiles, which then stand one below the other.
+    float tilesW = step != null ? TILE_W : Math.max(TILE_W, w - SIDE_W - TILE_GAP);
     int perRow = Math.max(1, (int) Math.floor((tilesW + TILE_GAP) / (TILE_W + TILE_GAP)));
     int rows = Math.max(1, (ships.size() + perRow - 1) / perRow);
     float sideH = 3f * BUTTON_H + 2f * PAD;
@@ -249,8 +256,59 @@ public final class NomadCentralTab {
       float ty = (i / perRow) * (TILE_H + TILE_GAP);
       tile(row, paint, tx, ty, ships.get(i), ships.get(i) == selected);
     }
-    side(row, w - SIDE_W, SIDE_W, selected, c, view);
+    if (step != null) {
+      float stageX = TILE_W + 2f * TILE_GAP;
+      stage(row, stageX, w - SIDE_W - TILE_GAP - stageX, h, selected, c, step);
+    }
+    side(row, w - SIDE_W, SIDE_W, selected, c, view, step);
     return h;
+  }
+
+  // The ark's next stage: its name, the d-mods still to repair and the price, and beside them the
+  // goods handed in.
+  private static void stage(CustomPanelAPI row, float x, float w, float h, FleetMemberAPI m,
+      NomadColony c, ArkUpgrade.Step step) {
+    float leftW = 0.55f * w;
+    TooltipMakerAPI el = NomadCell.element(row, leftW, h);
+    String name = step.hull().getHullName();
+    para(el, text("ct_up_next", name), NomadUi.base(), 0f, name);
+    int dmods = ArkUpgrade.dmods(m);
+    if (dmods > 0) {
+      para(el, text("ct_up_dmods", "" + dmods), NomadUi.warn(), PAD, "" + dmods);
+    } else {
+      el.addPara(text("ct_up_dmods_none"), NomadUi.good(), PAD);
+    }
+    String price = NomadUi.credits(step.credits);
+    para(el, text("ct_up_credits", price), NomadUi.text(), PAD, price);
+    NomadCell.place(row, el, x, 0f);
+
+    TooltipMakerAPI goods = NomadCell.element(row, w - leftW, h);
+    float pad = 0f;
+    for (Map.Entry<String, Float> e : step.goods.entrySet()) {
+      String in = NomadPanelFigures.heads(c.handedIn(e.getKey())) + "/"
+          + NomadPanelFigures.heads(e.getValue().floatValue());
+      para(goods, text("ct_up_good", NomadUi.commodityName(e.getKey()), in), NomadUi.text(), pad,
+          in);
+      pad = PAD;
+    }
+    NomadCell.place(row, goods, x + leftW, 0f);
+  }
+
+  // The button for it: hand in the goods, then rebuild the ship.
+  private static void stageButton(CustomPanelAPI row, float x, float y, float w, FleetMemberAPI m,
+      NomadColony c, ArkUpgrade.Step step) {
+    if (ArkUpgrade.dmods(m) > 0) {
+      button(row, x, y, w, text("ct_up_do"), id(Verb.REBUILD, m.getId()), false,
+          text("ct_up_do_dmods"));
+    } else if (!ArkUpgrade.allIn(c, step)) {
+      boolean any = !ArkUpgrade.offer(c, step).isEmpty();
+      button(row, x, y, w, text("ct_up_hand_in"), id(Verb.HAND_IN, m.getId()), any,
+          text(any ? "ct_up_hand_in_tip" : "ct_up_hand_in_none"));
+    } else {
+      boolean pays = ArkUpgrade.canPay(step);
+      button(row, x, y, w, text("ct_up_do"), id(Verb.REBUILD, m.getId()), pays,
+          pays ? text("ct_up_do_tip") : text("ct_up_do_credits", NomadUi.credits(step.credits)));
+    }
   }
 
   private static void tile(CustomPanelAPI row, NomadStoresPanel.Paint paint, float x, float y,
@@ -282,7 +340,7 @@ public final class NomadCentralTab {
   }
 
   private static void side(CustomPanelAPI row, float x, float w, FleetMemberAPI m, NomadColony c,
-      NomadFlotillaView view) {
+      NomadFlotillaView view, ArkUpgrade.Step step) {
     TooltipMakerAPI purse = NomadCell.element(row, w, BUTTON_H);
     LabelAPI credits = purse.addPara(NomadStrings.get("nomad_flotilla", "screen_credits"), 0f,
         NomadUi.hl(), NomadUi.credits(NomadFlotillaView.playerFleet() == null ? 0f
@@ -299,6 +357,9 @@ public final class NomadCentralTab {
         NomadWorkActions.id(NomadWorkActions.Verb.PICK), noAdd == null, noAdd);
 
     y += BUTTON_H + PAD;
+    if (step != null) {
+      stageButton(row, x, y, w, m, c, step);
+    }
     if (m == null || NomadColonies.isSupercapital(m)) {
       return;
     }
@@ -398,30 +459,40 @@ public final class NomadCentralTab {
       NomadColonies.disable(data, m);
       ui().work = null;
       ui().picking = false;
+    } else if (verb == Verb.HAND_IN && data.getColony(memberId) != null) {
+      ArkUpgrade.handIn(data, data.getColony(memberId), m);
+    } else if (verb == Verb.REBUILD && data.getColony(memberId) != null) {
+      ArkUpgrade.upgrade(data, data.getColony(memberId), m);
     }
     return true;
   }
 
-  // ---------- the Disable confirm
+  // ---------- the confirms
 
   static boolean needsConfirm(Object buttonId) {
     String[] parts = parse(buttonId);
-    return parts != null && verb(parts) == Verb.DISABLE;
+    Verb verb = parts == null ? null : verb(parts);
+    return verb == Verb.DISABLE || verb == Verb.HAND_IN || verb == Verb.REBUILD;
   }
 
   static String confirmLabel(Object buttonId) {
-    return text("ct_disable");
+    Verb verb = verb(parse(buttonId));
+    return text(verb == Verb.HAND_IN ? "ct_up_hand_in" : verb == Verb.REBUILD ? "ct_up_do"
+        : "ct_disable");
   }
 
   static NomadConfirm.Ask ask(Object buttonId, NomadFleetData data) {
     String[] parts = parse(buttonId);
-    if (parts == null || verb(parts) != Verb.DISABLE || data == null) {
+    if (!needsConfirm(buttonId) || data == null) {
       return null;
     }
     FleetMemberAPI m = NomadColonies.member(NomadColonies.playerFleet(), arg(parts, 0));
     NomadColony c = m == null ? null : data.getColony(m.getId());
     if (c == null) {
       return null;
+    }
+    if (verb(parts) != Verb.DISABLE) {
+      return askStage(verb(parts), c, m);
     }
     NomadColonies.Release r = NomadColonies.release(data, c, m);
     String name = m.getShipName();
@@ -441,6 +512,29 @@ public final class NomadCentralTab {
     }
     a.lines.add(new NomadConfirm.Line(text("ct_ask_stores")));
     a.warns = r.popsLeave >= 0.5f;
+    return a;
+  }
+
+  private static NomadConfirm.Ask askStage(Verb verb, NomadColony c, FleetMemberAPI m) {
+    ArkUpgrade.Step step = ArkUpgrade.next(m);
+    if (step == null) {
+      return null;
+    }
+    String name = m.getShipName();
+    String to = step.hull().getHullName();
+    if (verb == Verb.REBUILD) {
+      NomadConfirm.Ask a = new NomadConfirm.Ask(text("ct_ask_rebuild", name, to), name, to);
+      a.figure(NomadUi.credits(step.credits), NomadStrings.get("nomad_flotilla", "ui4_cost"),
+          NomadUi.hl());
+      a.lines.add(new NomadConfirm.Line(text("ct_ask_rebuild_keeps")));
+      return a;
+    }
+    NomadConfirm.Ask a = new NomadConfirm.Ask(text("ct_ask_hand_in", to), to);
+    for (Map.Entry<String, Float> e : ArkUpgrade.offer(c, step).entrySet()) {
+      a.figure(NomadPanelFigures.heads(e.getValue().floatValue()),
+          NomadUi.commodityName(e.getKey()), NomadUi.hl());
+    }
+    a.lines.add(new NomadConfirm.Line(text("ct_ask_hand_in_kept")));
     return a;
   }
 }

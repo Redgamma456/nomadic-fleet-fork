@@ -1,0 +1,328 @@
+{
+    "bounds": [
+        687.0,
+        -33.0,
+        655.5,
+        -11.0,
+        654.5,
+        77.0,
+        619.5,
+        103.0,
+        527.5,
+        141.0,
+        488.5,
+        120.0,
+        435.5,
+        139.0,
+        390.5,
+        116.0,
+        236.5,
+        123.0,
+        220.5,
+        170.0,
+        181.5,
+        189.0,
+        176.5,
+        258.0,
+        153.5,
+        284.0,
+        -17.5,
+        296.0,
+        -42.5,
+        314.0,
+        -146.5,
+        314.0,
+        -149.5,
+        263.0,
+        -184.5,
+        250.0,
+        -211.5,
+        194.0,
+        -304.5,
+        224.0,
+        -369.5,
+        189.0,
+        -442.5,
+        273.0,
+        -491.5,
+        292.0,
+        -550.5,
+        265.0,
+        -592.5,
+        275.0,
+        -656.5,
+        206.0,
+        -744.5,
+        225.0,
+        -767.5,
+        191.0,
+        -783.0,
+        58.0,
+        -783.0,
+        -50.0,
+        -762.5,
+        -155.0,
+        -629.5,
+        -206.0,
+        -553.5,
+        -360.0,
+        -505.5,
+        -365.0,
+        -440.5,
+        -333.0,
+        -439.5,
+        -275.0,
+        -363.5,
+        -281.0,
+        -310.5,
+        -215.0,
+        -272.5,
+        -279.0,
+        -198.5,
+        -255.0,
+        -171.5,
+        -313.0,
+        -92.5,
+        -309.0,
+        -34.5,
+        -267.0,
+        -33.5,
+        -208.0,
+        2.5,
+        -168.0,
+        62.5,
+        -185.0,
+        102.5,
+        -175.0,
+        103.5,
+        -153.0,
+        158.5,
+        -155.0,
+        225.5,
+        -185.0,
+        229.5,
+        -226.0,
+        292.5,
+        -237.0,
+        339.5,
+        -206.0,
+        368.5,
+        -118.0,
+        411.5,
+        -140.0,
+        419.5,
+        -172.0,
+        499.5,
+        -147.0,
+        559.5,
+        -163.0,
+        601.5,
+        -136.0,
+        626.5,
+        -67.0,
+        687.0,
+        -50.0
+    ],
+    "builtInMods": [
+        "repair_gantry",
+        "surveying_equipment",
+        "nomad_hearth_core"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        371.0,
+        784
+    ],
+    "collisionRadius": 799,
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 112,
+            "length": 112,
+            "width": 45,
+            "style": "LOW_TECH",
+            "location": [
+                -770,
+                179
+            ]
+        },
+        {
+            "angle": 180,
+            "contrailSize": 120,
+            "length": 120,
+            "width": 49,
+            "style": "LOW_TECH",
+            "location": [
+                -770,
+                144
+            ]
+        },
+        {
+            "angle": -180,
+            "contrailSize": 120,
+            "length": 120,
+            "width": 49,
+            "style": "LOW_TECH",
+            "location": [
+                -770,
+                -144
+            ]
+        },
+        {
+            "angle": 180,
+            "contrailSize": 187,
+            "length": 187,
+            "width": 60,
+            "style": "LOW_TECH",
+            "location": [
+                -778,
+                93
+            ]
+        },
+        {
+            "angle": -180,
+            "contrailSize": 187,
+            "length": 187,
+            "width": 60,
+            "style": "LOW_TECH",
+            "location": [
+                -778,
+                -93
+            ]
+        },
+        {
+            "angle": 180,
+            "contrailSize": 187,
+            "length": 187,
+            "width": 60,
+            "style": "LOW_TECH",
+            "location": [
+                -778,
+                36
+            ]
+        },
+        {
+            "angle": -180,
+            "contrailSize": 187,
+            "length": 187,
+            "width": 60,
+            "style": "LOW_TECH",
+            "location": [
+                -778,
+                -36
+            ]
+        }
+    ],
+    "height": 1476,
+    "hullId": "nomad_arkship_ru1",
+    "hullName": "Arkship (Ruined 1)",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 799,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_ru1.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 45,
+            "arc": 150,
+            "id": "WS 008",
+            "locations": [
+                133.5,
+                204.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 15,
+            "arc": 150,
+            "id": "WS 015",
+            "locations": [
+                -278.0,
+                67.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -15,
+            "arc": 150,
+            "id": "WS 016",
+            "locations": [
+                -278.0,
+                -67.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -150,
+            "arc": 200,
+            "id": "WS 022",
+            "locations": [
+                -502.5,
+                -293.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -120,
+            "arc": 240,
+            "id": "WS 024",
+            "locations": [
+                -510.0,
+                -348.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 135,
+            "arc": 150,
+            "id": "WS 025",
+            "locations": [
+                -624.0,
+                136.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 140,
+            "arc": 5,
+            "id": "SYSTEM 1",
+            "locations": [
+                -430,
+                150
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 220,
+            "arc": 5,
+            "id": "SYSTEM 2",
+            "locations": [
+                -430,
+                -150
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        }
+    ],
+    "width": 742
+}

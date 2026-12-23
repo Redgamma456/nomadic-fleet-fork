@@ -35,6 +35,8 @@ public class NomadColony {
   private long lastTickTimestamp;
   private boolean lastCargoFull;
   private boolean lastFuelFull;
+  // Materials handed in for the ark's next stage (ArkUpgrade). Absent in older saves: none.
+  private Map<String, Float> handedIn;
 
   public NomadColony(String memberId, String shipName) {
     this.memberId = memberId;
@@ -128,6 +130,22 @@ public class NomadColony {
       }
     }
     return null;
+  }
+
+  public float handedIn(String good) {
+    Float v = handedIn == null ? null : handedIn.get(good);
+    return v == null ? 0f : v.floatValue();
+  }
+
+  public void handIn(String good, float units) {
+    if (handedIn == null) {
+      handedIn = new LinkedHashMap<String, Float>();
+    }
+    handedIn.put(good, Float.valueOf(handedIn(good) + units));
+  }
+
+  public void clearHandedIn() {
+    handedIn = null;
   }
 
   public int nextWorkOrder() {

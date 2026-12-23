@@ -1,15 +1,19 @@
 package nomad.crossmod.nex;
 
+import java.util.List;
+
 import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
-import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.fleet.RepairTrackerAPI;
+import com.fs.starfarer.api.impl.campaign.DModManager;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.loading.VariantSource;
 
 import nomad.NomadStrings;
@@ -26,7 +30,8 @@ import nomad.data.NomadFleetData;
 
 // Hands the Keeper of the Hearth start its ship in two steps, both driven by sector memory flags
 // so a save in between picks up where it left off:
-// 1. On the first campaign frame: the Hearth joins as the player's flagship, without the Nomad Flagship.
+// 1. On the first campaign frame: the Hearth joins as the player's flagship, a wreck with every
+//    d-mod it can have, without the Nomad Flagship.
 // 2. On the next frame: the Nomad Flagship is fitted, which founds the Flotilla through the
 //    hullmod's normal path. On that same frame the Hearth, a supercapital, gets its colony,
 //    with its Heart of the Fleet, a farm, a Mining Rig, its pops and three months of food.
@@ -45,15 +50,14 @@ public class HearthGrant implements EveryFrameScript {
   // Set once the Hearth is in the fleet; cleared once the Nomad Flagship is fitted.
   public static final String FLAG_AWAITING_HQ = "$nomad_hearth_awaiting_hq";
 
-  // The arkship (Marcus 2026-12-23). The first Hearth, nomad_hearth, stays in the data for saves
+  // The arkship's first stage (#46). The first Hearth, nomad_hearth, stays in the data for saves
   // that have one.
-  static final String HULL_ID = "nomad_arkship";
-  static final String VARIANT_ID = "nomad_arkship_standard";
-  // The Hearth needs 1,000 crew; the rest are spare hands.
-  static final int CREW = 1200;
-  // Ten months of the ship's own upkeep and about 80 light-years, as the first Hearth had.
-  static final float SUPPLIES = 800f;
-  static final float FUEL = 3300f;
+  static final String VARIANT_ID = "nomad_arkship_ru1_standard";
+  // With its d-mods the Hearth needs 90 crew and holds 750; the rest are spare hands.
+  static final int CREW = 250;
+  // Ten months of the ship's own upkeep and about 80 light-years, both with its d-mods.
+  static final float SUPPLIES = 130f;
+  static final float FUEL = 750f;
 
   // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm (tier
   // 2) size 1 (#28: 28.7 food on the Hearth) and Mining Rig size 2. 1,200 pops staff
@@ -130,6 +134,7 @@ public class HearthGrant implements EveryFrameScript {
     if (old != null && old != hearth) {
       old.setCaptain(null);
     }
+    addDMods(hearth);
     data.setFlagship(hearth);
     hearth.setCaptain(Global.getSector().getPlayerPerson());
     hearth.getRepairTracker().setCR(hearth.getRepairTracker().getMaxCR());
@@ -142,6 +147,22 @@ public class HearthGrant implements EveryFrameScript {
     data.syncIfNeeded();
     fleet.forceSync();
     return true;
+  }
+
+  // Every d-mod that does something on the Hearth, all of them repairable. The game itself would
+  // put only a few on a civilian ship, and never two that hurt hull or armor.
+  private static void addDMods(FleetMemberAPI hearth) {
+    ShipVariantAPI variant = hearth.getVariant().clone();
+    variant.setOriginalVariant(null);
+    DModManager.setDHull(variant);
+    List<HullModSpecAPI> dmods = DModManager.getModsWithTags(Tags.HULLMOD_DAMAGE);
+    dmods.addAll(DModManager.getModsWithTags(Tags.HULLMOD_DESTROYED_ALWAYS));
+    DModManager.removeUnsuitedMods(variant, dmods, true);
+    for (HullModSpecAPI dmod : dmods) {
+      variant.addPermaMod(dmod.getId(), false);
+    }
+    hearth.setVariant(variant, false, true);
+    hearth.updateStats();
   }
 
   // The Hearth, or null if it is not in the player fleet.
@@ -219,24 +240,18 @@ public class HearthGrant implements EveryFrameScript {
     colony.getWorks().add(w);
   }
 
-  // The flagship if it is a Hearth, else the first Hearth in the fleet. A Hearth with d-mods has
-  // its own hull id; its base hull id is still the Hearth's.
+  // The flagship if it is a Hearth (any of the ark's stages), else the first Hearth in the fleet.
   private static FleetMemberAPI findHearth(CampaignFleetAPI fleet) {
     FleetMemberAPI flagship = fleet.getFlagship();
-    if (flagship != null && isHearth(flagship)) {
+    if (NomadColonies.isSupercapital(flagship)) {
       return flagship;
     }
     for (FleetMemberAPI member : fleet.getFleetData().getMembersListCopy()) {
-      if (isHearth(member)) {
+      if (NomadColonies.isSupercapital(member)) {
         return member;
       }
     }
     return null;
-  }
-
-  private static boolean isHearth(FleetMemberAPI member) {
-    ShipHullSpecAPI spec = member.getHullSpec();
-    return spec != null && (HULL_ID.equals(spec.getHullId()) || HULL_ID.equals(spec.getBaseHullId()));
   }
 
   private void finish() {

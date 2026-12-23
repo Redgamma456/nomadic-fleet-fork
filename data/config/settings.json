@@ -276,7 +276,19 @@
 	# Supercapitals, by hull id: [Space, Housing]. Each is a colony of its own from the moment it
 	# joins the fleet. Both figures come on top of the ship's cargo and crew, which it keeps whole.
 	"nomad_supercapitals": {
+		"nomad_arkship_ru1": [3000, 2000],
+		"nomad_arkship_ru2": [10000, 4000],
+		"nomad_arkship_ru3": [25000, 8000],
 		"nomad_arkship": [100000, 25000],
+	},
+	# The ark's stages, by hull id: the hull it is rebuilt into, and what that takes. The goods are
+	# handed in from cargo bit by bit, the credits are paid at the end. The ship needs every d-mod
+	# repaired first (parts per d-mod: the parts/dmod column in ship_data.csv).
+	"nomad_ark_upgrades": {
+		"nomad_arkship_ru1": {"to": "nomad_arkship_ru2", "credits": 250000,
+			"goods": {"metals": 2000, "rare_metals": 300, "heavy_machinery": 300}},
+		"nomad_arkship_ru2": {"to": "nomad_arkship_ru3", "credits": 750000,
+			"goods": {"metals": 6000, "rare_metals": 1000, "heavy_machinery": 1000}},
 	},
 	# Dormitory adds this many berths for each Space it takes.
 	"nomad_work_dormitory_mult": 3.0,

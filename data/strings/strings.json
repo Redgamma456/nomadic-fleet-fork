@@ -776,7 +776,7 @@
     "fo_tip_installed": "%s, installed"
   },
   "nomad_manual": {
-    "man_blocks": "man_intro_1,man_head_basics,man_basics_1,man_basics_2,man_head_works,man_works_1,man_works_2,man_works_3,man_works_4,man_works_5,man_works_6,man_works_7,man_head_priority_and_staffing,man_priority_and_staffing_1,man_head_basic_needs,man_basic_needs_1,man_basic_needs_2,man_basic_needs_3,man_basic_needs_4,man_basic_needs_5,man_head_commodities,man_commodities_1,man_commodities_2,man_commodities_3,man_commodities_4,man_commodities_5,man_commodities_6,man_head_the_brokerage,man_the_brokerage_1,man_head_mining,man_mining_1,man_head_the_flagship,man_the_flagship_1,man_head_residents,man_residents_1,man_head_detaching,man_detaching_1,man_detaching_2,man_head_centralised,man_centralised_1,man_centralised_2,man_centralised_3,man_head_supercapitals,man_supercapitals_1,man_head_global_efficiency,man_global_efficiency_1,man_global_efficiency_2,man_global_efficiency_3,man_global_efficiency_4,man_head_yield,man_yield_1,man_head_the_autoforge,man_the_autoforge_1",
+    "man_blocks": "man_intro_1,man_head_basics,man_basics_1,man_basics_2,man_head_works,man_works_1,man_works_2,man_works_3,man_works_4,man_works_5,man_works_6,man_works_7,man_head_priority_and_staffing,man_priority_and_staffing_1,man_head_basic_needs,man_basic_needs_1,man_basic_needs_2,man_basic_needs_3,man_basic_needs_4,man_basic_needs_5,man_head_commodities,man_commodities_1,man_commodities_2,man_commodities_3,man_commodities_4,man_commodities_5,man_commodities_6,man_head_the_brokerage,man_the_brokerage_1,man_head_mining,man_mining_1,man_head_the_flagship,man_the_flagship_1,man_head_residents,man_residents_1,man_head_detaching,man_detaching_1,man_detaching_2,man_head_centralised,man_centralised_1,man_centralised_2,man_centralised_3,man_head_supercapitals,man_supercapitals_1,man_supercapitals_2,man_head_global_efficiency,man_global_efficiency_1,man_global_efficiency_2,man_global_efficiency_3,man_global_efficiency_4,man_head_yield,man_yield_1,man_head_the_autoforge,man_the_autoforge_1",
     "man_intro_1": "The Flotilla is a colony without a world: a population of migrants living aboard your ships. Its population and stockpiles are kept apart from your own cargo and crew.",
     "man_head_basics": "Basics",
     "man_basics_1": "The Flotilla has two kinds of room aboard: {{housing}} and {{space}}. Housing is where its colonists live, and it limits how large the population can grow. Space holds the stockpiles of commodities and the {{works}}: the farms, plants, workshops and quarters that produce goods or support your fleet and the Flotilla.",
@@ -829,7 +829,8 @@
     "man_centralised_2": "A centralized ship's colonists use food, domestic goods and luxury goods at the Flotilla's rates, and its efficiency and growth follow the same upkeep rules. They live on the ship's working stock, which refills from the stockpile. Colonists it lends work at the Flotilla's efficiency, and the Flotilla pays their upkeep. No migrants come aboard: assign colonists with the buttons on its panel, the Flotilla's free colonists first and then fleet crew beyond what the fleet needs to fly, or send them back, as far as housing on the receiving side allows. Colonists move to and from the Flotilla only while it sails with you. The ship's works deliver to the fleet's stockpile, under the orders on the {{Commodities}} tab. Its credits are paid each month.",
     "man_centralised_3": "A centralized ship's colony runs only while the ship is in your fleet; while it is in storage or away, the colony waits. When a ship is centralized, colonists the Flotilla can no longer house move aboard, as far as its housing allows. When centralization is switched off, the colonists go back to the Flotilla as far as it can house them while it sails with you, and the rest leave. Anything held aboard goes to your cargo. The ship's works stay aboard, out of sight, until it is centralized again, and still take up the space it gives the Flotilla. The Hearth cannot be switched off: its {{Heart of the Fleet}} exists on no other ship.",
     "man_head_supercapitals": "Supercapitals",
-    "man_supercapitals_1": "A {{supercapital}} is a ship too large to be anything but a colony. It is run from the {{Supercapital}} tab and follows the same rules as a centralized ship, but it is a colony from the day it joins your fleet, and that cannot be undone. Its {{space}} and {{housing}} are its own, set by its hull, and take nothing from its cargo holds or crew quarters, which stay with your fleet in full. A Nomad hullmod on a supercapital converts nothing."
+    "man_supercapitals_1": "A {{supercapital}} is a ship too large to be anything but a colony. It is run from the {{Supercapital}} tab and follows the same rules as a centralized ship, but it is a colony from the day it joins your fleet, and that cannot be undone. Its {{space}} and {{housing}} are its own, set by its hull, and take nothing from its cargo holds or crew quarters, which stay with your fleet in full. A Nomad hullmod on a supercapital converts nothing.",
+    "man_supercapitals_2": "The Hearth begins as a wreck and is rebuilt one stage at a time. Every d-mod on it must be repaired first, from the refit screen and with Domain-grade parts. After that the {{Supercapital}} tab lists the materials and credits the next stage takes. Materials are handed in from your cargo, as many loads as it takes, and the credits are paid when the work is done. Each stage has a larger hull, larger holds and more space and housing, and the ship keeps its captain, colony and hullmods."
   },
   "nomad_history": {
     "hist_paused": "The Flotilla paused without a flagship.",
@@ -1056,6 +1057,23 @@
     "ct_super_none": "There is no supercapital in your fleet. A supercapital is large enough to be a colony of its own from the day it joins you.",
     "ct_tile_super": "Supercapital",
     "ct_hist_super": "The %s is now a colony of its own.",
+    "ct_hist_rebuilt": "The %s was rebuilt. Its hull is now listed as %s.",
+    "ct_up_next": "Next stage: %s",
+    "ct_up_dmods": "D-mods left to repair: %s",
+    "ct_up_dmods_none": "All d-mods repaired",
+    "ct_up_good": "%s: %s",
+    "ct_up_credits": "Cost: %s",
+    "ct_up_hand_in": "Hand In Materials",
+    "ct_up_hand_in_tip": "Moves the materials the work still needs from your cargo to the ship's yard crews.",
+    "ct_up_hand_in_none": "None of the materials still needed are in your cargo.",
+    "ct_up_do": "Rebuild Ship",
+    "ct_up_do_tip": "Rebuilds the ship into its next stage.",
+    "ct_up_do_dmods": "Every d-mod on the ship must be repaired first. They are repaired from the refit screen, using Domain-grade parts.",
+    "ct_up_do_credits": "Requires %s",
+    "ct_ask_hand_in": "Hand in materials for the %s?",
+    "ct_ask_hand_in_kept": "Materials that have been handed in cannot be taken back.",
+    "ct_ask_rebuild": "Rebuild the %s into the %s?",
+    "ct_ask_rebuild_keeps": "The ship keeps its captain, colony and hullmods. Weapons that no longer fit go to your cargo.",
     "ct_list_none": "No ship in your fleet can be centralized. Requires a capital ship with at least %s cargo capacity and crew quarters combined, counting its own hullmods.",
     "ct_row_name": "%s, %s",
     "ct_pick": "Select a ship above.",

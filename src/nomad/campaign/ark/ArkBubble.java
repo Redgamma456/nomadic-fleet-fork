@@ -5,6 +5,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 
+import nomad.campaign.NomadColonies;
 import nomad.topbar.NomadCoreReflect;
 
 // Widens the player fleet's circle on the map until it goes around the whole ark. The game sizes
@@ -26,7 +27,7 @@ public class ArkBubble implements EveryFrameScript {
     }
     float radius = 0f;
     for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
-      if (m.getVariant().hasHullMod(ArkDrive.INJECTORS_ID)) {
+      if (NomadColonies.isSupercapital(m)) {
         radius = Math.max(radius, m.getHullSpec().getCollisionRadius() * MAP_SCALE + MARGIN);
       }
     }
