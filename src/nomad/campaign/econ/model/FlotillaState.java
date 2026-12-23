@@ -41,6 +41,10 @@ public final class FlotillaState {
   public Map<String, Float> target = new LinkedHashMap<String, Float>();
   public Map<String, Integer> flags = new LinkedHashMap<String, Integer>();
   public Map<String, Float> cargoSpare = new LinkedHashMap<String, Float>();
+  // What your cargo (for fuel: your tanks) holds of each good, the fleet reserve included, and
+  // the Keep in cargo amount per good. Not saved.
+  public Map<String, Float> cargoHeld = new LinkedHashMap<String, Float>();
+  public Map<String, Float> keep = new LinkedHashMap<String, Float>();
   public float cargoRoom = Float.POSITIVE_INFINITY;
   public float fuelRoom = Float.POSITIVE_INFINITY;
   public boolean priorCargoFull;
@@ -77,6 +81,26 @@ public final class FlotillaState {
   public float cargoSpare(String good) {
     Float v = cargoSpare.get(good);
     return v == null ? 0f : v.floatValue();
+  }
+
+  public float cargoHeld(String good) {
+    Float v = cargoHeld.get(good);
+    return v == null ? 0f : v.floatValue();
+  }
+
+  public float keep(String good) {
+    Float v = keep.get(good);
+    return v == null ? 0f : Math.max(0f, v.floatValue());
+  }
+
+  // What Take from cargo and Sell from cargo may use: cargo above the fleet reserve, and with
+  // Keep in cargo above the Keep amount too.
+  public float cargoTakeable(String good) {
+    float spare = cargoSpare(good);
+    if (StoreFlags.cargo(flags(good)) == StoreFlags.Cargo.KEEP) {
+      spare = Math.min(spare, cargoHeld(good) - keep(good));
+    }
+    return Math.max(0f, spare);
   }
 
   public List<String> installedItems() {
@@ -130,6 +154,8 @@ public final class FlotillaState {
     c.target.putAll(target);
     c.flags.putAll(flags);
     c.cargoSpare.putAll(cargoSpare);
+    c.cargoHeld.putAll(cargoHeld);
+    c.keep.putAll(keep);
     c.cargoRoom = cargoRoom;
     c.fuelRoom = fuelRoom;
     c.priorCargoFull = priorCargoFull;

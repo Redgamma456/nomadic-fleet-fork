@@ -13,6 +13,8 @@ public final class Stores {
   private Stores() {
   }
 
+  private static final float EPS = 1e-4f;
+
   private static float slack(float room) {
     return 1e-3f + 1e-6f * Math.abs(room);
   }
@@ -173,33 +175,149 @@ public final class Stores {
       return;
     }
     for (TickSheet.Store store : t.stores.values()) {
-      if (t.stockMovedOut || !StoreFlags.has(t.s.flags(store.good), StoreFlags.IN)) {
-        continue;
-      }
-      float take = shortOf(store.target, t.stock(store.good), spareLeft(t, store.good));
-      if (take > 0f) {
-        t.stock.put(store.good, Float.valueOf(t.stock(store.good) + take));
-        add(t.fromCargo, store.good, take);
-      }
+      take(t, store);
     }
     float capacity = Brokerage.sellSurplus(t, Brokerage.capacity(t));
     t.outKept.clear();
     for (TickSheet.Store store : t.stores.values()) {
-      if (!StoreFlags.has(t.s.flags(store.good), StoreFlags.OUT)) {
-        continue;
-      }
-      t.fitKept.remove(store.good);
-      float over = surplus(t, store);
-      float out = Math.min(over, holdLeft(t, inTanks(store.good)));
-      if (out > 0f) {
-        t.stock.put(store.good, Float.valueOf(t.stock(store.good) - out));
-        add(t.toCargo, store.good, out);
-      }
-      if (over > out) {
-        t.outKept.put(store.good, Float.valueOf(over - out));
-      }
+      send(t, store);
     }
     Brokerage.sellCargo(t, capacity);
+  }
+
+  // Take from cargo: refills the stockpile up to its amount from what cargo may give.
+  private static void take(TickSheet t, TickSheet.Store store) {
+    if (t.stockMovedOut || !StoreFlags.has(t.s.flags(store.good), StoreFlags.IN)) {
+      return;
+    }
+    float take = shortOf(store.target, t.stock(store.good), spareLeft(t, store.good));
+    if (take > 0f) {
+      t.stock.put(store.good, Float.valueOf(t.stock(store.good) + take));
+      add(t.fromCargo, store.good, take);
+    }
+  }
+
+  // The cargo choice. Output to cargo sends the stock above the amount; Keep in cargo tops cargo
+  // up to the Keep amount, down to the stockpile's minimum; Don't send sends nothing. What room
+  // in the hold holds back is kept for closeHold.
+  private static void send(TickSheet t, TickSheet.Store store) {
+    StoreFlags.Cargo rule = StoreFlags.cargo(t.s.flags(store.good));
+    if (rule == StoreFlags.Cargo.NONE) {
+      return;
+    }
+    if (rule == StoreFlags.Cargo.OUTPUT) {
+      t.fitKept.remove(store.good);
+    }
+    float want = toSend(t, store);
+    float out = Math.min(want, holdLeft(t, inTanks(store.good)));
+    if (out > 0f) {
+      t.stock.put(store.good, Float.valueOf(t.stock(store.good) - out));
+      add(t.toCargo, store.good, out);
+    }
+    if (want > out) {
+      t.outKept.put(store.good, Float.valueOf(want - out));
+    }
+  }
+
+  // What the cargo choice would send of this good, before room in the hold.
+  private static float toSend(TickSheet t, TickSheet.Store store) {
+    switch (StoreFlags.cargo(t.s.flags(store.good))) {
+      case OUTPUT:
+        return surplus(t, store);
+      case KEEP:
+        return Math.max(0f, Math.min(keepWhole(t, store.good),
+            whole(t.stock(store.good)) - (float) Math.ceil(store.minTarget)));
+      default:
+        return 0f;
+    }
+  }
+
+  // What cargo holds now, with this tick's moves so far.
+  private static float cargoNow(TickSheet t, String good) {
+    return t.s.cargoHeld(good) + value(t.toCargo, good) - value(t.fromCargo, good)
+        - value(t.soldFromCargo, good);
+  }
+
+  // Keep in cargo: how far cargo is below the Keep amount now.
+  public static float keepShort(TickSheet t, String good) {
+    return Math.max(0f, t.s.keep(good) - cargoNow(t, good));
+  }
+
+  private static float keepWhole(TickSheet t, String good) {
+    return (float) Math.floor(keepShort(t, good) + 1e-3f);
+  }
+
+  // Keep in cargo: a line making this good stops once the stockpile is at its amount and its
+  // surplus can't go to cargo (cargo holds the Keep amount, or the hold is full).
+  static boolean keepFull(TickSheet t, TickSheet.Store store) {
+    if (t.stock(store.good) + EPS < store.target) {
+      return false;
+    }
+    return surplus(t, store) >= Math.min(keepWhole(t, store.good), roomAt(t, store));
+  }
+
+  // Keep in cargo: room in the hold, not the Keep amount, is what holds the surplus back.
+  static boolean keepHeldByRoom(TickSheet t, TickSheet.Store store) {
+    return roomAt(t, store) < keepWhole(t, store.good);
+  }
+
+  // Where the surplus of a good at its amount goes. CARGO_FULL and NOWHERE stop the lines that
+  // make it.
+  public enum Outlet {
+    BELOW,
+    SELLS,
+    TO_CARGO,
+    CARGO_FULL,
+    NOWHERE;
+
+    public boolean shut() {
+      return this == CARGO_FULL || this == NOWHERE;
+    }
+  }
+
+  public static Outlet outlet(TickSheet t, String good) {
+    TickSheet.Store store = t.stores.get(good);
+    if (store == null || t.stock(good) + EPS < store.target) {
+      return Outlet.BELOW;
+    }
+    int flags = t.s.flags(good);
+    boolean sells = StoreFlags.has(flags, StoreFlags.SELL) && Brokerage.runs(t);
+    if (!t.s.flagsAct()) {
+      return t.s.detached && sells ? Outlet.SELLS : Outlet.NOWHERE;
+    }
+    if (sells) {
+      return Outlet.SELLS;
+    }
+    float room = roomAt(t, store);
+    switch (StoreFlags.cargo(flags)) {
+      case OUTPUT:
+        return room >= 1f ? Outlet.TO_CARGO : Outlet.CARGO_FULL;
+      case KEEP:
+        if (keepWhole(t, good) < 1f) {
+          return Outlet.NOWHERE;
+        }
+        return room >= 1f ? Outlet.TO_CARGO : Outlet.CARGO_FULL;
+      default:
+        return Outlet.NOWHERE;
+    }
+  }
+
+  // What one good's cargo orders would move now, as the next tick would: Take from cargo, then
+  // the cargo choice. Above 0 goes to cargo, below 0 comes from cargo. Nothing while the
+  // Flotilla is detached or paused.
+  public static float moveNow(FlotillaState s, String good, WorkCatalog catalog, Rules k,
+      EconConstants shared) {
+    if (!s.flagsAct()) {
+      return 0f;
+    }
+    TickSheet now = FlotillaTick.preview(s, catalog, k, shared);
+    TickSheet.Store store = now.stores.get(good);
+    if (store == null) {
+      return 0f;
+    }
+    take(now, store);
+    send(now, store);
+    return value(now.toCargo, good) - value(now.fromCargo, good);
   }
 
   static boolean inTanks(String good) {
@@ -224,22 +342,25 @@ public final class Stores {
     if (over <= 0f) {
       return false;
     }
+    return over > roomAt(t, store);
+  }
+
+  // Room in the hold for this good once the goods sent before it have gone.
+  private static float roomAt(TickSheet t, TickSheet.Store store) {
     boolean tanks = inTanks(store.good);
     float room = holdLeft(t, tanks);
-    if (Float.isInfinite(room)) {
-      return false;
+    if (Float.isInfinite(room) || tanks) {
+      return room;
     }
-    if (!tanks) {
-      for (TickSheet.Store ahead : t.stores.values()) {
-        if (ahead == store || room < over) {
-          break;
-        }
-        if (!inTanks(ahead.good) && StoreFlags.has(t.s.flags(ahead.good), StoreFlags.OUT)) {
-          room -= surplus(t, ahead);
-        }
+    for (TickSheet.Store ahead : t.stores.values()) {
+      if (ahead == store || room <= 0f) {
+        break;
+      }
+      if (!inTanks(ahead.good)) {
+        room -= toSend(t, ahead);
       }
     }
-    return over > room;
+    return Math.max(0f, room);
   }
 
   static void closeHold(TickSheet t) {
@@ -277,9 +398,11 @@ public final class Stores {
     return value(t.fitKept, good) + value(t.outKept, good);
   }
 
+  // What Take and Sell from cargo may still use this tick: cargo above the fleet reserve, and
+  // with Keep in cargo above the Keep amount too.
   static float spareLeft(TickSheet t, String good) {
     return Math.max(0f,
-        t.s.cargoSpare(good) - value(t.fromCargo, good) - value(t.soldFromCargo, good));
+        t.s.cargoTakeable(good) - value(t.fromCargo, good) - value(t.soldFromCargo, good));
   }
 
   private static float shortOf(float target, float stock, float spare) {
@@ -324,7 +447,7 @@ public final class Stores {
       if (!StoreFlags.has(s.flags(store.good), StoreFlags.IN)) {
         continue;
       }
-      float take = shortOf(store.target, s.stock(store.good), s.cargoSpare(store.good));
+      float take = shortOf(store.target, s.stock(store.good), s.cargoTakeable(store.good));
       if (take > 0f) {
         out.put(store.good, Float.valueOf(take));
       }
