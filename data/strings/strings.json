@@ -1286,6 +1286,7 @@
     "gd_move_from": "Move now: %s from cargo",
     "gd_move_none": "Nothing to move",
     "gd_move_tip": "Does the orders for %s once, now, as the next economy tick would.",
+    "gd_move_none_tip": "Its orders would move nothing right now.",
     "gd_on_tip": "On. Click to turn it off.",
     "gd_off_tip": "Off. Click to turn it on.",
     "gd_chosen": "Chosen.",

@@ -184,6 +184,10 @@ public final class NomadGoodsActions {
           data.setStoreFlags(good, toggled(flags, StoreFlags.DISTRIBUTE));
         }
         break;
+      case MOVE:
+        // Does nothing while the Flotilla is detached or paused (NomadModel.moveNow checks).
+        NomadModel.moveNow(data, good);
+        break;
       default:
         break;
     }

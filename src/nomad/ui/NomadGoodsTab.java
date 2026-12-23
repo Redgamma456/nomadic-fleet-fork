@@ -1005,17 +1005,27 @@ public final class NomadGoodsTab {
 
   private static void moveButton(CustomPanelAPI own, float x, float y, float w,
       final NomadGoodsView.Row r, final NomadFlotillaView f) {
+    // What the orders would move now: above 0 to cargo, below 0 from cargo. Only the open good's
+    // is worked out, on a copy of the state.
+    float units = f.live ? Stores.moveNow(f.state.copy(), r.good, f.catalog, f.rules, f.shared)
+        : 0f;
+    String word = units >= 0.5f ? NomadGoodsView.text("gd_move_to", NomadPanelFigures.heads(units))
+        : units <= -0.5f ? NomadGoodsView.text("gd_move_from", NomadPanelFigures.heads(-units))
+        : NomadGoodsView.text("gd_move_none");
+    final boolean moves = f.live && Math.abs(units) >= 0.5f;
     TooltipMakerAPI cell = NomadCell.element(own, w, BUTTON_H);
-    ButtonAPI b = cell.addButton(NomadGoodsView.text("gd_move_none"),
+    ButtonAPI b = cell.addButton(NomadText.fit(word, w - 2f * PAD, NomadUi.BUTTON),
         NomadGoodsActions.id(NomadGoodsActions.Verb.MOVE, r.good), NomadUi.text(),
         NomadUi.dark(), Alignment.MID, CutStyle.NONE, w, BUTTON_H, 0f);
-    NomadUi.setEnabledSayingWhy(b, false);
+    NomadUi.setEnabledSayingWhy(b, moves);
     cell.addTooltipToPrevious(NomadTip.guard(new NomadTip() {
       @Override
       public void createTooltip(TooltipMakerAPI t, boolean expanded, Object param) {
         t.addPara(NomadGoodsView.text("gd_move_tip"), 0f, NomadUi.hl(), r.name);
         if (!f.live) {
           t.addPara(awayAmount(f), NomadUi.warn(), PAD * 2f);
+        } else if (!moves) {
+          t.addPara(NomadGoodsView.text("gd_move_none_tip"), NomadUi.gray(), PAD * 2f);
         }
       }
     }), TooltipMakerAPI.TooltipLocation.BELOW, false);
