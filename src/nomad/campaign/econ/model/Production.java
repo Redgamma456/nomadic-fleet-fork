@@ -297,6 +297,14 @@ public final class Production {
         line.reason = why;
       }
     }
+    if (Works.MINING_RIG.equals(run.id)) {
+      run.full.clear();
+      for (Map.Entry<String, Float> raw : mined(t, run).entrySet()) {
+        if (outputFull(t, raw.getKey(), raw.getValue().floatValue())) {
+          run.full.put(raw.getKey(), fullWhy(t, raw.getKey()));
+        }
+      }
+    }
   }
 
   static void run(TickSheet t) {
@@ -603,10 +611,13 @@ public final class Production {
     Map<String, Float> mined = mined(t, run);
     boolean any = false;
     WorkStatus.Reason full = WorkStatus.Reason.NO_DEPOSIT;
+    run.full.clear();
     for (Map.Entry<String, Float> raw : mined.entrySet()) {
       if (outputFull(t, raw.getKey(), raw.getValue().floatValue())) {
+        WorkStatus.Reason why = fullWhy(t, raw.getKey());
+        run.full.put(raw.getKey(), why);
         if (full == WorkStatus.Reason.NO_DEPOSIT) {
-          full = fullWhy(t, raw.getKey());
+          full = why;
         }
         continue;
       }

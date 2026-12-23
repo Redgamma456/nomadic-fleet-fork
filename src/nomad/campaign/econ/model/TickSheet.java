@@ -30,6 +30,10 @@ public final class TickSheet {
     public float returnsAtResidents = Float.POSITIVE_INFINITY;
     // One result per production line, in the order of def.lines.
     public final List<LineRun> lineRuns = new ArrayList<LineRun>();
+    // A Mining Rig's mined goods with no room in the latest sub-tick, and why. It skips each one
+    // on its own, so its one line can't name them.
+    public final Map<String, WorkStatus.Reason> full =
+        new LinkedHashMap<String, WorkStatus.Reason>();
 
     WorkRun(String id, int size, WorkSize def) {
       this.id = id;
