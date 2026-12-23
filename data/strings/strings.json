@@ -1121,5 +1121,8 @@
     "ct_office_moved": "Moved %s of %s this month",
     "ct_berths_tip_lent": "Centralised ships lend %s of their free Housing, the Housing their own pops don't use. Flotilla pops living there are still the Flotilla's.",
     "ct_space_tip_carried": "Works carried by ships that are not centralised hold %s of the Space those ships give."
+  },
+  "nomad_goods": {
+    "gd_hist_office_retired": "The Intership Logistics Office aboard %s was retired; %s credits were refunded."
   }
 }

@@ -19,10 +19,6 @@ public final class FlotillaState {
   // On a centralised ship: the pops it lends the Flotilla this tick. The Flotilla pays their
   // upkeep, so the ship's own upkeep leaves them out (Marcus). Not saved.
   public float lentOut;
-  // On the Flotilla: upkeep goods the centralised ships hold past what they keep, which the
-  // Flotilla's upkeep may take when its own store runs short. Not saved.
-  public Map<String, Float> shipSpare = new LinkedHashMap<String, Float>();
-
   // The commodities rework (#22). None of these are saved; the state is rebuilt every tick.
   // On a centralised ship: it keeps only its working stock (its minimums) aboard, draws that
   // from supply and hands over what it makes above it.
@@ -164,7 +160,6 @@ public final class FlotillaState {
     c.lentSpace = lentSpace;
     c.lentBerths = lentBerths;
     c.lentOut = lentOut;
-    c.shipSpare.putAll(shipSpare);
     c.ship = ship;
     c.toStockpile = toStockpile;
     c.supply.putAll(supply);

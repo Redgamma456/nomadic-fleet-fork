@@ -19,6 +19,7 @@ import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.EconConstants;
 import nomad.campaign.econ.NomadCapacity;
 import nomad.campaign.econ.ShellRules;
+import nomad.campaign.econ.model.FleetRound;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
@@ -138,7 +139,8 @@ public final class NomadModel {
       s.lentPops = lent.pops;
       s.lentSpace = lent.space;
       s.lentBerths = lent.berths;
-      s.shipSpare.putAll(lent.spare);
+      s.shipsNeed.putAll(lent.need);
+      s.lentSaleUnits = lent.saleUnits;
     }
     s.foundingSpace = nomad.campaign.econ.model.Capacity.foundingSpace(NomadEcon.constants());
     if (s.detached) {
@@ -180,9 +182,10 @@ public final class NomadModel {
       if (target > 0f) {
         s.target.put(good, Float.valueOf(target));
       }
+      s.keep.put(good, Float.valueOf(data.getCargoKeep(good)));
       if (attached) {
-        s.cargoSpare.put(good, Float.valueOf(NomadCargoShares.spareFor(data,
-            NomadCargoShares.FLOTILLA, good, cargoSpare(carrier, good))));
+        s.cargoSpare.put(good, Float.valueOf(cargoSpare(carrier, good)));
+        s.cargoHeld.put(good, Float.valueOf(carrier.getCargo().getCommodityQuantity(good)));
       }
     }
     if (attached) {
@@ -300,9 +303,8 @@ public final class NomadModel {
       boolean attached = !s.detached && carrier != null && carrier.isPlayerFleet();
       if (attached) {
         moveCargo(carrier.getCargo(), GlueRules.cargoNet(sheet));
-        NomadCargoShares.record(data, NomadCargoShares.FLOTILLA, sheet.toCargo, sheet.fromCargo);
-        NomadColonies.takeForFlotilla(data, carrier, sheet.fromShips);
       }
+      data.addMonthMoves(sheet.toCargo, sheet.fromCargo, sheet.sold, sheet.cargoSold);
       payCredits(sheet);
       for (Map.Entry<String, Float> e : GlueRules.creditUpkeep(sheet).entrySet()) {
         payUpkeep(WORK_NODE_PREFIX + "upkeep_" + e.getKey(), workName(e.getKey(), sheet.catalog),
@@ -453,10 +455,15 @@ public final class NomadModel {
       boolean fuel = Commod.FUEL.equals(good);
       TickSheet.Store store = sheet.stores.get(good);
       float held = stores.getCommodityQuantity(good) + data.getStorageRemainder(good);
+      // The rest goes to cargo under Output to cargo, or under Keep in cargo up to its amount.
+      StoreFlags.Cargo rule = StoreFlags.cargo(sheet.s.flags(good));
+      float room = fuel ? fuelRoom : cargoRoom;
+      if (rule == StoreFlags.Cargo.KEEP && hold != null) {
+        room = Math.min(room, Math.max(0f, data.getCargoKeep(good)
+            - hold.getCommodityQuantity(good)));
+      }
       float[] placed = ShellRules.place(e.getValue().floatValue(), held,
-          store == null ? 0f : store.target,
-          hold != null && StoreFlags.has(sheet.s.flags(good), StoreFlags.OUT),
-          fuel ? fuelRoom : cargoRoom);
+          store == null ? 0f : store.target, hold != null && rule != StoreFlags.Cargo.NONE, room);
       if (placed[0] > 0f) {
         stock.put(good, Float.valueOf(held + placed[0]));
       }
@@ -471,6 +478,7 @@ public final class NomadModel {
     }
     if (!out.isEmpty()) {
       moveCargo(hold, out);
+      data.addMonthMoves(out, null, null, null);
     }
     if (!stock.isEmpty()) {
       writeStores(data, stock);
@@ -514,13 +522,6 @@ public final class NomadModel {
     }
   }
 
-  public static TickSheet runTick(NomadFleetData data, CampaignFleetAPI fleet, float elapsedDays) {
-    TickSheet sheet = FlotillaTick.tick(snapshot(data, fleet, elapsedDays), catalog(), rules(),
-        NomadEcon.constants());
-    apply(data, sheet, fleet);
-    return sheet;
-  }
-
   public static TickSheet economyTick(NomadFleetData data) {
     CampaignFleetAPI fleet = flotillaFleet();
     data.setPaused(fleet == null);
@@ -537,16 +538,30 @@ public final class NomadModel {
     if (data.isFoundingStoresSeeded()) {
       NomadCqFurnishing.markFounded();
     }
-    TickSheet sheet = runTick(data, fleet, seated ? 0f : elapsedDays(data));
+    // The round (#22): the ships tick first, drawing from and handing over to the stockpile,
+    // then the Flotilla with their output arriving.
+    List<NomadColonies.Aboard> ships = NomadColonies.forRound(data);
+    FleetRound round = FleetRound.run(snapshot(data, fleet, seated ? 0f : elapsedDays(data)),
+        NomadColonies.states(ships), catalog(), rules(), NomadEcon.constants());
+    NomadColonies.applyRound(data, ships, round.ships);
+    apply(data, round.flotilla, fleet);
     data.setLastTickTimestamp(now);
-    return sheet;
+    return round.flotilla;
   }
 
+  // At founding: each amount at least the founding amount (the Hearth start may have set more),
+  // and a new game's orders for every good.
   public static void openStores(NomadFleetData data) {
     Map<String, Float> targets = GlueRules.foundingTargets(NomadEcon.constants().foundingStoreTarget);
     for (Map.Entry<String, Float> e : targets.entrySet()) {
-      data.setStoreTarget(e.getKey(), e.getValue().floatValue());
+      data.setStoreTarget(e.getKey(),
+          Math.max(data.getStoreTarget(e.getKey()), e.getValue().floatValue()));
     }
+    for (String good : Commod.STORED) {
+      data.setStoreFlags(good, GlueRules.foundingFlags(good));
+      data.setCargoKeep(good, 0f);
+    }
+    data.setGoodsModel(1);
   }
 
   public static boolean seatFoundersNow(NomadFleetData data) {
@@ -622,9 +637,39 @@ public final class NomadModel {
     if (!moved.isEmpty()) {
       moveCargo(carrier.getCargo(), take);
       writeStores(data, stock);
+      data.addMonthMoves(null, moved, null, null);
       data.markChanged();
     }
     return moved;
+  }
+
+  // Move now (#22): one good's cargo orders once, now, as the next tick would (Take from cargo,
+  // then the cargo choice). Returns the units moved: above 0 went to cargo, below 0 came from it.
+  // Nothing while the Flotilla is detached or paused.
+  public static float moveNow(NomadFleetData data, String good) {
+    CampaignFleetAPI carrier = carrier(null);
+    if (data == null || carrier == null || !Commod.STORED.contains(good)) {
+      return 0f;
+    }
+    FlotillaState s = snapshot(data, carrier, 0f);
+    if (!s.flagsAct()) {
+      return 0f;
+    }
+    float units = Stores.moveNow(s, good, catalog(), rules(), NomadEcon.constants());
+    if (Math.abs(units) <= GlueRules.EPS) {
+      return 0f;
+    }
+    Map<String, Float> moved = new LinkedHashMap<String, Float>();
+    moved.put(good, Float.valueOf(Math.abs(units)));
+    Map<String, Float> net = new LinkedHashMap<String, Float>();
+    net.put(good, Float.valueOf(units));
+    Map<String, Float> stock = new LinkedHashMap<String, Float>();
+    stock.put(good, Float.valueOf(Math.max(0f, s.stock(good) - units)));
+    moveCargo(carrier.getCargo(), net);
+    writeStores(data, stock);
+    data.addMonthMoves(units > 0f ? moved : null, units < 0f ? moved : null, null, null);
+    data.markChanged();
+    return units;
   }
 
   public static void charge(float credits) {

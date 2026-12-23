@@ -264,7 +264,8 @@ public final class Stores {
   }
 
   // Where the surplus of a good at its amount goes. CARGO_FULL and NOWHERE stop the lines that
-  // make it.
+  // make it: on the Flotilla (the same test as Production.outputFull) and, through
+  // FlotillaState.shut, on the ships that hand it over.
   public enum Outlet {
     BELOW,
     SELLS,
@@ -287,21 +288,24 @@ public final class Stores {
     if (!t.s.flagsAct()) {
       return t.s.detached && sells ? Outlet.SELLS : Outlet.NOWHERE;
     }
+    StoreFlags.Cargo rule = StoreFlags.cargo(flags);
+    if (rule == StoreFlags.Cargo.OUTPUT) {
+      if (holdKeepsIn(t, store)) {
+        return Outlet.CARGO_FULL;
+      }
+      return sells ? Outlet.SELLS : Outlet.TO_CARGO;
+    }
     if (sells) {
-      return Outlet.SELLS;
+      // Sales that can't keep up leave a whole unit over the amount.
+      return surplus(t, store) >= 1f - EPS ? Outlet.NOWHERE : Outlet.SELLS;
     }
-    float room = roomAt(t, store);
-    switch (StoreFlags.cargo(flags)) {
-      case OUTPUT:
-        return room >= 1f ? Outlet.TO_CARGO : Outlet.CARGO_FULL;
-      case KEEP:
-        if (keepWhole(t, good) < 1f) {
-          return Outlet.NOWHERE;
-        }
-        return room >= 1f ? Outlet.TO_CARGO : Outlet.CARGO_FULL;
-      default:
-        return Outlet.NOWHERE;
+    if (rule == StoreFlags.Cargo.KEEP) {
+      if (keepFull(t, store)) {
+        return keepHeldByRoom(t, store) ? Outlet.CARGO_FULL : Outlet.NOWHERE;
+      }
+      return Outlet.TO_CARGO;
     }
+    return Outlet.NOWHERE;
   }
 
   // ---------- centralised ships
@@ -378,8 +382,13 @@ public final class Stores {
   }
 
   // A ship's line stops when what it holds above working stock, and this step's output, is more
-  // than it may hand over.
+  // than it may hand over. It never stops while the ship holds less than its own working stock
+  // of the good: a farm keeps its own pops fed. The overflow stays aboard and leaves at the next
+  // hand-over.
   static boolean shipFull(TickSheet t, TickSheet.Store store, float made) {
+    if (t.stock(store.good) + EPS < store.minTarget) {
+      return false;
+    }
     float above = Math.max(0f, t.stock(store.good) - store.minTarget);
     return above + made > shipOutlet(t, store) + EPS;
   }

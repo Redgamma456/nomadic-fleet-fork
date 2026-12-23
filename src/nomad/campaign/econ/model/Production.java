@@ -547,9 +547,7 @@ public final class Production {
   }
 
   private static boolean brokerageRuns(TickSheet t) {
-    TickSheet.WorkRun brokerage = t.runs.get(Works.BROKERAGE);
-    return brokerage != null && brokerage.def != null && brokerage.status == WorkStatus.RUNNING
-        || t.s.lentSaleUnits > 0f;
+    return Brokerage.sells(t);
   }
 
   private static float lineDraw(String workId, WorkSize.Line line, float efficiency,

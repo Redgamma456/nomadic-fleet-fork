@@ -34,9 +34,13 @@ public final class FlotillaTick {
     }
     n.stock.clear();
     n.stock.putAll(t.stock);
+    // The ships' output arrived this tick; the next round sets its own.
+    n.arriving.clear();
     for (Map.Entry<String, Float> e : GlueRules.cargoNet(t).entrySet()) {
       n.cargoSpare.put(e.getKey(),
           Float.valueOf(Math.max(0f, s.cargoSpare(e.getKey()) + e.getValue().floatValue())));
+      n.cargoHeld.put(e.getKey(),
+          Float.valueOf(Math.max(0f, s.cargoHeld(e.getKey()) + e.getValue().floatValue())));
       if (Stores.inTanks(e.getKey())) {
         n.fuelRoom -= e.getValue().floatValue();
       } else {

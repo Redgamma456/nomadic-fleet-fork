@@ -5,8 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import nomad.campaign.econ.Commod;
-import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.WorkState;
 
 // The colony aboard one centralised ship: its own pops, stores and Works, kept in NomadFleetData
@@ -19,11 +17,17 @@ public class NomadColony {
   private float pops;
   // Whole units and remainders together, as the tick keeps them.
   private Map<String, Float> stock;
+  // Retired by the commodities rework (#22); kept so saves that hold it still load. The
+  // migration reads the targets once (takeOldTargets); the stockpile's orders are fleet-wide.
+  @SuppressWarnings("unused")
   private Map<String, Float> targets;
+  @SuppressWarnings("unused")
   private Map<String, Integer> flags;
   // Marines in training on the ship's Barracks (part of a marine). Absent in older saves: 0.
   private float marinesPending;
-  // Units this ship's Logistics Office moved this month (reset at month end).
+  // Retired by the commodities rework (#22) with the Logistics Office; kept so saves that hold
+  // it still load.
+  @SuppressWarnings("unused")
   private float officeMoved;
   private List<WorkState> works;
   private int workOrderSeq;
@@ -81,45 +85,12 @@ public class NomadColony {
     stock.put(good, Float.valueOf(Math.max(0f, stock(good) + units)));
   }
 
-  public float target(String good) {
-    Float v = targets == null ? null : targets.get(good);
-    return v == null ? 0f : v.floatValue();
-  }
-
-  public void setTarget(String good, float units) {
-    if (!Commod.STORED.contains(good)) {
-      return;
-    }
-    if (targets == null) {
-      targets = new LinkedHashMap<String, Float>();
-    }
-    targets.put(good, Float.valueOf(Math.max(0f, units)));
-  }
-
-  public int flags(String good) {
-    return StoreFlags.of(flags == null ? null : flags.get(good));
-  }
-
-  public void setFlags(String good, int value) {
-    if (!Commod.STORED.contains(good)) {
-      return;
-    }
-    if (flags == null) {
-      flags = new LinkedHashMap<String, Integer>();
-    }
-    flags.put(good, Integer.valueOf(value));
-  }
-
-  public float getOfficeMoved() {
-    return officeMoved;
-  }
-
-  public void addOfficeMoved(float units) {
-    officeMoved = Math.max(0f, officeMoved + units);
-  }
-
-  public void resetOfficeMoved() {
-    officeMoved = 0f;
+  // The ship's targets from before the commodities rework, once, for the migration: returns
+  // them (null if there are none) and drops them from the save.
+  public Map<String, Float> takeOldTargets() {
+    Map<String, Float> old = targets;
+    targets = null;
+    return old;
   }
 
   public float getMarinesPending() {

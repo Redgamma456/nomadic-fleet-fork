@@ -87,6 +87,13 @@ public final class GlueRules {
     return out;
   }
 
+  // A new game's orders for a good (Marcus, #22): Output to cargo and Hand out for every good;
+  // Take from cargo only for the pops' goods (food, domestic and luxury goods).
+  public static int foundingFlags(String good) {
+    int flags = StoreFlags.OUT | StoreFlags.DISTRIBUTE;
+    return Upkeep.GOODS.contains(good) ? flags | StoreFlags.IN : flags;
+  }
+
   public static List<WorkState> defined(List<WorkState> saved, WorkCatalog catalog) {
     List<WorkState> out = new ArrayList<WorkState>();
     boolean keepAll = catalog == null || catalog.isEmpty();

@@ -121,14 +121,15 @@ public final class TickSheet {
 
   public final Map<String, Float> fromCargo = new LinkedHashMap<String, Float>();
   public final Map<String, Float> toCargo = new LinkedHashMap<String, Float>();
-  // Upkeep goods the Flotilla took from centralised ships' spare this tick.
-  public final Map<String, Float> fromShips = new LinkedHashMap<String, Float>();
   // On a centralised ship: its working stock drawn this tick (from the stockpile, or from cargo
   // in cargo mode), and what it handed over above it.
   public final Map<String, Float> drawn = new LinkedHashMap<String, Float>();
   public final Map<String, Float> delivered = new LinkedHashMap<String, Float>();
   public final Map<String, Float> sold = new LinkedHashMap<String, Float>();
   public final Map<String, Float> soldFromCargo = new LinkedHashMap<String, Float>();
+  // Units the Brokerage sold from cargo. soldFromCargo is what left cargo for them, in whole
+  // units: the stockpile's fraction makes up the difference.
+  public final Map<String, Float> cargoSold = new LinkedHashMap<String, Float>();
   public final Map<String, Float> lost = new LinkedHashMap<String, Float>();
   public float saleCredits;
   public float credits;

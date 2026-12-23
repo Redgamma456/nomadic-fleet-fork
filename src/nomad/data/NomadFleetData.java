@@ -254,24 +254,100 @@ public class NomadFleetData {
 
   private Map<String, Float> storageRemainder;
 
-  // Per store id ("flotilla" or a centralised ship's member id) and good: how much of the
-  // fleet's cargo that store sent Out (CargoShares). With the cargo seen after the last tick's
-  // moves, so the fleet's use since then can be counted against the shares first.
+  // Retired by the commodities rework (#22); kept so saves that hold it still load. The
+  // migration sets both to null so the save drops the data.
+  @SuppressWarnings("unused")
   private Map<String, Map<String, Float>> cargoShares;
+  @SuppressWarnings("unused")
   private Map<String, Float> lastCargo;
 
-  public Map<String, Map<String, Float>> getCargoShares() {
-    if (cargoShares == null) {
-      cargoShares = new LinkedHashMap<String, Map<String, Float>>();
-    }
-    return cargoShares;
+  public void dropCargoShares() {
+    cargoShares = null;
+    lastCargo = null;
   }
 
-  public Map<String, Float> getLastCargo() {
-    if (lastCargo == null) {
-      lastCargo = new LinkedHashMap<String, Float>();
+  // The commodities rework (#22): 0 before it, 1 after. The migration runs while it is 0.
+  private int goodsModel;
+  // Keep in cargo: the amount per good cargo is topped up to.
+  private Map<String, Float> cargoKeep;
+  // This month's moves per good for the whole fleet (the Flotilla, and ships in cargo mode):
+  // to cargo, from cargo, sold from the stockpile, sold from cargo. Reset at month end.
+  private Map<String, Float> monthToCargo;
+  private Map<String, Float> monthFromCargo;
+  private Map<String, Float> monthSold;
+  private Map<String, Float> monthSoldFromCargo;
+
+  public int getGoodsModel() {
+    return goodsModel;
+  }
+
+  public void setGoodsModel(int model) {
+    goodsModel = model;
+  }
+
+  public float getCargoKeep(String good) {
+    Float v = cargoKeep == null ? null : cargoKeep.get(good);
+    return v == null ? 0f : v.floatValue();
+  }
+
+  public void setCargoKeep(String good, float units) {
+    if (!Commod.STORED.contains(good)) {
+      return;
     }
-    return lastCargo;
+    if (cargoKeep == null) {
+      cargoKeep = new LinkedHashMap<String, Float>();
+    }
+    cargoKeep.put(good, Float.valueOf(Math.max(0f, units)));
+    allocSerial++;
+  }
+
+  public float getMonthToCargo(String good) {
+    return ledger(monthToCargo, good);
+  }
+
+  public float getMonthFromCargo(String good) {
+    return ledger(monthFromCargo, good);
+  }
+
+  public float getMonthSold(String good) {
+    return ledger(monthSold, good);
+  }
+
+  public float getMonthSoldFromCargo(String good) {
+    return ledger(monthSoldFromCargo, good);
+  }
+
+  public void addMonthMoves(Map<String, Float> toCargo, Map<String, Float> fromCargo,
+      Map<String, Float> sold, Map<String, Float> soldFromCargo) {
+    monthToCargo = addLedger(monthToCargo, toCargo);
+    monthFromCargo = addLedger(monthFromCargo, fromCargo);
+    monthSold = addLedger(monthSold, sold);
+    monthSoldFromCargo = addLedger(monthSoldFromCargo, soldFromCargo);
+  }
+
+  public void resetMonthMoves() {
+    monthToCargo = null;
+    monthFromCargo = null;
+    monthSold = null;
+    monthSoldFromCargo = null;
+  }
+
+  private static float ledger(Map<String, Float> month, String good) {
+    Float v = month == null ? null : month.get(good);
+    return v == null ? 0f : v.floatValue();
+  }
+
+  private static Map<String, Float> addLedger(Map<String, Float> month, Map<String, Float> add) {
+    if (add == null || add.isEmpty()) {
+      return month;
+    }
+    Map<String, Float> out = month == null ? new LinkedHashMap<String, Float>() : month;
+    for (Map.Entry<String, Float> e : add.entrySet()) {
+      if (e.getValue() != null && e.getValue().floatValue() > 0f) {
+        out.put(e.getKey(), Float.valueOf(ledger(out, e.getKey()) + e.getValue().floatValue()));
+      }
+    }
+    return out;
   }
 
   public float getStorageRemainder(String c) {

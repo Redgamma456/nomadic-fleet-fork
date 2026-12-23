@@ -195,9 +195,10 @@ public class HearthGrant implements EveryFrameScript {
     preinstall(colony, Works.HYDROPONIC_FARM, FARM_SIZE, catalog);
     preinstall(colony, Works.MINING_RIG, RIG_SIZE, catalog);
     colony.setPops(POPS);
-    colony.addStock(Commod.FOOD, FOOD);
-    // Held as the store's target, so Out does not send the three months to cargo.
-    colony.setTarget(Commod.FOOD, FOOD);
+    // The three months of food go to the stockpile, held by its amount so Output to cargo does
+    // not send them on. Founding, a frame later, keeps the larger amount.
+    NomadModel.changeStore(data, Commod.FOOD, FOOD);
+    data.setStoreTarget(Commod.FOOD, Math.max(data.getStoreTarget(Commod.FOOD), FOOD));
     NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_enabled",
         hearth.getShipName(), String.valueOf(Math.round(POPS))));
     log("the Hearth is centralised with " + colony.getWorks().size() + " Works and "

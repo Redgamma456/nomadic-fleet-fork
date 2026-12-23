@@ -55,7 +55,7 @@ public final class Brokerage {
       return 0f;
     }
     float own = runs(t) ? unitsPerMonth(t.run(Works.BROKERAGE).def, t.efficiency) : 0f;
-    return own + Math.max(0f, t.s.lentSaleUnits);
+    return own + (t.s.detached ? 0f : Math.max(0f, t.s.lentSaleUnits));
   }
 
   // A Brokerage, own or lent, sells for the Flotilla this tick.
@@ -132,6 +132,7 @@ public final class Brokerage {
       if (taken > 0f) {
         Stores.add(t.soldFromCargo, good, taken);
       }
+      Stores.add(t.cargoSold, good, units);
       t.saleCredits += units * price;
       capacity -= units;
     }

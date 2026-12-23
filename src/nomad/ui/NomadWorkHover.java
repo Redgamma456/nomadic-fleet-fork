@@ -826,8 +826,6 @@ public final class NomadWorkHover {
       return NomadStrings.get("nomad_flotilla", "hover_param_insure_frac_survival");
     }
     switch (param) {
-      case Works.PARAM_TRANSFER_UNITS:
-        return NomadStrings.get("nomad_flotilla", "hover_param_transfer_units");
       case Works.PARAM_UPKEEP_CREDITS:
         return NomadStrings.get("nomad_flotilla", "hover_param_upkeep_credits");
       case "survey_mult":

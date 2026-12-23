@@ -108,13 +108,6 @@ public final class NomadNeedsTip {
       String lent = NomadHomeFigures.whole(sheet.s.lentOut);
       para(t, NomadCentralTab.text("ct_upkeep_tip_lent_out", lent), PAD * 2f, NomadUi.hl(), lent);
     }
-    for (Upkeep.Line line : r.lines()) {
-      if (!view.isShip() && !line.off && line.ships >= 0.5f) {
-        String ships = NomadHomeFigures.whole(line.ships);
-        para(t, NomadCentralTab.text("ct_upkeep_tip_ships", NomadUi.commodityName(line.good),
-            ships), PAD, NomadUi.hl(), ships);
-      }
-    }
     t.addPara(NomadStrings.get("nomad_flotilla", "needs_tip_off"), NomadUi.gray(), PAD * 2f);
   }
 

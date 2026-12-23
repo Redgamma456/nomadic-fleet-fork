@@ -63,7 +63,8 @@ public final class Works {
 
   // The Hearth's unique Work, only ever pre-installed on it (centralised ships).
   public static final String HEART_OF_THE_FLEET = "heart_of_the_fleet";
-  // Built only on a centralised ship: moves goods between stores (Marcus 2026-12-23).
+  // Retired by the commodities rework (#22): its rows are gone; kept so the migration can find
+  // and refund offices in old saves.
   public static final String INTERSHIP_LOGISTICS_OFFICE = "intership_logistics_office";
 
   public static final List<String> PRODUCTION = Collections.unmodifiableList(Arrays.asList(
@@ -110,8 +111,6 @@ public final class Works {
   // A floor on global efficiency for this Work alone: its output and input draw never fall
   // below it, whatever the upkeep tier.
   public static final String PARAM_MIN_EFFICIENCY = "min_efficiency";
-  // Units of goods a Logistics Office can move between stores a month, all goods together.
-  public static final String PARAM_TRANSFER_UNITS = "transfer_units";
   // Credits a Work costs each month while built and not mothballed.
   public static final String PARAM_UPKEEP_CREDITS = "upkeep_credits";
   public static final String PARAM_BERTHS = "berths";
