@@ -268,8 +268,15 @@ final class NomadGoodsView {
     r.used = g.used;
     r.net = g.net;
     r.outlet = g.outlet;
-    r.outlook = outlookText(g.outlook, good);
-    r.outlookLevel = g.outlook.level;
+    GoodsFigures.Outlook outlook = g.outlook;
+    if (flotilla.paused) {
+      // The standing sheet reads the orders as if they acted; while paused nothing leaves, so
+      // no word says where the surplus goes.
+      outlook = GoodsFigures.outlook(g.stockpileNet, g.stockpile, g.amount, null, g.idleShort(),
+          g.idleFull(), g.made > SMALL || g.used > SMALL);
+    }
+    r.outlook = outlookText(outlook, good);
+    r.outlookLevel = outlook.level;
 
     flotillaLines(r, g);
     boolean shipWorks = false;
@@ -430,7 +437,7 @@ final class NomadGoodsView {
     if (r.cut) {
       r.warnings.add(text("gd_warn_cut", NomadPanelFigures.heads(r.amount)));
     }
-    if (r.outlet == Stores.Outlet.CARGO_FULL) {
+    if (!flotilla.paused && r.outlet == Stores.Outlet.CARGO_FULL) {
       r.warnings.add(text(Commod.FUEL.equals(r.good) ? "gd_warn_tanks_full"
           : "gd_warn_cargo_full"));
     }
