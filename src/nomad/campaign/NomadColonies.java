@@ -51,6 +51,9 @@ import nomad.data.NomadFleetData;
 // makes (FleetRound), or trades with your cargo while the stockpile is out of reach. It ticks
 // only while its ship is in the player's fleet, before the Flotilla's tick, whether the Flotilla
 // is paused or detached or not.
+// Supercapitals (#44, the arkship) are colonies of the same kind with no choice in it: the colony
+// opens by itself, never closes, and its Space and Housing are fixed for the hull. They carry no
+// nomad_centralised, so they keep all of their cargo and crew quarters.
 public final class NomadColonies {
 
   private NomadColonies() {
@@ -80,6 +83,10 @@ public final class NomadColonies {
     return m != null && NomadCapacityUtil.isCentralised(m.getVariant());
   }
 
+  public static boolean isSupercapital(FleetMemberAPI m) {
+    return m != null && NomadCapacityUtil.supercapital(m.getVariant()) != null;
+  }
+
   public static boolean isCapital(FleetMemberAPI m) {
     ShipHullSpecAPI spec = m == null ? null : m.getHullSpec();
     return spec != null && spec.getHullSize() == HullSize.CAPITAL_SHIP && !m.isFighterWing();
@@ -92,7 +99,12 @@ public final class NomadColonies {
   }
 
   // A centralised ship's colony gets all of it: Space = cargo, Housing = max crew, by figures().
+  // A supercapital's has its hull's own.
   public static NomadCapacity.Capacity ownCapacity(FleetMemberAPI m) {
+    NomadCapacity.Capacity fixed = NomadCapacityUtil.supercapital(m.getVariant());
+    if (fixed != null) {
+      return fixed;
+    }
     float[] f = figures(m);
     return new NomadCapacity.Capacity(f[0], f[1]);
   }
@@ -132,7 +144,7 @@ public final class NomadColonies {
   }
 
   public static boolean eligible(FleetMemberAPI m) {
-    return isCapital(m) && figure(m) + 1e-3f >= ELIGIBLE_AT;
+    return isCapital(m) && !isSupercapital(m) && figure(m) + 1e-3f >= ELIGIBLE_AT;
   }
 
   // The Centralised tab's list: eligible capitals in the player's fleet, and any already
@@ -144,6 +156,20 @@ public final class NomadColonies {
     }
     for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
       if (isCentralised(m) || eligible(m)) {
+        out.add(m);
+      }
+    }
+    return out;
+  }
+
+  // The Supercapital tab's list.
+  public static List<FleetMemberAPI> supercapitals(CampaignFleetAPI fleet) {
+    List<FleetMemberAPI> out = new ArrayList<FleetMemberAPI>();
+    if (fleet == null || fleet.getFleetData() == null) {
+      return out;
+    }
+    for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+      if (isSupercapital(m)) {
         out.add(m);
       }
     }
@@ -353,6 +379,7 @@ public final class NomadColonies {
     if (data == null || fleet == null || fleet.getFleetData() == null) {
       return out;
     }
+    keepSupercapitals(data);
     keepMarks(data, fleet);
     for (NomadColony c : new ArrayList<NomadColony>(data.getColonies().values())) {
       FleetMemberAPI m = member(fleet, c.getMemberId());
@@ -435,9 +462,28 @@ public final class NomadColonies {
   private static void keepMarks(NomadFleetData data, CampaignFleetAPI fleet) {
     for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
       boolean marked = isCentralised(m);
-      boolean colony = data.getColony(m.getId()) != null;
+      boolean colony = data.getColony(m.getId()) != null && !isSupercapital(m);
       if (marked != colony) {
         setMark(m, colony);
+      }
+    }
+  }
+
+  // Every supercapital in the player's fleet has its colony. One that was centralised before it
+  // counted as a supercapital keeps that colony and loses the mark. Called on load, before each
+  // round and when the Flotilla screen is drawn. Not before the Flotilla is founded: HearthGrant
+  // opens the Hearth's colony itself, with its Works.
+  public static void keepSupercapitals(NomadFleetData data) {
+    if (data == null || !data.isFounded()) {
+      return;
+    }
+    for (FleetMemberAPI m : supercapitals(playerFleet())) {
+      if (data.getColony(m.getId()) == null) {
+        open(data, m);
+        NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_super",
+            m.getShipName()));
+      } else if (isCentralised(m)) {
+        setMark(m, false);
       }
     }
   }
@@ -503,7 +549,8 @@ public final class NomadColonies {
     }
   }
 
-  // Marks the ship and opens a colony for it, with the Works the ship carries. No pops move.
+  // Opens a colony for the ship, with the Works the ship carries, and marks the ship unless it is
+  // a supercapital. No pops move.
   public static NomadColony open(NomadFleetData data, FleetMemberAPI m) {
     NomadColony c = data.getColony(m.getId());
     if (c == null) {
@@ -519,7 +566,7 @@ public final class NomadColonies {
         }
       }
     }
-    setMark(m, true);
+    setMark(m, !isSupercapital(m));
     data.markChanged();
     return c;
   }

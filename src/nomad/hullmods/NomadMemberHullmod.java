@@ -5,6 +5,7 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadCapacityUtil;
 import nomad.campaign.NomadDedication;
 import nomad.campaign.NomadManager;
 import nomad.campaign.NomadSettings;
@@ -19,10 +20,10 @@ public class NomadMemberHullmod extends NomadHullmodBase {
   }
 
   static void applyDedication(MutableShipStatsAPI stats, String id, String suppliesKey) {
-    // A centralised ship's cargo and crew go to its own colony (NomadCentralisedHullmod); the
-    // Nomad hullmod keeps its other effects but converts nothing, so nothing counts twice.
-    if (stats.getVariant() != null
-        && stats.getVariant().hasHullMod(NomadManager.CENTRALISED_HULLMOD_ID)) {
+    // A centralised ship's cargo and crew go to its own colony (NomadCentralisedHullmod), and a
+    // supercapital keeps its own; the Nomad hullmod keeps its other effects but converts nothing,
+    // so nothing counts twice.
+    if (NomadCapacityUtil.hasOwnColony(stats.getVariant())) {
       stats.getCargoMod().unmodifyMult(id);
       stats.getMaxCrewMod().unmodifyMult(id);
       stats.getSuppliesPerMonth().modifyPercent(id, NomadSettings.getFloat(suppliesKey, 10f));

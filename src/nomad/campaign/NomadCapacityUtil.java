@@ -2,6 +2,11 @@ package nomad.campaign;
 
 import java.util.List;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
@@ -20,6 +25,32 @@ public class NomadCapacityUtil {
   // A centralised ship's cargo and crew go to its own colony, never to the Flotilla.
   public static boolean isCentralised(ShipVariantAPI variant) {
     return variant != null && variant.hasHullMod(NomadManager.CENTRALISED_HULLMOD_ID);
+  }
+
+  // A supercapital's Space and Housing, fixed for its hull (nomad_supercapitals in settings.json)
+  // and apart from its cargo and crew quarters. Null for every other ship.
+  public static NomadCapacity.Capacity supercapital(ShipVariantAPI variant) {
+    ShipHullSpecAPI spec = variant == null ? null : variant.getHullSpec();
+    if (spec == null) {
+      return null;
+    }
+    try {
+      JSONObject all = Global.getSettings().getJSONObject("nomad_supercapitals");
+      // A hull with d-mods has its own id; its base hull id is still the table's.
+      JSONArray row = all.optJSONArray(spec.getHullId());
+      if (row == null) {
+        row = all.optJSONArray(spec.getBaseHullId());
+      }
+      return row == null ? null
+          : new NomadCapacity.Capacity((float) row.getDouble(0), (float) row.getDouble(1));
+    } catch (JSONException e) {
+      return null;
+    }
+  }
+
+  // A centralised ship or a supercapital: its Nomad hullmod converts nothing for the Flotilla.
+  public static boolean hasOwnColony(ShipVariantAPI variant) {
+    return isCentralised(variant) || supercapital(variant) != null;
   }
 
   private static String nomadModId(ShipVariantAPI variant) {
@@ -103,14 +134,14 @@ public class NomadCapacityUtil {
     return held;
   }
 
-  // What a ship that is not centralised gives the Flotilla through its Nomad hullmod; null if
+  // What a ship without a colony of its own gives the Flotilla through its Nomad hullmod; null if
   // it gives nothing.
   private static NomadCapacity.Capacity shipCapacity(FleetMemberAPI m) {
     if (m == null || m.getVariant() == null) {
       return null;
     }
     ShipVariantAPI variant = m.getVariant();
-    if (isCentralised(variant)) {
+    if (hasOwnColony(variant)) {
       return null;
     }
     float[] pair = NomadDedication.of(m, variant);

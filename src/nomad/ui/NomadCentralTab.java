@@ -26,6 +26,7 @@ import nomad.intel.NomadIntel;
 // Top right, a strip of the eligible ships to pick from. Below it, the ship's Works: its
 // centralised industry slots, then its normal Works, built and run with the same cards, panel
 // and build picker. The Work buttons act on the ship (NomadWorkActions via activeShip).
+// The Supercapital tab is the same tab over the supercapitals, with nothing to enable or disable.
 public final class NomadCentralTab {
 
   private NomadCentralTab() {
@@ -53,16 +54,31 @@ public final class NomadCentralTab {
     final String wire = name().toLowerCase(Locale.ROOT);
   }
 
-  // The selected ship's fleet member id. A ship no longer listed falls back to the first one.
-  private static String uiShip;
-  // The open Work card and the build picker, as on the Decentralised tab.
-  private static String uiWork;
-  private static boolean uiPicking;
-  private static boolean uiReveal;
-  private static final NomadFlotillaTab.Scroll HOME = new NomadFlotillaTab.Scroll();
-  private static final NomadFlotillaTab.Scroll WALL = new NomadFlotillaTab.Scroll();
+  // What each of the two tabs has open.
+  private static final class Open {
+    // The selected ship's fleet member id. A ship no longer listed falls back to the first one.
+    String ship;
+    // The open Work card and the build picker, as on the Decentralised tab.
+    String work;
+    boolean picking;
+    boolean reveal;
+    final NomadFlotillaTab.Scroll home = new NomadFlotillaTab.Scroll();
+    final NomadFlotillaTab.Scroll wall = new NomadFlotillaTab.Scroll();
+  }
 
-  // A centralised ship the Work buttons act on.
+  private static final Open CENTRALISED = new Open();
+  private static final Open SUPERCAPITAL = new Open();
+
+  private static boolean onSupercapitals() {
+    NomadIntel intel = NomadIntel.get();
+    return intel != null && NomadIntel.TAB_SUPERCAPITAL.equals(intel.getCurrentTab());
+  }
+
+  private static Open ui() {
+    return onSupercapitals() ? SUPERCAPITAL : CENTRALISED;
+  }
+
+  // A ship with a colony of its own, which the Work buttons act on.
   static final class Ship {
 
     final NomadColony colony;
@@ -74,35 +90,38 @@ public final class NomadCentralTab {
     }
   }
 
-  // The selected ship, while the Centralised tab is open and the ship is centralised and in the
-  // fleet. Null otherwise, and the Work buttons then act on the Flotilla.
+  // The selected ship, while the Centralised or the Supercapital tab is open and the ship has its
+  // colony and is in the fleet. Null otherwise, and the Work buttons then act on the Flotilla.
   static Ship activeShip(NomadFleetData data) {
     NomadIntel intel = NomadIntel.get();
-    if (data == null || uiShip == null || intel == null
-        || !NomadIntel.TAB_CENTRALISED.equals(intel.getCurrentTab())) {
+    String ship = ui().ship;
+    if (data == null || ship == null || intel == null
+        || !(NomadIntel.TAB_CENTRALISED.equals(intel.getCurrentTab()) || onSupercapitals())) {
       return null;
     }
-    NomadColony c = data.getColony(uiShip);
-    FleetMemberAPI m = c == null ? null : NomadColonies.member(NomadColonies.playerFleet(), uiShip);
+    NomadColony c = data.getColony(ship);
+    FleetMemberAPI m = c == null ? null : NomadColonies.member(NomadColonies.playerFleet(), ship);
     return m == null ? null : new Ship(c, m);
   }
 
   public static void saveScroll() {
-    HOME.save();
-    WALL.save();
+    ui().home.save();
+    ui().wall.save();
     NomadFlotillaTab.saveSharedScroll();
   }
 
   static void toggleSelected(String workId) {
-    uiWork = workId == null || workId.isEmpty() || workId.equals(uiWork) ? null : workId;
-    uiReveal = uiWork != null;
+    Open ui = ui();
+    ui.work = workId == null || workId.isEmpty() || workId.equals(ui.work) ? null : workId;
+    ui.reveal = ui.work != null;
   }
 
   static void setPicking(boolean picking) {
-    uiPicking = picking;
+    Open ui = ui();
+    ui.picking = picking;
     if (picking) {
-      uiWork = null;
-      uiReveal = false;
+      ui.work = null;
+      ui.reveal = false;
     }
   }
 
@@ -143,38 +162,44 @@ public final class NomadCentralTab {
     return text(centralised ? "ct_tab_centralised" : "ct_tab_decentralised");
   }
 
+  public static String superLabel() {
+    return text("ct_tab_super");
+  }
+
   // ---------- the tab
 
   public static TooltipMakerAPI build(CustomPanelAPI panel, float width, float bodyHeight,
       NomadIntel intel, NomadFleetData data) {
     float top = NomadTabbedPanels.BODY_TOP;
     CampaignFleetAPI fleet = NomadColonies.playerFleet();
-    List<FleetMemberAPI> ships = NomadColonies.listed(fleet);
+    Open ui = ui();
+    List<FleetMemberAPI> ships = onSupercapitals() ? NomadColonies.supercapitals(fleet)
+        : NomadColonies.listed(fleet);
     FleetMemberAPI selected = null;
     for (FleetMemberAPI m : ships) {
-      if (m.getId().equals(uiShip)) {
+      if (m.getId().equals(ui.ship)) {
         selected = m;
       }
     }
     if (selected == null && !ships.isEmpty()) {
       selected = ships.get(0);
     }
-    uiShip = selected == null ? null : selected.getId();
-    HOME.rest();
-    WALL.rest();
+    ui.ship = selected == null ? null : selected.getId();
+    ui.home.rest();
+    ui.wall.rest();
     NomadTargetRow.releaseAll();
 
     NomadColony c = selected == null || data == null ? null : data.getColony(selected.getId());
     NomadFlotillaView view = c == null ? null
-        : NomadFlotillaView.ofShip(data, c, selected, uiWork, uiPicking);
+        : NomadFlotillaView.ofShip(data, c, selected, ui.work, ui.picking);
     if (view != null) {
-      uiWork = view.selected;
-      uiPicking = view.picking;
+      ui.work = view.selected;
+      ui.picking = view.picking;
     }
 
     NomadGrid.Screen at = NomadGrid.Screen.of(width, bodyHeight);
     if (view != null) {
-      NomadFlotillaTab.home(panel, at, top, view, HOME);
+      NomadFlotillaTab.home(panel, at, top, view, ui.home);
     } else {
       notCentralised(panel, at.home, top, selected, ships.isEmpty());
     }
@@ -184,21 +209,24 @@ public final class NomadCentralTab {
     NomadGrid.Box below = new NomadGrid.Box(at.wall.x, belowY, at.wall.w,
         Math.max(0f, bodyHeight - belowY));
     if (view == null) {
-      TooltipMakerAPI el = panel.createUIElement(below.w, below.h, false);
-      el.addPara(text(selected == null ? "ct_pick" : "ct_off_works"), NomadUi.gray(), 0f);
-      panel.addUIElement(el).inTL(below.x, top + below.y);
+      if (!onSupercapitals()) {
+        TooltipMakerAPI el = panel.createUIElement(below.w, below.h, false);
+        el.addPara(text(selected == null ? "ct_pick" : "ct_off_works"), NomadUi.gray(), 0f);
+        panel.addUIElement(el).inTL(below.x, top + below.y);
+      }
     } else if (view.picking) {
       NomadBuildPicker.build(NomadFlotillaTab.place(panel, below, top), below.w, below.h, view);
     } else {
-      NomadFlotillaTab.wall(panel, below, top, view, NomadColonies.industrySlots(selected), WALL,
-          uiReveal, false);
-      uiReveal = false;
+      NomadFlotillaTab.wall(panel, below, top, view, NomadColonies.industrySlots(selected), ui.wall,
+          ui.reveal, false);
+      ui.reveal = false;
     }
     return null;
   }
 
   // The ship picker: one tile per eligible ship (picture, name, hull, centralised or not), then
-  // credits, Add Work and Enable/Disable centralisation at the right end. Returns its height.
+  // credits, Add Work and Enable/Disable centralisation (not for a supercapital) at the right end.
+  // Returns its height.
   private static float strip(CustomPanelAPI panel, float x, float top, float w,
       List<FleetMemberAPI> ships, FleetMemberAPI selected, NomadColony c,
       NomadFlotillaView view) {
@@ -213,7 +241,7 @@ public final class NomadCentralTab {
     panel.addComponent(row).inTL(x, top);
     if (ships.isEmpty()) {
       TooltipMakerAPI el = NomadCell.element(row, tilesW, h);
-      el.addPara(text("ct_list_none", NomadUi.i(NomadColonies.ELIGIBLE_AT)), NomadUi.gray(), 0f);
+      el.addPara(noShips(), NomadUi.gray(), 0f);
       NomadCell.place(row, el, 0f, 0f);
     }
     for (int i = 0; i < ships.size(); i++) {
@@ -242,8 +270,9 @@ public final class NomadCentralTab {
     words.addPara(NomadText.fit(m.getShipName(), textW, NomadUi.PARA),
         selected ? NomadUi.bright() : NomadUi.hl(), PAD);
     words.addPara(NomadText.fit(hullName(m), textW, NomadUi.PARA), NomadUi.gray(), 0f);
-    words.addPara(text(on ? "ct_tile_on" : "ct_tile_off"), on ? NomadUi.good() : NomadUi.gray(),
-        0f);
+    boolean supercapital = NomadColonies.isSupercapital(m);
+    words.addPara(text(supercapital ? "ct_tile_super" : on ? "ct_tile_on" : "ct_tile_off"),
+        supercapital || on ? NomadUi.good() : NomadUi.gray(), 0f);
     NomadCell.place(row, words, textX, y);
 
     TooltipMakerAPI hit = NomadCell.element(row, TILE_W, TILE_H);
@@ -262,7 +291,7 @@ public final class NomadCentralTab {
     NomadCell.place(row, purse, x, 0f);
 
     float y = BUTTON_H + PAD;
-    String noAdd = view == null ? text("ct_off_works")
+    String noAdd = view == null ? (onSupercapitals() ? noShips() : text("ct_off_works"))
         : !view.live ? view.notLiveReason()
         : view.unbuilt().isEmpty() ? NomadStrings.get("nomad_flotilla", "hover_picker_empty")
         : null;
@@ -270,7 +299,7 @@ public final class NomadCentralTab {
         NomadWorkActions.id(NomadWorkActions.Verb.PICK), noAdd == null, noAdd);
 
     y += BUTTON_H + PAD;
-    if (m == null) {
+    if (m == null || NomadColonies.isSupercapital(m)) {
       return;
     }
     if (c != null) {
@@ -290,8 +319,7 @@ public final class NomadCentralTab {
       FleetMemberAPI m, boolean none) {
     TooltipMakerAPI el = panel.createUIElement(box.w, box.h, true);
     if (m == null) {
-      el.addPara(text(none ? "ct_list_none" : "ct_pick", NomadUi.i(NomadColonies.ELIGIBLE_AT)),
-          NomadUi.gray(), 0f);
+      el.addPara(none ? noShips() : text("ct_pick"), NomadUi.gray(), 0f);
     } else {
       el.addSectionHeading(text("ct_row_name", m.getShipName(), hullName(m)), NomadUi.base(),
           NomadUi.dark(), Alignment.MID, 0f);
@@ -301,6 +329,11 @@ public final class NomadCentralTab {
       el.addPara(text("ct_off_what"), NomadUi.gray(), OPAD);
     }
     panel.addUIElement(el).inTL(box.x, top + box.y);
+  }
+
+  private static String noShips() {
+    return onSupercapitals() ? text("ct_super_none")
+        : text("ct_list_none", NomadUi.i(NomadColonies.ELIGIBLE_AT));
   }
 
   private static String hullName(FleetMemberAPI m) {
@@ -345,12 +378,13 @@ public final class NomadCentralTab {
     }
     String memberId = arg(parts, 0);
     if (verb == Verb.SHIP) {
-      if (!memberId.equals(uiShip)) {
-        uiShip = memberId;
-        uiWork = null;
-        uiPicking = false;
-        HOME.forget();
-        WALL.forget();
+      Open open = ui();
+      if (!memberId.equals(open.ship)) {
+        open.ship = memberId;
+        open.work = null;
+        open.picking = false;
+        open.home.forget();
+        open.wall.forget();
       }
       return true;
     }
@@ -362,8 +396,8 @@ public final class NomadCentralTab {
       NomadColonies.enable(data, m);
     } else if (verb == Verb.DISABLE && data.getColony(memberId) != null) {
       NomadColonies.disable(data, m);
-      uiWork = null;
-      uiPicking = false;
+      ui().work = null;
+      ui().picking = false;
     }
     return true;
   }

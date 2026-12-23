@@ -776,7 +776,7 @@
     "fo_tip_installed": "%s, installed"
   },
   "nomad_manual": {
-    "man_blocks": "man_intro_1,man_head_basics,man_basics_1,man_basics_2,man_head_works,man_works_1,man_works_2,man_works_3,man_works_4,man_works_5,man_works_6,man_works_7,man_head_priority_and_staffing,man_priority_and_staffing_1,man_head_basic_needs,man_basic_needs_1,man_basic_needs_2,man_basic_needs_3,man_basic_needs_4,man_basic_needs_5,man_head_commodities,man_commodities_1,man_commodities_2,man_commodities_3,man_commodities_4,man_commodities_5,man_commodities_6,man_head_the_brokerage,man_the_brokerage_1,man_head_mining,man_mining_1,man_head_the_flagship,man_the_flagship_1,man_head_residents,man_residents_1,man_head_detaching,man_detaching_1,man_detaching_2,man_head_centralised,man_centralised_1,man_centralised_2,man_centralised_3,man_head_global_efficiency,man_global_efficiency_1,man_global_efficiency_2,man_global_efficiency_3,man_global_efficiency_4,man_head_yield,man_yield_1,man_head_the_autoforge,man_the_autoforge_1",
+    "man_blocks": "man_intro_1,man_head_basics,man_basics_1,man_basics_2,man_head_works,man_works_1,man_works_2,man_works_3,man_works_4,man_works_5,man_works_6,man_works_7,man_head_priority_and_staffing,man_priority_and_staffing_1,man_head_basic_needs,man_basic_needs_1,man_basic_needs_2,man_basic_needs_3,man_basic_needs_4,man_basic_needs_5,man_head_commodities,man_commodities_1,man_commodities_2,man_commodities_3,man_commodities_4,man_commodities_5,man_commodities_6,man_head_the_brokerage,man_the_brokerage_1,man_head_mining,man_mining_1,man_head_the_flagship,man_the_flagship_1,man_head_residents,man_residents_1,man_head_detaching,man_detaching_1,man_detaching_2,man_head_centralised,man_centralised_1,man_centralised_2,man_centralised_3,man_head_supercapitals,man_supercapitals_1,man_head_global_efficiency,man_global_efficiency_1,man_global_efficiency_2,man_global_efficiency_3,man_global_efficiency_4,man_head_yield,man_yield_1,man_head_the_autoforge,man_the_autoforge_1",
     "man_intro_1": "The Flotilla is a colony without a world: a population of migrants living aboard your ships. Its population and stockpiles are kept apart from your own cargo and crew.",
     "man_head_basics": "Basics",
     "man_basics_1": "The Flotilla has two kinds of room aboard: {{housing}} and {{space}}. Housing is where its colonists live, and it limits how large the population can grow. Space holds the stockpiles of commodities and the {{works}}: the farms, plants, workshops and quarters that produce goods or support your fleet and the Flotilla.",
@@ -827,7 +827,9 @@
     "man_head_centralised": "Centralized ships",
     "man_centralised_1": "A capital ship whose cargo capacity and crew quarters add up to at least 2,000, counting its base hull and its own hullmods, can be {{centralized}} on the {{Centralized}} tab. It then becomes a colony in its own right, much like a world: it has its own colonists, housing, space, upkeep and works. All of that cargo capacity becomes its {{space}} and all of those quarters its {{housing}}, while the ship keeps a fifth of each for your fleet, and never less than its minimum crew. A Nomad hullmod on a centralized ship converts nothing. It can build any work the Flotilla can. While it sails with you and the Flotilla, it lends the Flotilla its free colonists, free space and free housing.",
     "man_centralised_2": "A centralized ship's colonists use food, domestic goods and luxury goods at the Flotilla's rates, and its efficiency and growth follow the same upkeep rules. They live on the ship's working stock, which refills from the stockpile. Colonists it lends work at the Flotilla's efficiency, and the Flotilla pays their upkeep. No migrants come aboard: assign colonists with the buttons on its panel, the Flotilla's free colonists first and then fleet crew beyond what the fleet needs to fly, or send them back, as far as housing on the receiving side allows. Colonists move to and from the Flotilla only while it sails with you. The ship's works deliver to the fleet's stockpile, under the orders on the {{Commodities}} tab. Its credits are paid each month.",
-    "man_centralised_3": "A centralized ship's colony runs only while the ship is in your fleet; while it is in storage or away, the colony waits. When a ship is centralized, colonists the Flotilla can no longer house move aboard, as far as its housing allows. When centralization is switched off, the colonists go back to the Flotilla as far as it can house them while it sails with you, and the rest leave. Anything held aboard goes to your cargo. The ship's works stay aboard, out of sight, until it is centralized again, and still take up the space it gives the Flotilla. The Hearth cannot be switched off: its {{Heart of the Fleet}} exists on no other ship."
+    "man_centralised_3": "A centralized ship's colony runs only while the ship is in your fleet; while it is in storage or away, the colony waits. When a ship is centralized, colonists the Flotilla can no longer house move aboard, as far as its housing allows. When centralization is switched off, the colonists go back to the Flotilla as far as it can house them while it sails with you, and the rest leave. Anything held aboard goes to your cargo. The ship's works stay aboard, out of sight, until it is centralized again, and still take up the space it gives the Flotilla. The Hearth cannot be switched off: its {{Heart of the Fleet}} exists on no other ship.",
+    "man_head_supercapitals": "Supercapitals",
+    "man_supercapitals_1": "A {{supercapital}} is a ship too large to be anything but a colony. It is run from the {{Supercapital}} tab and follows the same rules as a centralized ship, but it is a colony from the day it joins your fleet, and that cannot be undone. Its {{space}} and {{housing}} are its own, set by its hull, and take nothing from its cargo holds or crew quarters, which stay with your fleet in full. A Nomad hullmod on a supercapital converts nothing."
   },
   "nomad_history": {
     "hist_paused": "The Flotilla paused without a flagship.",
@@ -1050,6 +1052,10 @@
     "ct_hist_gone": "The %s is gone, and with it the %s colonists aboard.",
     "ct_tab_decentralised": "Decentralized",
     "ct_tab_centralised": "Centralized",
+    "ct_tab_super": "Supercapital",
+    "ct_super_none": "There is no supercapital in your fleet. A supercapital is large enough to be a colony of its own from the day it joins you.",
+    "ct_tile_super": "Supercapital",
+    "ct_hist_super": "The %s is now a colony of its own.",
     "ct_list_none": "No ship in your fleet can be centralized. Requires a capital ship with at least %s cargo capacity and crew quarters combined, counting its own hullmods.",
     "ct_row_name": "%s, %s",
     "ct_pick": "Select a ship above.",
@@ -1085,17 +1091,17 @@
     "ct_lent": "%s lent to the Flotilla",
     "ct_from_ships": "+%s from ships",
     "ct_space_from_ships": "%s (%s from ships)",
-    "ct_migrants_ship": "Migrants do not come aboard a centralized ship. Assign colonists to it instead.",
+    "ct_migrants_ship": "Migrants do not come aboard this ship. Assign colonists to it instead.",
     "ct_confirm_assign": "Assign %s colonists to this ship?",
     "ct_confirm_back": "Send %s colonists back to the Flotilla?",
     "ct_head_industries": "Centralized industries %s / %s",
     "ct_slot_empty": "Empty industry slot",
     "ct_slot_empty_why": "No centralized industry can be built yet.",
-    "ct_space_tip_lent": "Centralized ships lend %s of their free storage space.",
-    "ct_upkeep_tip_lent": "Includes the %s colonists lent by centralized ships. The Flotilla pays their upkeep, not their ship.",
+    "ct_space_tip_lent": "Centralized ships and supercapitals lend %s of their free storage space.",
+    "ct_upkeep_tip_lent": "Includes the %s colonists lent by centralized ships and supercapitals. The Flotilla pays their upkeep, not their ship.",
     "ct_upkeep_tip_lent_out": "Leaves out the %s colonists this ship lends the Flotilla, whose upkeep the Flotilla pays.",
     "ct_office_moved": "Moved %s of %s this month",
-    "ct_berths_tip_lent": "Centralized ships lend %s of their free housing. Flotilla colonists living there still belong to the Flotilla.",
+    "ct_berths_tip_lent": "Centralized ships and supercapitals lend %s of their free housing. Flotilla colonists living there still belong to the Flotilla.",
     "ct_space_tip_carried": "Works carried by ships that are not centralized take up %s of the storage space those ships give."
   },
   "nomad_goods": {

@@ -28,7 +28,7 @@ import nomad.data.NomadFleetData;
 // so a save in between picks up where it left off:
 // 1. On the first campaign frame: the Hearth joins as the player's flagship, without the Nomad Flagship.
 // 2. On the next frame: the Nomad Flagship is fitted, which founds the Flotilla through the
-//    hullmod's normal path. On that same frame the Hearth is centralised: a colony of its own
+//    hullmod's normal path. On that same frame the Hearth, a supercapital, gets its colony,
 //    with its Heart of the Fleet, a farm, a Mining Rig, its pops and three months of food.
 //    Founding comes after, so the Flotilla starts with none of the Hearth's Space or Housing,
 //    and its founders wait until some other ship gives it Housing.
@@ -56,10 +56,10 @@ public class HearthGrant implements EveryFrameScript {
   static final float FUEL = 3300f;
 
   // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm (tier
-  // 2) size 1 (#28: 28.7 food on the centralised Hearth) and Mining Rig size 2. 1,200 pops staff
+  // 2) size 1 (#28: 28.7 food on the Hearth) and Mining Rig size 2. 1,200 pops staff
   // the Heart (1,000), the farm (100) and the Rig (81); the other 19 are free and work for the
-  // Flotilla (100 while the Rig has no deposit). The three take 900 Space. Centralised, the Hearth gives them all its 20,000 cargo and 8,000 crew
-  // as Space and Housing, and keeps 4,000 cargo and 1,600 crew for the fleet.
+  // Flotilla (100 while the Rig has no deposit). The three take 900 Space of the
+  // Hearth's own (nomad_supercapitals in settings.json).
   static final float POPS = 1200f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
@@ -107,7 +107,7 @@ public class HearthGrant implements EveryFrameScript {
     if (mem.getBoolean(FLAG_AWAITING_HQ)) {
       FleetMemberAPI hearth = fitFlagship();
       if (hearth != null) {
-        centralise(hearth);
+        openColony(hearth);
       }
       mem.unset(FLAG_AWAITING_HQ);
     }
@@ -185,10 +185,10 @@ public class HearthGrant implements EveryFrameScript {
     return hearth;
   }
 
-  private static void centralise(FleetMemberAPI hearth) {
+  private static void openColony(FleetMemberAPI hearth) {
     NomadFleetData data = NomadFleetData.getInstance();
     if (data.getColony(hearth.getId()) != null) {
-      log("the Hearth is already centralised");
+      log("the Hearth already has its colony");
       return;
     }
     NomadColony colony = NomadColonies.open(data, hearth);
@@ -201,9 +201,9 @@ public class HearthGrant implements EveryFrameScript {
     // not send them on. Founding, a frame later, keeps the larger amount.
     NomadModel.changeStore(data, Commod.FOOD, FOOD);
     data.setStoreTarget(Commod.FOOD, Math.max(data.getStoreTarget(Commod.FOOD), FOOD));
-    NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_enabled",
-        hearth.getShipName(), String.valueOf(Math.round(POPS))));
-    log("the Hearth is centralised with " + colony.getWorks().size() + " Works and "
+    NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_super",
+        hearth.getShipName()));
+    log("the Hearth's colony is open with " + colony.getWorks().size() + " Works and "
         + Math.round(POPS) + " pops");
   }
 

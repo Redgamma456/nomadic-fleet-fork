@@ -120,7 +120,7 @@ public abstract class NomadHullmodBase extends com.fs.starfarer.api.combat.BaseH
 
   protected void renderContribution(TooltipMakerAPI tooltip, ShipAPI ship) {
     if (Global.getSector() == null || ship == null || ship.getVariant() == null
-        || NomadCapacityUtil.isCentralised(ship.getVariant())) {
+        || NomadCapacityUtil.hasOwnColony(ship.getVariant())) {
       return;
     }
     float[] pair = dedicationFor(ship.getMutableStats(), ship.getVariant());

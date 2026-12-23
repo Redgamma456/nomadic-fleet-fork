@@ -273,6 +273,11 @@
 	"nomad_industry_size_pops": [500, 1000, 2500, 5000, 10000, 25000, 50000],
 	"nomad_industry_size_staff": [1, 2.5, 5, 10, 25, 50, 100],
 	"nomad_industry_size_mult": 2,
+	# Supercapitals, by hull id: [Space, Housing]. Each is a colony of its own from the moment it
+	# joins the fleet. Both figures come on top of the ship's cargo and crew, which it keeps whole.
+	"nomad_supercapitals": {
+		"nomad_arkship": [100000, 25000],
+	},
 	# Dormitory adds this many berths for each Space it takes.
 	"nomad_work_dormitory_mult": 3.0,
 	"nomad_work_tug_bay_burn": 1,                 # +1 fleet burn

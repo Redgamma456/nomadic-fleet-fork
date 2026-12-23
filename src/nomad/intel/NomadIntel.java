@@ -41,6 +41,7 @@ public class NomadIntel extends BaseIntelPlugin {
 
   public static final String TAB_OVERVIEW = "overview";
   public static final String TAB_CENTRALISED = "centralised";
+  public static final String TAB_SUPERCAPITAL = "supercapital";
   public static final String TAB_COMMODITIES = "commodities";
   public static final String TAB_ITEMS = "items";
   public static final String TAB_AUTOFORGE = "autoforge";
@@ -99,8 +100,8 @@ public class NomadIntel extends BaseIntelPlugin {
   }
 
   private static final List<String> TAB_IDS = java.util.Collections.unmodifiableList(
-      java.util.Arrays.asList(TAB_OVERVIEW, TAB_CENTRALISED, TAB_COMMODITIES, TAB_ITEMS,
-          TAB_AUTOFORGE, TAB_HISTORY, TAB_MANUAL));
+      java.util.Arrays.asList(TAB_OVERVIEW, TAB_CENTRALISED, TAB_SUPERCAPITAL, TAB_COMMODITIES,
+          TAB_ITEMS, TAB_AUTOFORGE, TAB_HISTORY, TAB_MANUAL));
 
   private List<String> tabIds(NomadFleetData data) {
     return TAB_IDS;
@@ -113,6 +114,8 @@ public class NomadIntel extends BaseIntelPlugin {
         labels.add(NomadCentralTab.tabLabel(false));
       } else if (TAB_CENTRALISED.equals(id)) {
         labels.add(NomadCentralTab.tabLabel(true));
+      } else if (TAB_SUPERCAPITAL.equals(id)) {
+        labels.add(NomadCentralTab.superLabel());
       } else if (TAB_COMMODITIES.equals(id)) {
         labels.add(NomadGoodsTab.tabLabel());
       } else if (TAB_ITEMS.equals(id)) {
@@ -185,6 +188,7 @@ public class NomadIntel extends BaseIntelPlugin {
       return;
     }
     NomadFleetData data = NomadFleetData.getInstance();
+    nomad.campaign.NomadColonies.keepSupercapitals(data);
 
     List<String> ids = tabIds(data);
     String active = activeTab(data);
@@ -193,7 +197,7 @@ public class NomadIntel extends BaseIntelPlugin {
 
     activeBody = null;
     try {
-      if (TAB_CENTRALISED.equals(active)) {
+      if (TAB_CENTRALISED.equals(active) || TAB_SUPERCAPITAL.equals(active)) {
         activeBody = NomadCentralTab.build(panel, width, bodyH, this, data);
       } else if (TAB_COMMODITIES.equals(active)) {
         activeBody = NomadGoodsTab.build(panel, width, bodyH, this, data);
@@ -391,7 +395,7 @@ public class NomadIntel extends BaseIntelPlugin {
     }
     if (TAB_OVERVIEW.equals(currentTab)) {
       NomadFlotillaTab.saveScroll();
-    } else if (TAB_CENTRALISED.equals(currentTab)) {
+    } else if (TAB_CENTRALISED.equals(currentTab) || TAB_SUPERCAPITAL.equals(currentTab)) {
       NomadCentralTab.saveScroll();
     } else if (TAB_COMMODITIES.equals(currentTab)) {
       NomadGoodsTab.saveScroll();
