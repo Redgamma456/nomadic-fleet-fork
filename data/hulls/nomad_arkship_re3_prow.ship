@@ -1,0 +1,107 @@
+{
+    "bounds": [
+        -112.0,
+        163.0,
+        -89.0,
+        140.5,
+        -11.0,
+        114.5,
+        56.0,
+        108.5,
+        150.0,
+        71.5,
+        172.0,
+        7.5,
+        150.0,
+        -71.5,
+        56.0,
+        -108.5,
+        -11.0,
+        -114.5,
+        -89.0,
+        -140.5,
+        -112.0,
+        -163.0,
+        -122.0,
+        -163.0,
+        -169.0,
+        -106.5,
+        -137.0,
+        -70.5,
+        -35.0,
+        0.5,
+        -137.0,
+        70.5,
+        -169.0,
+        106.5,
+        -122.0,
+        163.0
+    ],
+    "builtInMods": [
+        "ablative_armor",
+        "always_detaches"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        168.0,
+        175.0
+    ],
+    "collisionRadius": 212,
+    "engineSlots": [],
+    "height": 350,
+    "hullId": "nomad_arkship_re3_prow",
+    "hullName": "Prow Section",
+    "hullSize": "CRUISER",
+    "moduleAnchor": [
+        0,
+        0
+    ],
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 212,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re3_prow.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 0,
+            "arc": 180,
+            "id": "WS 001",
+            "locations": [
+                68.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 20,
+            "arc": 160,
+            "id": "WS 002",
+            "locations": [
+                18.5,
+                70.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -20,
+            "arc": 160,
+            "id": "WS 003",
+            "locations": [
+                18.5,
+                -70.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "COMPOSITE"
+        }
+    ],
+    "width": 336
+}

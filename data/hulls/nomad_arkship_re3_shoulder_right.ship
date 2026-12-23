@@ -1,0 +1,115 @@
+{
+    "bounds": [
+        317.0,
+        56.0,
+        139.5,
+        67.0,
+        130.5,
+        129.0,
+        14.5,
+        105.0,
+        -33.5,
+        113.0,
+        -290.5,
+        104.0,
+        -310.5,
+        73.0,
+        -312.0,
+        -32.0,
+        -312.0,
+        -58.0,
+        -301.5,
+        -58.0,
+        -288.5,
+        -87.0,
+        -255.5,
+        -87.0,
+        -233.5,
+        -58.0,
+        -216.5,
+        -71.0,
+        -211.5,
+        -58.0,
+        -179.5,
+        -126.0,
+        -35.5,
+        -124.0,
+        -8.5,
+        -104.0,
+        179.5,
+        -91.0,
+        262.5,
+        -9.0,
+        307.5,
+        8.0,
+        317.0,
+        46.0
+    ],
+    "builtInMods": [
+        "ablative_armor",
+        "always_detaches"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        132.0,
+        320.0
+    ],
+    "collisionRadius": 330,
+    "engineSlots": [],
+    "height": 640,
+    "hullId": "nomad_arkship_re3_shoulder_right",
+    "hullName": "Right Shoulder Section",
+    "hullSize": "CRUISER",
+    "moduleAnchor": [
+        0,
+        0
+    ],
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 330,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re3_shoulder_right.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": -45,
+            "arc": 150,
+            "id": "WS 001",
+            "locations": [
+                157.0,
+                -2.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 150,
+            "id": "WS 002",
+            "locations": [
+                0.5,
+                -33.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 5,
+            "id": "WS 003",
+            "locations": [
+                -221.5,
+                -27.5
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "MISSILE"
+        }
+    ],
+    "width": 264
+}

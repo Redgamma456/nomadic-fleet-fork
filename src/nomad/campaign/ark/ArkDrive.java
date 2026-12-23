@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.characters.AbilityPlugin;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 
 // The ark's travel modes: what each does to its burn level and fuel use.
@@ -16,7 +17,9 @@ public final class ArkDrive {
   public static final String TURBO_ABILITY = "nomad_ark_turbo";
   public static final String LOWBURN_ABILITY = "nomad_ark_lowburn";
 
-  // Fuel use per light-year.
+  // Fuel use per light-year, on an ark that uses BASE_FUEL by itself. A smaller or larger ark's
+  // figures go by its own fuel use.
+  public static final float BASE_FUEL = 40f;
   public static final float DRIVE_FIELD_FUEL = 10f;
   public static final float TURBO_FUEL = 200f;
   public static final float TURBO_DRIVE_FIELD_FUEL = 50f;
@@ -50,15 +53,29 @@ public final class ArkDrive {
   }
 
   public static boolean hasArk(CampaignFleetAPI fleet) {
+    return ark(fleet) != null;
+  }
+
+  private static FleetMemberAPI ark(CampaignFleetAPI fleet) {
     if (fleet == null) {
-      return false;
+      return null;
     }
     for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
       if (m.getVariant().hasHullMod(INJECTORS_ID)) {
-        return true;
+        return m;
       }
     }
-    return false;
+    return null;
+  }
+
+  // What the fuel figures above are multiplied by for the fleet's ark.
+  public static float fuelScale(CampaignFleetAPI fleet) {
+    FleetMemberAPI ark = ark(fleet);
+    return ark == null ? 1f : fuelScale(ark.getHullSpec());
+  }
+
+  public static float fuelScale(ShipHullSpecAPI hull) {
+    return hull.getFuelPerLY() / BASE_FUEL;
   }
 
   // The change to the ark's own burn level and fuel use. "natural" is its burn level without this
@@ -66,17 +83,18 @@ public final class ArkDrive {
   // levels of the tugs that can pull it.
   public static ArkBoost.Change change(Mode mode, float baseBurn, float natural, int cables,
       float[] tugBurns, float baseFuel, boolean driveField, boolean optimiser) {
-    float fuelNow = baseFuel + (driveField ? DRIVE_FIELD_FUEL : 0f);
+    float scale = baseFuel / BASE_FUEL;
+    float fuelNow = scale * (BASE_FUEL + (driveField ? DRIVE_FIELD_FUEL : 0f));
     switch (mode) {
       case TURBO:
         float turbo = optimiser
             ? OPTIMISED_FUEL + (driveField ? OPTIMISED_DRIVE_FIELD_FUEL : 0f)
             : TURBO_FUEL + (driveField ? TURBO_DRIVE_FIELD_FUEL : 0f);
-        return new ArkBoost.Change(baseBurn, turbo - fuelNow);
+        return new ArkBoost.Change(baseBurn, scale * turbo - fuelNow);
       case LOWBURN:
         float burn = pulled(Math.max(1f, natural - cables - baseBurn + LOWBURN_BASE), tugBurns);
         float fuel = LOWBURN_FUEL + LOWBURN_FUEL_PER_BURN * (burn - LOWBURN_BASE);
-        return new ArkBoost.Change(burn - natural, fuel - fuelNow);
+        return new ArkBoost.Change(burn - natural, scale * fuel - fuelNow);
       default:
         return new ArkBoost.Change(0f, 0f);
     }

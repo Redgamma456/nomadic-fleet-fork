@@ -17,6 +17,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import nomad.campaign.ark.ArkBoost;
 import nomad.campaign.ark.ArkDrive;
+import nomad.campaign.ark.ArkSections;
 import nomad.combat.ArkRings;
 
 // Built into the arks. Gives the player the two travel modes and applies whichever is on.
@@ -27,7 +28,8 @@ public class ArkTurboinjectorsHullmod extends BaseHullMod {
   @Override
   public void applyEffectsBeforeShipCreation(HullSize hullSize, MutableShipStatsAPI stats, String id) {
     if (stats.getVariant() != null && stats.getVariant().hasHullMod(ArkDrive.DRIVE_FIELD_ID)) {
-      stats.getFuelUseMod().modifyFlat(id, ArkDrive.DRIVE_FIELD_FUEL);
+      stats.getFuelUseMod().modifyFlat(id, ArkDrive.DRIVE_FIELD_FUEL
+          * ArkDrive.fuelScale(stats.getVariant().getHullSpec()));
     }
   }
 
@@ -45,6 +47,7 @@ public class ArkTurboinjectorsHullmod extends BaseHullMod {
     if (amount > 0f) {
       grantAbilities();
     }
+    ArkSections.addMissing(member);
     ArkDrive.Mode mode = ArkDrive.mode(fleet);
     MutableStat burn = member.getStats().getMaxBurnLevel();
     int cables = 0;
@@ -84,8 +87,9 @@ public class ArkTurboinjectorsHullmod extends BaseHullMod {
   }
 
   @Override
-  public String getDescriptionParam(int index, HullSize hullSize) {
+  public String getDescriptionParam(int index, HullSize hullSize, ShipAPI ship) {
+    float scale = ship == null ? 1f : ArkDrive.fuelScale(ship.getHullSpec());
     float[] values = {ArkDrive.DRIVE_FIELD_FUEL, ArkDrive.TURBO_DRIVE_FIELD_FUEL};
-    return index < values.length ? "" + Math.round(values[index]) : null;
+    return index < values.length ? "" + Math.round(scale * values[index]) : null;
   }
 }

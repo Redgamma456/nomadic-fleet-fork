@@ -1,0 +1,191 @@
+{
+    "bounds": [
+        65.5,
+        486,
+        117.5,
+        465.5,
+        117.5,
+        -465.5,
+        65.5,
+        -486,
+        54.5,
+        -486,
+        18.5,
+        -480.5,
+        9.5,
+        -457.5,
+        -38.5,
+        -443.5,
+        -63.5,
+        -419.5,
+        -66.5,
+        -382.5,
+        -113.5,
+        -272.5,
+        -117.5,
+        -196.5,
+        -96.5,
+        -155.5,
+        -103.5,
+        -143.5,
+        -71.5,
+        -106.5,
+        -15.5,
+        -77.5,
+        -62.5,
+        4.5,
+        -15.5,
+        61.5,
+        -15.5,
+        77.5,
+        -71.5,
+        106.5,
+        -103.5,
+        143.5,
+        -96.5,
+        155.5,
+        -117.5,
+        217.5,
+        -113.5,
+        272.5,
+        -66.5,
+        382.5,
+        -63.5,
+        419.5,
+        -38.5,
+        443.5,
+        9.5,
+        457.5,
+        18.5,
+        480.5,
+        54.5,
+        486
+    ],
+    "builtInMods": [
+        "ablative_armor",
+        "always_detaches"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        493,
+        120.5
+    ],
+    "collisionRadius": 499,
+    "engineSlots": [],
+    "height": 241,
+    "hullId": "nomad_arkship_re3_stern_deck",
+    "hullName": "Stern Deck Section",
+    "hullSize": "CRUISER",
+    "moduleAnchor": [
+        0,
+        0
+    ],
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 499,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re3_stern_deck.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 150,
+            "arc": 200,
+            "id": "WS 001",
+            "locations": [
+                73.5,
+                407.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -150,
+            "arc": 200,
+            "id": "WS 002",
+            "locations": [
+                73.5,
+                -407.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 160,
+            "arc": 240,
+            "id": "WS 003",
+            "locations": [
+                -40,
+                242.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -160,
+            "arc": 240,
+            "id": "WS 004",
+            "locations": [
+                -40,
+                -247
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 150,
+            "arc": 140,
+            "id": "WS 005",
+            "locations": [
+                98,
+                292
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -150,
+            "arc": 140,
+            "id": "WS 006",
+            "locations": [
+                98,
+                -296
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 120,
+            "arc": 240,
+            "id": "WS 007",
+            "locations": [
+                65,
+                467
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -120,
+            "arc": 240,
+            "id": "WS 008",
+            "locations": [
+                65,
+                -467
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        }
+    ],
+    "width": 986
+}

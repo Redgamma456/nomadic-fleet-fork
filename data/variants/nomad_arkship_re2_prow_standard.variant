@@ -1,0 +1,12 @@
+{
+    "displayName": "Standard",
+    "fluxCapacitors": 0,
+    "fluxVents": 0,
+    "goalVariant": false,
+    "hullId": "nomad_arkship_re2_prow",
+    "hullMods": [],
+    "permaMods": [],
+    "sMods": [],
+    "variantId": "nomad_arkship_re2_prow_standard",
+    "weaponGroups": []
+}

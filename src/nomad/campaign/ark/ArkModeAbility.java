@@ -69,7 +69,8 @@ public abstract class ArkModeAbility extends BaseToggleAbility {
   protected static void line(TooltipMakerAPI tooltip, String key, Object... args) {
     String[] highlights = new String[args.length];
     for (int i = 0; i < args.length; i++) {
-      highlights[i] = args[i] instanceof Float ? "" + Math.round((Float) args[i]) : "" + args[i];
+      highlights[i] = args[i] instanceof Float
+          ? Misc.getRoundedValueMaxOneAfterDecimal((Float) args[i]) : "" + args[i];
     }
     tooltip.addPara(NomadStrings.get("nomad_ark", key), 10f, Misc.getHighlightColor(), highlights);
   }

@@ -20,7 +20,7 @@ public class ArkTurboAbility extends ArkModeAbility {
     }
     if (amount > 0f && !fleet.isInHyperspace()) {
       float days = Global.getSector().getClock().convertToDays(amount);
-      fleet.getCargo().removeFuel(ArkDrive.TURBO_SYSTEM_FUEL * days);
+      fleet.getCargo().removeFuel(ArkDrive.TURBO_SYSTEM_FUEL * ArkDrive.fuelScale(fleet) * days);
     }
     if (outOfFuel()) {
       deactivate();
@@ -49,7 +49,9 @@ public class ArkTurboAbility extends ArkModeAbility {
   @Override
   protected void addDescription(TooltipMakerAPI tooltip) {
     line(tooltip, "ark_turbo_desc");
-    line(tooltip, "ark_turbo_effect", "100%", ArkDrive.TURBO_FUEL, ArkDrive.TURBO_SYSTEM_FUEL);
+    float scale = ArkDrive.fuelScale(getFleet());
+    line(tooltip, "ark_turbo_effect", "100%", ArkDrive.TURBO_FUEL * scale,
+        ArkDrive.TURBO_SYSTEM_FUEL * scale);
     line(tooltip, "ark_turbo_maneuver", Math.round((1f - ArkDrive.TURBO_MANEUVER_MULT) * 100f) + "%");
     if (!Global.CODEX_TOOLTIP_MODE && outOfFuel()) {
       warn(tooltip, "ark_no_fuel");

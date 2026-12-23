@@ -1,0 +1,99 @@
+{
+    "bounds": [
+        -101.5,
+        148.0,
+        -53.5,
+        118.5,
+        51.5,
+        98.5,
+        135.5,
+        65.5,
+        157.5,
+        6.5,
+        135.5,
+        -65.5,
+        51.5,
+        -98.5,
+        -53.5,
+        -118.5,
+        -101.5,
+        -148.0,
+        -111.5,
+        -148.0,
+        -153.5,
+        -96.5,
+        -31.5,
+        0.5,
+        -153.5,
+        96.5,
+        -111.5,
+        148.0
+    ],
+    "builtInMods": [
+        "ablative_armor",
+        "always_detaches"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        154.0,
+        159.5
+    ],
+    "collisionRadius": 194,
+    "engineSlots": [],
+    "height": 319,
+    "hullId": "nomad_arkship_re1_prow",
+    "hullName": "Prow Section",
+    "hullSize": "CRUISER",
+    "moduleAnchor": [
+        0,
+        0
+    ],
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 194,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re1_prow.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 0,
+            "arc": 180,
+            "id": "WS 001",
+            "locations": [
+                62.5,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 20,
+            "arc": 160,
+            "id": "WS 002",
+            "locations": [
+                17.5,
+                63.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -20,
+            "arc": 160,
+            "id": "WS 003",
+            "locations": [
+                17.5,
+                -63.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        }
+    ],
+    "width": 308
+}

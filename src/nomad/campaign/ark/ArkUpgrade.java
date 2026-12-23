@@ -1,6 +1,5 @@
 package nomad.campaign.ark;
 
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,8 +14,6 @@ import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.DModManager;
-import com.fs.starfarer.api.loading.VariantSource;
-import com.fs.starfarer.api.loading.WeaponSlotAPI;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadColonies;
@@ -139,22 +136,12 @@ public final class ArkUpgrade {
     c.clearHandedIn();
 
     ShipHullSpecAPI hull = s.hull();
-    ShipVariantAPI v = m.getVariant().clone();
-    v.setOriginalVariant(null);
-    v.setSource(VariantSource.REFIT);
-    // A weapon stays in its mount if the new hull has it too; the rest go to cargo.
-    for (String slotId : new ArrayList<String>(v.getFittedWeaponSlots())) {
-      WeaponSlotAPI slot = hull.getWeaponSlotAPI(slotId);
-      if (slot == null || !slot.weaponFits(v.getWeaponSpec(slotId))) {
-        cargo.addWeapons(v.getWeaponId(slotId), 1);
-        v.clearSlot(slotId);
-      }
-    }
-    v.setHullSpecAPI(hull);
+    ShipVariantAPI v = ArkSections.rebuilt(m.getVariant(), hull, cargo);
+    ArkSections.fit(v, cargo);
     m.setVariant(v, false, true);
     m.updateStats();
     // The old hull's damage is kept by its own armor cells, which don't match the new one's.
-    m.getStatus().repairFully();
+    m.getStatus().updateNumStatusesFromMember();
 
     CampaignFleetAPI fleet = NomadColonies.playerFleet();
     fleet.getFleetData().setSyncNeeded();

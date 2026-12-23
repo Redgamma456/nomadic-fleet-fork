@@ -5,6 +5,29 @@
     "goalVariant": false,
     "hullId": "nomad_arkship",
     "hullMods": [],
+    "modules": [
+        {
+            "SECTION_PROW": "nomad_arkship_re2_prow_standard"
+        },
+        {
+            "SECTION_FORE_LEFT": "nomad_arkship_re2_fore_left_standard"
+        },
+        {
+            "SECTION_FORE_RIGHT": "nomad_arkship_re2_fore_right_standard"
+        },
+        {
+            "SECTION_SHOULDER_LEFT": "nomad_arkship_re2_shoulder_left_standard"
+        },
+        {
+            "SECTION_SHOULDER_RIGHT": "nomad_arkship_re2_shoulder_right_standard"
+        },
+        {
+            "SECTION_GUN_DECK": "nomad_arkship_re2_gun_deck_standard"
+        },
+        {
+            "SECTION_STERN_DECK": "nomad_arkship_re2_stern_deck_standard"
+        }
+    ],
     "permaMods": [],
     "sMods": [],
     "variantId": "nomad_arkship_standard",

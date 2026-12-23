@@ -82,9 +82,10 @@ public class ArkFuelOptimiserHullmod extends BaseHullMod {
   }
 
   @Override
-  public String getDescriptionParam(int index, HullSize hullSize) {
+  public String getDescriptionParam(int index, HullSize hullSize, ShipAPI ship) {
+    float scale = ship == null ? 1f : ArkDrive.fuelScale(ship.getHullSpec());
     float[] values = {ArkDrive.OPTIMISED_FUEL,
         ArkDrive.OPTIMISED_FUEL + ArkDrive.OPTIMISED_DRIVE_FIELD_FUEL};
-    return index < values.length ? "" + Math.round(values[index]) : null;
+    return index < values.length ? "" + Math.round(scale * values[index]) : null;
   }
 }

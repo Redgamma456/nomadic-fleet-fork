@@ -1,0 +1,161 @@
+{
+    "bounds": [
+        437.0,
+        114.0,
+        415.5,
+        118.0,
+        403.5,
+        135.0,
+        367.5,
+        116.0,
+        335.5,
+        148.0,
+        133.5,
+        127.0,
+        4.5,
+        79.0,
+        -40.5,
+        11.0,
+        -77.5,
+        26.0,
+        -285.5,
+        14.0,
+        -349.5,
+        -1.0,
+        -352.5,
+        -58.0,
+        -394.5,
+        -73.0,
+        -420.5,
+        -107.0,
+        -441.0,
+        -114.0,
+        -441.0,
+        -124.0,
+        -392.5,
+        -147.0,
+        -114.5,
+        -81.0,
+        -77.5,
+        -64.0,
+        -34.5,
+        7.0,
+        13.5,
+        -9.0,
+        30.5,
+        -29.0,
+        93.5,
+        -15.0,
+        135.5,
+        12.0,
+        158.5,
+        -17.0,
+        210.5,
+        -15.0,
+        249.5,
+        18.0,
+        289.5,
+        32.0,
+        299.5,
+        55.0,
+        331.5,
+        65.0,
+        356.5,
+        53.0,
+        421.5,
+        75.0,
+        437.0,
+        94.0
+    ],
+    "builtInMods": [
+        "ablative_armor",
+        "always_detaches"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        153.0,
+        448.0
+    ],
+    "collisionRadius": 467,
+    "engineSlots": [],
+    "height": 896,
+    "hullId": "nomad_arkship_re3_fore_right",
+    "hullName": "Right Fore Section",
+    "hullSize": "CRUISER",
+    "moduleAnchor": [
+        0,
+        0
+    ],
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 467,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re3_fore_right.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": -70,
+            "arc": 150,
+            "id": "WS 001",
+            "locations": [
+                320.5,
+                102.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -80,
+            "arc": 135,
+            "id": "WS 002",
+            "locations": [
+                154.0,
+                67.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -65,
+            "arc": 120,
+            "id": "WS 003",
+            "locations": [
+                271.0,
+                96.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -24,
+            "arc": 100,
+            "id": "WS 004",
+            "locations": [
+                -183.5,
+                -33.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -82,
+            "arc": 156,
+            "id": "WS 005",
+            "locations": [
+                -274.0,
+                -89.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        }
+    ],
+    "width": 306
+}

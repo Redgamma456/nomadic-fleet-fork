@@ -1,0 +1,109 @@
+{
+    "bounds": [
+        195.0,
+        54.0,
+        170.5,
+        65.0,
+        121.5,
+        36.0,
+        74.5,
+        82.0,
+        -82.5,
+        65.0,
+        -196.5,
+        23.0,
+        -198.0,
+        -47.0,
+        -198.0,
+        -56.0,
+        -175.5,
+        -76.0,
+        -117.5,
+        -64.0,
+        -91.5,
+        -46.0,
+        -57.5,
+        -66.0,
+        -11.5,
+        -64.0,
+        60.5,
+        -21.0,
+        69.5,
+        -0.0,
+        99.5,
+        9.0,
+        118.5,
+        -3.0,
+        181.5,
+        18.0,
+        195.0,
+        35.0
+    ],
+    "builtInMods": [
+        "ablative_armor",
+        "always_detaches"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        85.0,
+        205.0
+    ],
+    "collisionRadius": 214,
+    "engineSlots": [],
+    "height": 410,
+    "hullId": "nomad_arkship_re2_fore_right",
+    "hullName": "Right Fore Section",
+    "hullSize": "CRUISER",
+    "moduleAnchor": [
+        0,
+        0
+    ],
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 214,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re2_fore_right.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": -80,
+            "arc": 135,
+            "id": "WS 001",
+            "locations": [
+                -62.5,
+                11.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -70,
+            "arc": 150,
+            "id": "WS 002",
+            "locations": [
+                89.0,
+                43.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -75,
+            "arc": 120,
+            "id": "WS 003",
+            "locations": [
+                6.5,
+                29.5
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        }
+    ],
+    "width": 170
+}

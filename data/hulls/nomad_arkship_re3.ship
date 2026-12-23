@@ -1,0 +1,507 @@
+{
+    "bounds": [
+        1206.0,
+        83.0,
+        1182.5,
+        100.0,
+        1111.5,
+        84.0,
+        820.5,
+        216.0,
+        818.5,
+        244.0,
+        673.5,
+        250.0,
+        653.5,
+        288.0,
+        607.5,
+        271.0,
+        596.5,
+        290.0,
+        470.5,
+        290.0,
+        469.5,
+        346.0,
+        355.5,
+        349.0,
+        354.5,
+        381.0,
+        282.5,
+        403.0,
+        239.5,
+        376.0,
+        149.5,
+        402.0,
+        148.5,
+        349.0,
+        -325.5,
+        349.0,
+        -326.5,
+        160.0,
+        -459.5,
+        160.0,
+        -462.5,
+        548.0,
+        -477.5,
+        563.0,
+        -574.5,
+        548.0,
+        -575.5,
+        161.0,
+        -589.5,
+        548.0,
+        -604.5,
+        563.0,
+        -701.5,
+        548.0,
+        -715.5,
+        161.0,
+        -716.5,
+        548.0,
+        -813.5,
+        563.0,
+        -831.5,
+        422.0,
+        -945.5,
+        421.0,
+        -960.5,
+        483.0,
+        -1073.5,
+        485.0,
+        -1125.5,
+        457.0,
+        -1134.5,
+        403.0,
+        -1221.5,
+        413.0,
+        -1255.5,
+        254.0,
+        -1291.5,
+        259.0,
+        -1315.5,
+        211.0,
+        -1333.0,
+        63.0,
+        -1333.0,
+        -63.0,
+        -1315.5,
+        -211.0,
+        -1291.5,
+        -259.0,
+        -1255.5,
+        -254.0,
+        -1221.5,
+        -413.0,
+        -1134.5,
+        -403.0,
+        -1125.5,
+        -457.0,
+        -1073.5,
+        -485.0,
+        -960.5,
+        -483.0,
+        -945.5,
+        -421.0,
+        -831.5,
+        -422.0,
+        -813.5,
+        -563.0,
+        -716.5,
+        -548.0,
+        -715.5,
+        -161.0,
+        -701.5,
+        -548.0,
+        -604.5,
+        -563.0,
+        -589.5,
+        -548.0,
+        -575.5,
+        -161.0,
+        -574.5,
+        -548.0,
+        -477.5,
+        -563.0,
+        -462.5,
+        -548.0,
+        -459.5,
+        -160.0,
+        -326.5,
+        -160.0,
+        -325.5,
+        -349.0,
+        148.5,
+        -349.0,
+        149.5,
+        -402.0,
+        239.5,
+        -376.0,
+        282.5,
+        -403.0,
+        354.5,
+        -381.0,
+        355.5,
+        -349.0,
+        469.5,
+        -346.0,
+        470.5,
+        -290.0,
+        596.5,
+        -290.0,
+        607.5,
+        -271.0,
+        653.5,
+        -288.0,
+        673.5,
+        -250.0,
+        818.5,
+        -244.0,
+        820.5,
+        -216.0,
+        1111.5,
+        -84.0,
+        1182.5,
+        -100.0,
+        1206.0,
+        -83.0
+    ],
+    "builtInMods": [
+        "hiressensors",
+        "ablative_armor",
+        "vastbulk",
+        "repair_gantry",
+        "nomad_hearth_core",
+        "nomad_ark_turboinjectors",
+        "nomad_ark_fleet_tugs"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        563.0,
+        1334
+    ],
+    "collisionRadius": 1343,
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 103,
+            "length": 103,
+            "location": [
+                -1110,
+                467
+            ],
+            "style": "LOW_TECH",
+            "width": 33
+        },
+        {
+            "angle": -180,
+            "contrailSize": 103,
+            "length": 103,
+            "location": [
+                -1110,
+                -467
+            ],
+            "style": "LOW_TECH",
+            "width": 33
+        },
+        {
+            "angle": 180,
+            "contrailSize": 165,
+            "length": 165,
+            "location": [
+                -1130,
+                418
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": -180,
+            "contrailSize": 165,
+            "length": 165,
+            "location": [
+                -1130,
+                -418
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": 180,
+            "contrailSize": 123,
+            "length": 123,
+            "location": [
+                -1250,
+                356
+            ],
+            "style": "LOW_TECH",
+            "width": 49
+        },
+        {
+            "angle": -180,
+            "contrailSize": 123,
+            "length": 123,
+            "location": [
+                -1250,
+                -356
+            ],
+            "style": "LOW_TECH",
+            "width": 49
+        },
+        {
+            "angle": 180,
+            "contrailSize": 132,
+            "length": 132,
+            "location": [
+                -1250,
+                317
+            ],
+            "style": "LOW_TECH",
+            "width": 53
+        },
+        {
+            "angle": -180,
+            "contrailSize": 132,
+            "length": 132,
+            "location": [
+                -1250,
+                -317
+            ],
+            "style": "LOW_TECH",
+            "width": 53
+        },
+        {
+            "angle": 180,
+            "contrailSize": 206,
+            "length": 206,
+            "location": [
+                -1260,
+                261
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": -180,
+            "contrailSize": 206,
+            "length": 206,
+            "location": [
+                -1260,
+                -261
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": 180,
+            "contrailSize": 123,
+            "length": 123,
+            "location": [
+                -1319,
+                196
+            ],
+            "style": "LOW_TECH",
+            "width": 49
+        },
+        {
+            "angle": -180,
+            "contrailSize": 123,
+            "length": 123,
+            "location": [
+                -1319,
+                -196
+            ],
+            "style": "LOW_TECH",
+            "width": 49
+        },
+        {
+            "angle": 180,
+            "contrailSize": 132,
+            "length": 132,
+            "location": [
+                -1319,
+                158
+            ],
+            "style": "LOW_TECH",
+            "width": 53
+        },
+        {
+            "angle": -180,
+            "contrailSize": 132,
+            "length": 132,
+            "location": [
+                -1319,
+                -158
+            ],
+            "style": "LOW_TECH",
+            "width": 53
+        },
+        {
+            "angle": 180,
+            "contrailSize": 206,
+            "length": 206,
+            "location": [
+                -1328,
+                102
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": -180,
+            "contrailSize": 206,
+            "length": 206,
+            "location": [
+                -1328,
+                -102
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": 180,
+            "contrailSize": 206,
+            "length": 206,
+            "location": [
+                -1328,
+                39
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        },
+        {
+            "angle": -180,
+            "contrailSize": 206,
+            "length": 206,
+            "location": [
+                -1328,
+                -39
+            ],
+            "style": "LOW_TECH",
+            "width": 66
+        }
+    ],
+    "height": 2668,
+    "hullId": "nomad_arkship_re3",
+    "hullName": "Arkship (Restored 3)",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 1343,
+    "spriteName": "graphics/nomad/ships/nomad_arkship_re3.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 135,
+            "arc": 150,
+            "id": "WS 001",
+            "locations": [
+                -1089.0,
+                308.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -135,
+            "arc": 150,
+            "id": "WS 002",
+            "locations": [
+                -1089.0,
+                -308.5
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_PROW",
+            "locations": [
+                1159.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_FORE_LEFT",
+            "locations": [
+                672.0,
+                277.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_FORE_RIGHT",
+            "locations": [
+                672.0,
+                -277.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_SHOULDER_LEFT",
+            "locations": [
+                15.0,
+                345.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_SHOULDER_RIGHT",
+            "locations": [
+                15.0,
+                -345.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_GUN_DECK",
+            "locations": [
+                -325.5,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        },
+        {
+            "angle": 0,
+            "arc": 90,
+            "id": "SECTION_STERN_DECK",
+            "locations": [
+                -946.5,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "STATION_MODULE"
+        }
+    ],
+    "width": 1126
+}

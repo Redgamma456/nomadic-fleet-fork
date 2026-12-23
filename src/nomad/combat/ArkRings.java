@@ -1,5 +1,8 @@
 package nomad.combat;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -13,49 +16,74 @@ import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 
-// Turns the arkship's two hab rings in battle, one against the other. The texture holds each ring's
+// Turns an arkship's hab rings in battle, each against the next. The texture holds each ring's
 // whole circumference laid flat; this wraps the half that faces up around the ring, over the still
 // rings of the ship's own picture. At turn 0 both look the same, so nothing jumps at the start.
 public class ArkRings extends BaseCombatLayeredRenderingPlugin {
 
-  private static final String HULL_ID = "nomad_arkship";
   private static final String KEY = "nomad_ark_rings";
   private static final float SECONDS_PER_TURN = 45f;
   private static final float SPIN_DOWN_SECONDS = 5f;
 
   // In the ship's picture: half the rings' width, their height, and how far ahead of the ship's
-  // center each one's front edge is.
-  static final float RADIUS = 512f;
-  static final float HEIGHT = 103f;
-  static final float[] FRONT = {-293f, -409f};
-  // The cut corners of the rings.
-  private static final float CORNER = 13.5f;
+  // center each one's front edge is. In the texture: each one's top row.
+  static final class Rings {
 
-  // In the texture, from its top.
-  private static final float[] TEXTURE_ROW = {12f, 140f};
-  private static final float TEXTURE_HEIGHT = 256f;
+    final float radius;
+    final float height;
+    final float[] front;
+    final float[] row;
+
+    Rings(float radius, float height, float[] front, float[] row) {
+      this.radius = radius;
+      this.height = height;
+      this.front = front;
+      this.row = row;
+    }
+  }
+
+  static final Map<String, Rings> HULLS = new HashMap<String, Rings>();
+  static {
+    HULLS.put("nomad_arkship_re1", new Rings(427f, 86f, new float[] {-400f}, new float[] {12f}));
+    HULLS.put("nomad_arkship", new Rings(512f, 103f, new float[] {-293f, -409f},
+        new float[] {12f, 140f}));
+    HULLS.put("nomad_arkship_re3", new Rings(563f, 113f, new float[] {-462f, -589f, -716f},
+        new float[] {12f, 268f, 140f}));
+  }
+
+  // The cut corners and the dark rim of a ring, on one with a radius of 512.
+  private static final float CORNER = 13.5f;
+  private static final float RIM = 4.5f;
+
+  private static final float TEXTURE_RING = 103f;
+  private static final float TEXTURE_HEIGHT = 512f;
 
   static final int STEPS = 48;
 
   private final ShipAPI ship;
+  private final Rings rings;
   private boolean prepared;
   private float turn;
   private float speed = 1f;
 
-  private ArkRings(ShipAPI ship) {
+  private ArkRings(ShipAPI ship, Rings rings) {
     // Right above the capital ships.
     super(CombatEngineLayers.CRUISERS_LAYER);
     this.ship = ship;
+    this.rings = rings;
   }
 
   public static void show(ShipAPI ship) {
     CombatEngineAPI engine = Global.getCombatEngine();
-    if (engine == null || ship.getCustomData().containsKey(KEY)
-        || !HULL_ID.equals(ship.getHullSpec().getBaseHullId())) {
+    if (engine == null || ship.getCustomData().containsKey(KEY)) {
+      return;
+    }
+    Rings rings = HULLS.get(ship.getHullSpec().getBaseHullId());
+    if (rings == null) {
       return;
     }
     ship.setCustomData(KEY, true);
-    engine.addLayeredRenderingPlugin(new ArkRings(ship));
+    engine.addLayeredRenderingPlugin(new ArkRings(ship, rings));
   }
 
   @Override
@@ -101,8 +129,8 @@ public class ArkRings extends BaseCombatLayeredRenderingPlugin {
     // The middle of a ring is lit brighter than its texture, which plain vertex colors can't do.
     GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
     GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL13.GL_RGB_SCALE, 2f);
-    for (int ring = 0; ring < FRONT.length; ring++) {
-      float[] v = vertices(ring, ring == 0 ? turn : 1f - turn);
+    for (int ring = 0; ring < rings.front.length; ring++) {
+      float[] v = vertices(rings, ring, ring % 2 == 0 ? turn : 1f - turn);
       GL11.glBegin(GL11.GL_QUAD_STRIP);
       for (int i = 0; i < v.length; i += 5) {
         float light = v[i + 4] / 2f;
@@ -129,26 +157,27 @@ public class ArkRings extends BaseCombatLayeredRenderingPlugin {
   }
 
   // Front and back edge points from left to right: x, y, texture x, texture y, light.
-  static float[] vertices(int ring, float turn) {
+  static float[] vertices(Rings rings, int ring, float turn) {
+    float scale = rings.radius / 512f;
     float[] v = new float[(STEPS + 1) * 10];
     for (int i = 0; i <= STEPS; i++) {
       double angle = Math.PI * i / STEPS - Math.PI / 2;
       float across = (float) Math.sin(angle);
-      float toEdge = RADIUS * (1f - Math.abs(across));
-      float cut = Math.max(0f, CORNER - toEdge);
+      float toEdge = rings.radius * (1f - Math.abs(across));
+      float cut = Math.max(0f, CORNER * scale - toEdge);
       float light = (float) (0.12 + Math.pow(Math.max(0, Math.cos(angle)), 0.95)
           + 0.22 * Math.exp(-Math.pow(across / 0.22, 2)));
-      if (toEdge < 4.5f) {
+      if (toEdge < RIM * scale) {
         light *= 0.3f;
       }
       float textureX = 0.5f * i / STEPS + turn;
       for (int edge = 0; edge < 2; edge++) {
-        float down = edge == 0 ? cut : HEIGHT - cut;
+        float down = edge == 0 ? cut : rings.height - cut;
         int at = i * 10 + edge * 5;
-        v[at] = RADIUS * across;
-        v[at + 1] = FRONT[ring] - down;
+        v[at] = rings.radius * across;
+        v[at + 1] = rings.front[ring] - down;
         v[at + 2] = textureX;
-        v[at + 3] = 1f - (TEXTURE_ROW[ring] + down) / TEXTURE_HEIGHT;
+        v[at + 3] = 1f - (rings.row[ring] + down * TEXTURE_RING / rings.height) / TEXTURE_HEIGHT;
         v[at + 4] = light;
       }
     }
