@@ -29,6 +29,7 @@ import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.Marines;
+import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
@@ -692,10 +693,44 @@ public final class NomadColonies {
   }
 
   // Whole pops that can be assigned to the ship (free Flotilla pops first, then fleet crew), and
-  // sent back to the Flotilla.
+  // sent back to the Flotilla. Flotilla pops living in Housing this ship lends move in in place;
+  // crew only into Housing nobody uses (#21).
   public static int canMoveIn(NomadFleetData data, NomadColony c, FleetMemberAPI m) {
-    int room = (int) Math.floor(roomAboard(c, m) + 1e-3f);
-    return Math.max(0, Math.min(room, freeFlotillaPops(data) + spareCrew(playerFleet())));
+    float free = roomAboard(c, m);
+    float housed = housedOn(data, c);
+    int fromFlotilla = (int) Math.floor(Math.min(freeFlotillaPops(data), free) + 1e-3f);
+    float crewRoom = free - fromFlotilla - Math.max(0f, housed - fromFlotilla);
+    int fromCrew = Math.min(spareCrew(playerFleet()),
+        (int) Math.floor(Math.max(0f, crewRoom) + 1e-3f));
+    return Math.max(0, fromFlotilla + fromCrew);
+  }
+
+  // This ship's Housing the Flotilla's pops live in, placed as FleetRound places it.
+  static float housedOn(NomadFleetData data, NomadColony c) {
+    CampaignFleetAPI fleet = playerFleet();
+    if (data == null || !flotillaWithPlayer() || fleet == null) {
+      return 0f;
+    }
+    List<NomadColony> order = new ArrayList<NomadColony>();
+    List<Float> free = new ArrayList<Float>();
+    for (NomadColony each : data.getColonies().values()) {
+      FleetMemberAPI m = member(fleet, each.getMemberId());
+      if (m != null) {
+        order.add(each);
+        free.add(Float.valueOf(ownCapacity(m).berths - each.getPops()));
+      }
+    }
+    int at = order.indexOf(c);
+    if (at < 0) {
+      return 0f;
+    }
+    TickSheet f = NomadModel.preview(data, fleet);
+    float[] shipsFree = new float[free.size()];
+    for (int i = 0; i < shipsFree.length; i++) {
+      shipsFree[i] = free.get(i).floatValue();
+    }
+    float own = f.berths - Math.max(0f, f.s.lentBerths);
+    return Residents.housedOut(f.residents - own, shipsFree)[at];
   }
 
   public static int canMoveOut(NomadFleetData data, NomadColony c, FleetMemberAPI m) {

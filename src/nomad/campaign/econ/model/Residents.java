@@ -46,8 +46,20 @@ public final class Residents {
 
   static WorkStatus.Reason roomFor(TickSheet t, float count) {
     float after = t.residents + Math.max(0f, count);
-    return after > t.berths + Staffing.EPS ? WorkStatus.Reason.NO_BERTHS_FOR_RESIDENTS
-        : WorkStatus.Reason.NONE;
+    return after > t.berths - Math.max(0f, t.s.housedOut) + Staffing.EPS
+        ? WorkStatus.Reason.NO_BERTHS_FOR_RESIDENTS : WorkStatus.Reason.NONE;
+  }
+
+  // The Flotilla's pops past its own Housing live in the Housing ships lend, placed on the
+  // ships in order, each up to its free Housing. Returns each ship's share.
+  public static float[] housedOut(float flotillaOver, float[] shipsFree) {
+    float[] out = new float[shipsFree.length];
+    float left = Math.max(0f, flotillaOver);
+    for (int i = 0; i < shipsFree.length && left > 0f; i++) {
+      out[i] = Math.min(left, Math.max(0f, shipsFree[i]));
+      left -= out[i];
+    }
+    return out;
   }
 
   static void pausedDecay(TickSheet t) {
@@ -121,8 +133,9 @@ public final class Residents {
     return Math.max(0f, run.def.param(Works.PARAM_GROWTH_PER_YEAR, 0f));
   }
 
+  // Housing a ship lends and the Flotilla's pops live in is not room for the ship's own pops.
   private static float room(TickSheet t) {
-    return Math.max(0f, t.berths - t.residents);
+    return Math.max(0f, t.berths - t.residents - Math.max(0f, t.s.housedOut));
   }
 
   public static float roomForArrivals(FlotillaState s, WorkCatalog catalog, Rules k,

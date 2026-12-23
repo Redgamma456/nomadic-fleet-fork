@@ -37,6 +37,9 @@ public final class FlotillaState {
   public Map<String, Float> shipsNeed = new LinkedHashMap<String, Float>();
   // On the Flotilla: Brokerage units a month the ships' running Brokerages pool with it.
   public float lentSaleUnits;
+  // On a lending ship: its Housing the Flotilla's pops live in. Not free for the ship: no
+  // growth into it (#21). Not saved.
+  public float housedOut;
 
   public boolean normalOrStory;
   public boolean storyDifficulty;
@@ -167,6 +170,7 @@ public final class FlotillaState {
     c.arriving.putAll(arriving);
     c.shipsNeed.putAll(shipsNeed);
     c.lentSaleUnits = lentSaleUnits;
+    c.housedOut = housedOut;
     c.normalOrStory = normalOrStory;
     c.storyDifficulty = storyDifficulty;
     c.paused = paused;
