@@ -2,6 +2,7 @@ package nomad.plugins;
 
 import com.fs.starfarer.api.Global;
 
+import nomad.campaign.ark.ArkBubble;
 import nomad.campaign.ark.OptimiserCore;
 
 // Entry point of the fork. Its own class name, so it runs from this jar even when the original
@@ -25,6 +26,9 @@ public class NomadForkModPlugin extends NomadModPlugin {
     nomad.crossmod.nex.HearthGrant.onGameLoad();
     if (!Global.getSector().getListenerManager().hasListenerOfClass(OptimiserCore.class)) {
       Global.getSector().getListenerManager().addListener(new OptimiserCore(), true);
+    }
+    if (!Global.getSector().hasTransientScript(ArkBubble.class)) {
+      Global.getSector().addTransientScript(new ArkBubble());
     }
   }
 }

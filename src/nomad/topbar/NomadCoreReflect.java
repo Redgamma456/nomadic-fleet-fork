@@ -25,6 +25,7 @@ public final class NomadCoreReflect {
   private static final MethodHandle FIELD_GET_NAME;
   private static final MethodHandle FIELD_SET_ACCESSIBLE;
   private static final MethodHandle FIELD_GET;
+  private static final MethodHandle FIELD_SET_INT;
   private static final MethodHandle FIELD_GET_MODIFIERS;
   private static final MethodHandle GET_DECLARED_METHODS;
   private static final MethodHandle METHOD_GET_NAME;
@@ -51,6 +52,8 @@ public final class NomadCoreReflect {
       FIELD_SET_ACCESSIBLE = lookup.findVirtual(fieldCls, "setAccessible",
           MethodType.methodType(void.class, boolean.class));
       FIELD_GET = lookup.findVirtual(fieldCls, "get", MethodType.methodType(Object.class, Object.class));
+      FIELD_SET_INT = lookup.findVirtual(fieldCls, "setInt",
+          MethodType.methodType(void.class, Object.class, int.class));
       FIELD_GET_MODIFIERS = lookup.findVirtual(fieldCls, "getModifiers", MethodType.methodType(int.class));
       GET_DECLARED_METHODS = lookup.findVirtual(Class.class, "getDeclaredMethods",
           MethodType.methodType(methodArr));
@@ -336,6 +339,19 @@ public final class NomadCoreReflect {
   public static Object invokeMethod(Object method, Object target, Object[] args) throws Exception {
     try {
       return METHOD_INVOKE.invoke(method, target, args);
+    } catch (Throwable t) {
+      throw asException(t);
+    }
+  }
+
+  public static void setIntField(Object target, String name, int value) throws Exception {
+    Object f = findField(target.getClass(), name);
+    if (f == null) {
+      throw new NoSuchFieldException("nomad: no field " + name + " on "
+          + target.getClass().getName());
+    }
+    try {
+      FIELD_SET_INT.invoke(f, target, value);
     } catch (Throwable t) {
       throw asException(t);
     }
