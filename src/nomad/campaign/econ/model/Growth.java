@@ -18,19 +18,21 @@ public final class Growth {
   public final float[] industryStaff;
   public final Points points;
   public final float ramp;
+  public final float foodRamp;
   public final List<String> fleetItems;
 
   public Growth(float[] industryPops, float[] industryStaff, Points points) {
-    this(false, industryPops, industryStaff, points, 1f, null);
+    this(false, industryPops, industryStaff, points, 1f, 1f, null);
   }
 
   private Growth(boolean central, float[] industryPops, float[] industryStaff, Points points,
-      float ramp, List<String> fleetItems) {
+      float ramp, float foodRamp, List<String> fleetItems) {
     this.central = central;
     this.industryPops = industryPops == null ? new float[0] : industryPops.clone();
     this.industryStaff = industryStaff == null ? new float[0] : industryStaff.clone();
     this.points = points == null ? Points.NONE : points;
     this.ramp = ramp;
+    this.foodRamp = foodRamp;
     this.fleetItems = fleetItems == null || fleetItems.isEmpty() ? Collections.<String>emptyList()
         : Collections.unmodifiableList(new ArrayList<String>(fleetItems));
   }
@@ -42,7 +44,8 @@ public final class Growth {
 
   // The same growth where a ship or the Flotilla has these pops and these fleet-wide items.
   public Growth at(boolean onShip, float pops, List<String> items) {
-    return new Growth(onShip, industryPops, industryStaff, points, points.ramp(pops), items);
+    return new Growth(onShip, industryPops, industryStaff, points, points.ramp(pops),
+        points.foodRamp(pops), items);
   }
 
   // The same growth for an industry of this size: a larger one than the ship has comes with the
@@ -50,12 +53,14 @@ public final class Growth {
   Growth ofIndustry(int z) {
     float pops = industryPopsFor(z);
     float then = Float.isNaN(pops) ? ramp : Math.max(ramp, points.ramp(pops));
-    return then == ramp ? this
-        : new Growth(central, industryPops, industryStaff, points, then, fleetItems);
+    float food = Float.isNaN(pops) ? foodRamp : Math.max(foodRamp, points.foodRamp(pops));
+    return then == ramp && food == foodRamp ? this
+        : new Growth(central, industryPops, industryStaff, points, then, food, fleetItems);
   }
 
   boolean same(Growth g) {
-    return g != null && central == g.central && ramp == g.ramp && points == g.points
+    return g != null && central == g.central && ramp == g.ramp
+        && foodRamp == g.foodRamp && points == g.points
         && fleetItems.equals(g.fleetItems);
   }
 

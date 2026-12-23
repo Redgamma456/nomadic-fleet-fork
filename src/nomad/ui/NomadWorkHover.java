@@ -3,6 +3,7 @@ package nomad.ui;
 import java.awt.Color;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
@@ -14,6 +15,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import nomad.NomadStrings;
 import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.model.Capacity;
+import nomad.campaign.econ.model.Growth;
 import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Prereq;
 import nomad.campaign.econ.model.Prereqs;
@@ -199,15 +201,37 @@ public final class NomadWorkHover {
     prereqLines(t, view, def.id);
   }
 
-  // How far the pops are from a point's full worth (#54).
+  // What a point is worth with these pops, and the most it can be (#54). Food made has a scale of
+  // its own.
   private static void pointsLine(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def) {
-    if (!def.isPoints() || !def.isProduction() || def.growth().ramp > 0.999f) {
+    if (!def.isPoints() || !def.isProduction()) {
       return;
     }
-    String part = NomadUi.pct(def.growth().ramp);
-    String full = NomadPanelFigures.heads(def.growth().points.fullPops);
-    NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_points_note", part, full),
-        NomadUi.hl(), part, full);
+    Growth g = def.growth();
+    Set<String> made = def.size(def.lowestSize()).madePoints.keySet();
+    boolean food = made.contains(Commod.FOOD);
+    if (!food || made.size() > 1) {
+      pointsLine(t, "hover_points_note", "hover_points_top", g.ramp, g.points.top(),
+          g.points.fullPops);
+    }
+    if (food) {
+      pointsLine(t, "hover_points_food_note", "hover_points_food_top", g.foodRamp, 1f,
+          g.points.foodPops);
+    }
+  }
+
+  private static void pointsLine(TooltipMakerAPI t, String key, String topKey, float now,
+      float top, float pops) {
+    String part = NomadUi.pct(now);
+    if (now > top - 0.001f) {
+      NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", topKey, part), NomadUi.hl(),
+          part);
+      return;
+    }
+    String most = NomadUi.pct(top);
+    String at = NomadPanelFigures.heads(pops);
+    NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", key, part, most, at),
+        NomadUi.hl(), part, most, at);
   }
 
   private static void prereqLines(TooltipMakerAPI t, NomadFlotillaView view, String workId) {
@@ -796,14 +820,21 @@ public final class NomadWorkHover {
       WorkState w) {
     int next = NomadWorkHoverRows.nextSize(def, w);
     if (next == 0) {
-      if (w != null && !w.isBuilding() && def.isSized()) {
+      if (w != null && !w.isBuilding() && (def.isSized() || def.isIndustry())) {
         t.addPara(NomadStrings.get("nomad_flotilla",
             NomadWorkCardModel.sizeKey(def, "hover_next_largest")), NomadUi.gray(), OPAD);
       }
       return;
     }
+    // An industry is as large as its ship's pops allow: nothing to upgrade.
+    if (w != null && def.isIndustry()) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_next_pops"), OPAD, NomadUi.hl(),
+          Integer.toString(next), NomadPanelFigures.heads(def.growth().industryPopsFor(next)));
+      return;
+    }
     WorkSize step = def.size(next);
-    String days = NomadUi.days(view.shared.workBuildDays);
+    String days = NomadUi.days(w == null ? WorkOrders.buildDays(def, view.shared)
+        : view.shared.workBuildDays);
     WorkOrders.Quote q;
     if (w == null) {
       q = view.quoteBuild(def.id);

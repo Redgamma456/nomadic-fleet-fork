@@ -12,34 +12,39 @@ import nomad.campaign.econ.Work;
 // uses cells are added to the size (supplies:2 at size 3 is 5 points). This turns points into
 // goods a month.
 //  - One point of a good is worth what Theory of Toolbox makes of it, made and used apart.
-//  - With few pops a point is worth less: `penalty` off at startPops, nothing off from fullPops,
-//    in a straight line between. The pops are those of the ship, or of the Flotilla.
+//  - A ship is no planet, so a point is worth less: `penalty` off at startPops, `endPenalty` off
+//    from fullPops, in a straight line between. Food made has a line of its own, with nothing off
+//    from foodPops. The pops are those of the ship, or of the Flotilla.
 //  - Outside a centralised industry a point is worth `workShare` of that, food made excepted.
 //  - A colony item gives its own points to the Work it is put in, or `fleetItem` to every line
 //    that makes the good when the whole fleet uses it.
 public final class Points {
 
-  public static final Points NONE = new Points(null, null, null, 0f, 0f, 0f, 1f, 0f);
+  public static final Points NONE = new Points(null, null, null, 0f, 0f, 0f, 0f, 0f, 1f, 0f);
 
   public final Map<String, Float> made;
   public final Map<String, Float> used;
   public final Map<String, Map<String, Float>> items;
   public final float penalty;
   public final float startPops;
+  public final float endPenalty;
   public final float fullPops;
+  public final float foodPops;
   public final float workShare;
   public final float fleetItem;
 
   public Points(Map<String, Float> made, Map<String, Float> used,
-      Map<String, Map<String, Float>> items, float penalty, float startPops, float fullPops,
-      float workShare, float fleetItem) {
+      Map<String, Map<String, Float>> items, float penalty, float startPops, float endPenalty,
+      float fullPops, float foodPops, float workShare, float fleetItem) {
     this.made = copy(made);
     this.used = copy(used);
     this.items = items == null ? Collections.<String, Map<String, Float>>emptyMap()
         : Collections.unmodifiableMap(new LinkedHashMap<String, Map<String, Float>>(items));
     this.penalty = penalty;
     this.startPops = startPops;
+    this.endPenalty = endPenalty;
     this.fullPops = fullPops;
+    this.foodPops = foodPops;
     this.workShare = workShare;
     this.fleetItem = fleetItem;
   }
@@ -49,14 +54,28 @@ public final class Points {
         : Collections.unmodifiableMap(new LinkedHashMap<String, Float>(from));
   }
 
-  // The part of a point's full worth these pops get: 0.05 at 500, 1 from 25,000.
+  // The part of a point's full worth these pops get: 0.05 at 500, a third from 50,000.
   public float ramp(float pops) {
-    float full = 1f - Math.max(0f, Math.min(1f, penalty));
-    if (!(fullPops > startPops)) {
-      return 1f;
+    return line(pops, fullPops, top());
+  }
+
+  // The same for food made: 0.05 at 500, all of it from 25,000.
+  public float foodRamp(float pops) {
+    return line(pops, foodPops, 1f);
+  }
+
+  // The most a point is worth, from fullPops.
+  public float top() {
+    return 1f - Math.max(0f, Math.min(1f, endPenalty));
+  }
+
+  private float line(float pops, float toPops, float top) {
+    if (!(toPops > startPops)) {
+      return top;
     }
-    float along = Math.max(0f, Math.min(1f, (pops - startPops) / (fullPops - startPops)));
-    return full + (1f - full) * along;
+    float from = 1f - Math.max(0f, Math.min(1f, penalty));
+    float along = Math.max(0f, Math.min(1f, (pops - startPops) / (toPops - startPops)));
+    return from + (top - from) * along;
   }
 
   // What an item adds to a good, in points, in the one Work it is put in.
@@ -94,9 +113,10 @@ public final class Points {
     return false;
   }
 
-  float madeWorth(WorkSize row, String good, boolean central, float ramp) {
+  float madeWorth(WorkSize row, String good, boolean central, Growth g) {
     float full = row.param("made_" + good, value(made, good));
-    return full * ramp * (central || Commod.FOOD.equals(good) ? 1f : workShare);
+    return Commod.FOOD.equals(good) ? full * g.foodRamp
+        : full * g.ramp * (central ? 1f : workShare);
   }
 
   float usedWorth(WorkSize row, String good, boolean central, float ramp) {

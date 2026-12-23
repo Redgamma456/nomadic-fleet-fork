@@ -150,7 +150,7 @@ public final class WorkSize {
         }
         float base = points(n, e.getValue().floatValue());
         float more = out + g.points.item(item, good) + g.points.fleetItems(g.fleetItems, good);
-        float rate = g.points.madeWorth(this, good, central, g.ramp);
+        float rate = g.points.madeWorth(this, good, central, g);
         if (mines) {
           madePts.put(good, Float.valueOf(base));
           bonus.put(good, Float.valueOf(more));

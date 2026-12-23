@@ -98,7 +98,9 @@ public final class WorkCatalogTable {
         NomadSettings.getGroups("nomad_points_items"),
         NomadSettings.getFloat("nomad_points_penalty", 0.95f),
         NomadSettings.getFloat("nomad_points_penalty_pops", 500f),
-        NomadSettings.getFloat("nomad_points_full_pops", 25000f),
+        NomadSettings.getFloat("nomad_points_penalty_full", 0.6667f),
+        NomadSettings.getFloat("nomad_points_full_pops", 50000f),
+        NomadSettings.getFloat("nomad_points_food_full_pops", 25000f),
         NomadSettings.getFloat("nomad_points_work_share", 0.2f),
         NomadSettings.getFloat("nomad_points_fleet_item", 1f));
     return new Growth(NomadSettings.getFloats("nomad_industry_size_pops", Growth.INDUSTRY_POPS),

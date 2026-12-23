@@ -268,11 +268,14 @@
 	"nomad_industry_size_staff": [1, 2.5, 5, 8, 12.5, 20, 31],
 	# --- Points (#54). A row with params points:1 makes and uses points, as a colony's industry does:
 	# its size plus the number in the row. Theory of Toolbox says how many units a month a point is.
-	# With few pops a point is worth less: this share off at penalty_pops pops or fewer, nothing off
-	# from full_pops, in a straight line between.
+	# A ship is no planet, so a point is worth less: this share off at penalty_pops pops or fewer,
+	# penalty_full off from full_pops, in a straight line between. Food made starts at the same
+	# share and has nothing off from food_full_pops.
 	"nomad_points_penalty": 0.95,
 	"nomad_points_penalty_pops": 500,
-	"nomad_points_full_pops": 25000,
+	"nomad_points_penalty_full": 0.6667,
+	"nomad_points_full_pops": 50000,
+	"nomad_points_food_full_pops": 25000,
 	# An ordinary Work's point is worth this share of a centralised industry's. Food made is worth
 	# all of it.
 	"nomad_points_work_share": 0.2,
