@@ -57,7 +57,8 @@ public final class NomadConfirm {
     }
     return NomadFlotillaTab.needsConfirm(buttonId)
         || NomadAutoforgeTab.needsConfirm(buttonId)
-        || NomadCentralTab.needsConfirm(buttonId);
+        || NomadCentralTab.needsConfirm(buttonId)
+        || NomadGoodsActions.needsConfirm(buttonId);
   }
 
   public static void prompt(Object buttonId, TooltipMakerAPI prompt, NomadFleetData data) {
@@ -97,6 +98,9 @@ public final class NomadConfirm {
     }
     if (NomadCentralTab.needsConfirm(buttonId)) {
       return NomadCentralTab.confirmLabel(buttonId);
+    }
+    if (NomadGoodsActions.parse(buttonId) != null) {
+      return NomadStrings.get("nomad_flotilla", "screen_verb_confirm");
     }
     return "Confirm";
   }
@@ -180,6 +184,9 @@ public final class NomadConfirm {
       if (NomadCentralTab.needsConfirm(buttonId)) {
         return NomadCentralTab.ask(buttonId, data);
       }
+      if (NomadGoodsActions.parse(buttonId) != null) {
+        return NomadGoodsActions.ask(buttonId, data);
+      }
       return NomadAutoforgeTab.needsConfirm(buttonId)
           ? new Ask(NomadStrings.get("nomad_autoforge", "af_clear_confirm")) : null;
     }
@@ -227,7 +234,7 @@ public final class NomadConfirm {
     }
   }
 
-  private static void upkeepAfter(Ask a, NomadFlotillaView view, Upkeep.Reading after) {
+  static void upkeepAfter(Ask a, NomadFlotillaView view, Upkeep.Reading after) {
     if (!view.live || after == null || after.tier == null) {
       return;
     }

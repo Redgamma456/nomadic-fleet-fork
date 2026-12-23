@@ -50,6 +50,10 @@ public final class NomadFlotillaTab {
     private WeakReference<TooltipMakerAPI> live;
     private float offset;
 
+    float offset() {
+      return offset;
+    }
+
     void save() {
       TooltipMakerAPI el = live == null ? null : live.get();
       if (el != null) {

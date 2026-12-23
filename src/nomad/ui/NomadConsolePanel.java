@@ -202,7 +202,8 @@ public final class NomadConsolePanel implements CustomUIPanelPlugin {
     boolean handled = NomadFlotillaTab.handle(buttonId, intel, data, shim)
         || NomadCentralTab.handle(buttonId, intel, data, shim)
         || NomadItemsTab.handle(buttonId, intel, data, shim)
-        || NomadAutoforgeTab.handle(buttonId, intel, data, shim);
+        || NomadAutoforgeTab.handle(buttonId, intel, data, shim)
+        || NomadGoodsTab.handle(buttonId, intel, data, shim);
     if (handled) {
       rebuild();
     }

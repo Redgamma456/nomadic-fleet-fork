@@ -25,6 +25,7 @@ import nomad.ui.NomadConfirm;
 import nomad.ui.NomadEconView;
 import nomad.ui.NomadFlotillaTab;
 import nomad.ui.NomadFlotillaView;
+import nomad.ui.NomadGoodsTab;
 import nomad.ui.NomadHistoryTab;
 import nomad.ui.NomadHomeColumn;
 import nomad.ui.NomadItemsTab;
@@ -39,6 +40,7 @@ public class NomadIntel extends BaseIntelPlugin {
 
   public static final String TAB_OVERVIEW = "overview";
   public static final String TAB_CENTRALISED = "centralised";
+  public static final String TAB_COMMODITIES = "commodities";
   public static final String TAB_ITEMS = "items";
   public static final String TAB_AUTOFORGE = "autoforge";
   public static final String TAB_HISTORY = "history";
@@ -96,8 +98,8 @@ public class NomadIntel extends BaseIntelPlugin {
   }
 
   private static final List<String> TAB_IDS = java.util.Collections.unmodifiableList(
-      java.util.Arrays.asList(TAB_OVERVIEW, TAB_CENTRALISED, TAB_ITEMS, TAB_AUTOFORGE,
-          TAB_HISTORY, TAB_MANUAL));
+      java.util.Arrays.asList(TAB_OVERVIEW, TAB_CENTRALISED, TAB_COMMODITIES, TAB_ITEMS,
+          TAB_AUTOFORGE, TAB_HISTORY, TAB_MANUAL));
 
   private List<String> tabIds(NomadFleetData data) {
     return TAB_IDS;
@@ -110,6 +112,8 @@ public class NomadIntel extends BaseIntelPlugin {
         labels.add(NomadCentralTab.tabLabel(false));
       } else if (TAB_CENTRALISED.equals(id)) {
         labels.add(NomadCentralTab.tabLabel(true));
+      } else if (TAB_COMMODITIES.equals(id)) {
+        labels.add(NomadGoodsTab.tabLabel());
       } else if (TAB_ITEMS.equals(id)) {
         labels.add("Items");
       } else if (TAB_AUTOFORGE.equals(id)) {
@@ -190,6 +194,8 @@ public class NomadIntel extends BaseIntelPlugin {
     try {
       if (TAB_CENTRALISED.equals(active)) {
         activeBody = NomadCentralTab.build(panel, width, bodyH, this, data);
+      } else if (TAB_COMMODITIES.equals(active)) {
+        activeBody = NomadGoodsTab.build(panel, width, bodyH, this, data);
       } else if (TAB_ITEMS.equals(active)) {
         activeBody = NomadItemsTab.build(panel, width, bodyH, this, data);
       } else if (TAB_AUTOFORGE.equals(active)) {
@@ -233,7 +239,8 @@ public class NomadIntel extends BaseIntelPlugin {
     boolean handled = NomadFlotillaTab.handle(buttonId, this, data, ui)
         || NomadCentralTab.handle(buttonId, this, data, ui)
         || NomadItemsTab.handle(buttonId, this, data, ui)
-        || NomadAutoforgeTab.handle(buttonId, this, data, ui);
+        || NomadAutoforgeTab.handle(buttonId, this, data, ui)
+        || NomadGoodsTab.handle(buttonId, this, data, ui);
     if (handled) {
       ui.updateUIForItem(this);
     }
@@ -286,6 +293,9 @@ public class NomadIntel extends BaseIntelPlugin {
     if (page != null && TAB_MANUAL.equals(tab)) {
       manualSection = page;
       scrollByTab().remove(TAB_MANUAL);
+    }
+    if (page != null && TAB_COMMODITIES.equals(tab)) {
+      NomadGoodsTab.openGood(page);
     }
   }
 
@@ -380,6 +390,8 @@ public class NomadIntel extends BaseIntelPlugin {
       NomadFlotillaTab.saveScroll();
     } else if (TAB_CENTRALISED.equals(currentTab)) {
       NomadCentralTab.saveScroll();
+    } else if (TAB_COMMODITIES.equals(currentTab)) {
+      NomadGoodsTab.saveScroll();
     }
   }
 
