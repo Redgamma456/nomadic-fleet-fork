@@ -511,8 +511,7 @@ public final class NomadGoodsTab {
 
     cell(own, c.cargoX, Cols.CARGO_W, y, cargoText(r), text, Alignment.LMID);
     if (c.outlook) {
-      cell(own, c.outlookX, Cols.OUTLOOK_W, y, r.outlook,
-          r.outlookWarn ? NomadUi.warn() : text, Alignment.LMID);
+      cell(own, c.outlookX, Cols.OUTLOOK_W, y, r.outlook, outlookColor(r, text), Alignment.LMID);
     }
     if (c.wide) {
       cell(own, c.ordersX, Cols.ORDERS_W, y, ordersText(r), NomadUi.gray(), Alignment.LMID);
@@ -529,6 +528,17 @@ public final class NomadGoodsTab {
       }
     }), TooltipMakerAPI.TooltipLocation.RIGHT, false);
     NomadCell.place(own, hit, 0f, y);
+  }
+
+  private static Color outlookColor(NomadGoodsView.Row r, Color text) {
+    switch (r.outlookLevel) {
+      case BAD:
+        return NomadUi.bad();
+      case WARN:
+        return NomadUi.warn();
+      default:
+        return text;
+    }
   }
 
   private static void cell(CustomPanelAPI own, float x, float w, float y, String text, Color c,
@@ -599,7 +609,8 @@ public final class NomadGoodsTab {
 
     int shown = 0;
     for (NomadGoodsView.Line line : r.lines) {
-      if (line.heading || shown >= ROW_TIP_LINES) {
+      if (line.heading || Float.isNaN(line.made) && Float.isNaN(line.used)
+          || shown >= ROW_TIP_LINES) {
         continue;
       }
       if (shown == 0) {
@@ -726,7 +737,7 @@ public final class NomadGoodsTab {
       NomadCell.box(own, lx, at, Math.max(0f, sourceW - (lx - x)), TEXT_H,
           NomadText.fit(line.text, Math.max(0f, sourceW - (lx - x)), NomadUi.PARA), c,
           Alignment.LMID, 0f);
-      if (!line.heading) {
+      if (!line.heading && !(Float.isNaN(line.made) && Float.isNaN(line.used))) {
         figure(own, madeX, at, Float.isNaN(line.made) || line.made < 0.05f ? "-"
             : NomadGoodsView.amount(line.made), line.stopped ? NomadUi.gray() : NomadUi.hl());
         figure(own, usedX, at, Float.isNaN(line.used) || line.used < 0.05f ? "-"

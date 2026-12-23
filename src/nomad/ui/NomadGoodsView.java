@@ -15,13 +15,12 @@ import nomad.campaign.NomadModel;
 import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.model.Brokerage;
 import nomad.campaign.econ.model.FleetRound;
+import nomad.campaign.econ.model.GoodsFigures;
 import nomad.campaign.econ.model.StoreFlags;
 import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
-import nomad.campaign.econ.model.WorkSize;
 import nomad.campaign.econ.model.WorkState;
-import nomad.campaign.econ.model.WorkStatus;
 import nomad.campaign.econ.model.Works;
 import nomad.data.NomadColony;
 import nomad.data.NomadFleetData;
@@ -128,9 +127,8 @@ final class NomadGoodsView {
     float monthSold;
     float monthSoldFromCargo;
     boolean unused;
-    // Empty until the model's figures arrive.
     String outlook = "";
-    boolean outlookWarn;
+    GoodsFigures.Level outlookLevel = GoodsFigures.Level.OK;
     // What the mark says, and whether it shows in the bad colour (pops short of food).
     final List<String> warnings = new ArrayList<String>();
     boolean bad;
@@ -215,9 +213,13 @@ final class NomadGoodsView {
     }
     this.brokerSold = sold;
 
+    List<TickSheet> sheets = new ArrayList<TickSheet>();
+    for (Ship ship : ships) {
+      sheets.add(ship.sheet);
+    }
     for (String[] group : GROUPS) {
       for (String good : group) {
-        rows.put(good, row(good, cargo));
+        rows.put(good, row(good, cargo, sheets));
       }
     }
   }
@@ -239,12 +241,12 @@ final class NomadGoodsView {
     return NomadModel.cargoReserve(NomadFlotillaView.playerFleet(), good);
   }
 
-  private Row row(String good, CargoAPI cargo) {
+  // sheets: the ships' previews in the order of ships, null for a ship away.
+  private Row row(String good, CargoAPI cargo, List<TickSheet> sheets) {
     TickSheet f = sheet();
     Row r = new Row(good);
     r.flags = flotilla.state.flags(good);
     r.keep = data.getCargoKeep(good);
-    r.outlet = Stores.outlet(flotilla.sheet, good);
     r.monthToCargo = data.getMonthToCargo(good);
     r.monthFromCargo = data.getMonthFromCargo(good);
     r.monthSold = data.getMonthSold(good);
@@ -261,47 +263,94 @@ final class NomadGoodsView {
     r.cargo = cargo == null ? 0f
         : Commod.FUEL.equals(good) ? cargo.getFuel() : cargo.getCommodityQuantity(good);
 
-    boolean anyWork = flotillaLines(r, f);
-    for (Ship ship : ships) {
-      anyWork |= shipLine(r, ship);
+    GoodsFigures.Good g = GoodsFigures.of(good, f, sheets);
+    r.made = g.made;
+    r.used = g.used;
+    r.net = g.net;
+    r.outlet = g.outlet;
+    r.outlook = outlookText(g.outlook, good);
+    r.outlookLevel = g.outlook.level;
+
+    flotillaLines(r, g);
+    boolean shipWorks = false;
+    for (GoodsFigures.Ship s : g.ships) {
+      shipLine(r, s);
+      shipWorks |= !s.works.isEmpty();
     }
-    float made = 0f;
-    float used = 0f;
-    for (Line line : r.lines) {
-      made += Float.isNaN(line.made) ? 0f : line.made;
-      used += Float.isNaN(line.used) ? 0f : line.used;
+    for (int i = 0; i < ships.size(); i++) {
+      Ship ship = ships.get(i);
+      if (ship.sheet == null && ship.colony.stock(good) >= 1f) {
+        r.lines.add(new Line(ship.name(), false, false, Float.NaN, Float.NaN,
+            text("gd_state_storage"), true, false));
+      }
     }
-    r.made = made;
-    r.used = used;
-    r.net = made - used;
 
     places(r);
-    r.unused = !anyWork && made < SMALL && used < SMALL && r.total() < 1f;
-    warnings(r, f);
+    r.unused = g.works.isEmpty() && !shipWorks && r.made < SMALL && r.used < SMALL
+        && r.total() < 1f;
+    warnings(r, g);
     return r;
   }
 
-  // The Flotilla's Works that make or use the good, its pops' upkeep, and the detached bill.
-  // True if a Work on the Flotilla has the good in its table row.
-  private boolean flotillaLines(Row r, TickSheet f) {
-    String good = r.good;
+  private static String outlookText(GoodsFigures.Outlook o, String good) {
+    switch (o.kind) {
+      case EMPTY:
+        return text("gd_out_empty", Integer.toString(o.n));
+      case FULL_IN:
+        return text("gd_out_full_in", Integer.toString(o.n));
+      case SOLD:
+        return text("gd_out_sold");
+      case TO_CARGO:
+        return text("gd_out_to_cargo");
+      case CARGO_FULL:
+        return text(Commod.FUEL.equals(good) ? "gd_out_tanks_full" : "gd_out_cargo_full");
+      case NOWHERE:
+        return text("gd_out_stop");
+      case SHORT:
+        return o.n == 1 ? text("gd_out_short_one") : text("gd_out_short", Integer.toString(o.n));
+      case STEADY:
+        return text("gd_out_steady");
+      default:
+        return text("gd_out_none");
+    }
+  }
+
+  // The Flotilla's Works that make or use the good, in card order, each stopped one with what
+  // it would make or use; its pops' upkeep; the detached bill.
+  private void flotillaLines(Row r, GoodsFigures.Good g) {
     List<Line> works = new ArrayList<Line>();
-    boolean any = false;
     for (WorkState w : flotilla.works()) {
-      TickSheet.WorkRun run = f.run(w.id);
-      boolean listed = rowHas(f, w, good);
-      float made = run == null ? 0f : value(run.makesPerMonth, good);
-      float used = run == null ? 0f : value(run.usesPerMonth, good);
-      if (!listed && made < SMALL && used < SMALL) {
+      GoodsFigures.Work work = null;
+      for (GoodsFigures.Work candidate : g.works) {
+        if (candidate.workId.equals(w.id)) {
+          work = candidate;
+        }
+      }
+      if (work == null) {
         continue;
       }
-      any = true;
-      boolean runs = run != null && run.status == WorkStatus.RUNNING;
-      works.add(new Line(sized(flotilla.workName(w.id), w.size), false, true, made, used,
-          flotilla.stateText(w.id), !runs, false));
+      works.add(new Line(sized(flotilla.workName(w.id), work.size), false, true, work.made,
+          work.used, flotilla.stateText(w.id), !work.running, false));
+      String would = work.running ? null
+          : work.wouldMake >= SMALL ? text("gd_would_make", amount(work.wouldMake))
+          : work.wouldUse >= SMALL ? text("gd_would_use", amount(work.wouldUse)) : null;
+      if (would != null) {
+        works.add(new Line(would, false, true, Float.NaN, Float.NaN, null, true, false));
+      }
     }
-    Line upkeep = upkeepLine(f, good);
-    Line bill = billLine(f, good);
+    Line upkeep = null;
+    if (g.pops != null && g.pops.perMonth >= SMALL) {
+      String pops = NomadPanelFigures.heads(g.pops.pops);
+      String label = g.pops.lentPops >= 0.5f
+          ? text("gd_line_upkeep_lent", pops, NomadPanelFigures.heads(g.pops.lentPops))
+          : text("gd_line_upkeep", pops);
+      String state = g.pops.isShort ? text("gd_state_short")
+          : g.pops.off ? text("gd_state_not_handed_out") : text("gd_state_handed_out");
+      upkeep = new Line(label, false, true, Float.NaN, g.pops.off ? 0f : g.pops.perMonth, state,
+          g.pops.off, g.pops.isShort);
+    }
+    Line bill = g.bill < SMALL ? null : new Line(text("gd_line_bill"), false, true, Float.NaN,
+        g.bill, text("gd_state_detached"), false, false);
     if (!works.isEmpty() || upkeep != null || bill != null) {
       r.lines.add(new Line(text("gd_line_flotilla"), true, false, Float.NaN, Float.NaN, null,
           false, false));
@@ -313,86 +362,31 @@ final class NomadGoodsView {
         r.lines.add(bill);
       }
     }
-    return any;
   }
 
-  private Line upkeepLine(TickSheet f, String good) {
-    Upkeep.Line u = f.s.paused || f.upkeep == null ? null : f.upkeep.line(good);
-    if (u == null || u.perMonth < SMALL) {
-      return null;
-    }
-    String pops = NomadPanelFigures.heads(f.upkeep.pops);
-    String label = f.s.lentPops >= 0.5f
-        ? text("gd_line_upkeep_lent", pops, NomadPanelFigures.heads(f.s.lentPops))
-        : text("gd_line_upkeep", pops);
-    String state = u.isShort() ? text("gd_state_short")
-        : u.off ? text("gd_state_not_handed_out") : text("gd_state_handed_out");
-    return new Line(label, false, true, Float.NaN, u.off ? 0f : u.perMonth, state, u.off,
-        u.isShort());
-  }
-
-  private static Line billLine(TickSheet f, String good) {
-    if (!f.s.detached || !Commod.SUPPLIES.equals(good) || f.s.detachedSuppliesPerMonth < SMALL) {
-      return null;
-    }
-    return new Line(text("gd_line_bill"), false, true, Float.NaN, f.s.detachedSuppliesPerMonth,
-        text("gd_state_detached"), false, false);
-  }
-
-  // A ship's Works and pops, summed into one line. True if one of its Works has the good in its
-  // table row.
-  private boolean shipLine(Row r, Ship ship) {
-    String good = r.good;
-    if (ship.sheet == null) {
-      if (ship.colony.stock(good) >= 1f) {
-        r.lines.add(new Line(ship.name(), false, false, Float.NaN, Float.NaN,
-            text("gd_state_storage"), true, false));
-      }
-      return false;
-    }
+  // A ship's Works and pops, summed into one line; its hover splits it by Work.
+  private void shipLine(Row r, GoodsFigures.Ship s) {
+    Ship ship = ships.get(s.sheet);
     TickSheet t = ship.sheet;
-    float made = 0f;
-    float used = 0f;
-    int listed = 0;
-    int running = 0;
     List<String[]> tip = new ArrayList<String[]>();
-    for (WorkState w : t.works) {
-      TickSheet.WorkRun run = t.run(w.id);
-      float m = run == null ? 0f : value(run.makesPerMonth, good);
-      float u = run == null ? 0f : value(run.usesPerMonth, good);
-      if (!rowHas(t, w, good) && m < SMALL && u < SMALL) {
-        continue;
-      }
-      listed++;
-      if (run != null && run.status == WorkStatus.RUNNING) {
-        running++;
-      }
-      made += m;
-      used += u;
+    for (GoodsFigures.Work w : s.works) {
       tip.add(new String[] {
-          sized(NomadFlotillaView.workName(t.catalog, w.id), w.size), figures(m, u) });
+          sized(NomadFlotillaView.workName(t.catalog, w.workId), w.size), figures(w.made, w.used) });
     }
-    Upkeep.Line upkeep = t.upkeep == null ? null : t.upkeep.line(good);
-    boolean eats = upkeep != null && !upkeep.off && upkeep.perMonth >= SMALL;
-    if (eats) {
-      used += upkeep.perMonth;
-      tip.add(new String[] { text("gd_ship_tip_upkeep"), figures(0f, upkeep.perMonth) });
+    if (s.upkeep >= SMALL) {
+      tip.add(new String[] { text("gd_ship_tip_upkeep"), figures(0f, s.upkeep) });
     }
-    if (listed == 0 && !eats) {
-      return false;
-    }
-    String label = Upkeep.GOODS.contains(good)
-        ? text("gd_line_ship_pops", ship.name(), NomadPanelFigures.heads(Upkeep.pops(t.s,
-            t.residents)))
-        : ship.name();
-    boolean shortOf = eats && upkeep.isShort();
-    String state = shortOf ? text("gd_state_short")
+    String label = s.upkeep >= SMALL
+        ? text("gd_line_ship_pops", ship.name(), NomadPanelFigures.heads(s.pops)) : ship.name();
+    int listed = s.listed();
+    int running = s.running();
+    String state = s.upkeepShort ? text("gd_state_short")
         : running == listed ? text("gd_state_running")
         : text("gd_state_some", Integer.toString(running), Integer.toString(listed));
-    Line line = new Line(label, false, false, made, used, state, running < listed, shortOf);
+    Line line = new Line(label, false, false, s.made, s.used, state, running < listed,
+        s.upkeepShort);
     line.tip.addAll(tip);
     r.lines.add(line);
-    return listed > 0;
   }
 
   private void places(Row r) {
@@ -411,17 +405,25 @@ final class NomadGoodsView {
     r.places.add(new Place(text("gd_where_total"), r.total(), false));
   }
 
-  // What the mark says: Works idle for the good, the pops short of it, the amount cut for Space.
-  private void warnings(Row r, TickSheet f) {
-    NomadPanelFigures.Stopped stopped = NomadPanelFigures.stopped(flotilla.sheet).get(r.good);
-    if (stopped != null) {
-      for (String workId : stopped.outOf) {
+  // What the mark says: Works idle for the good (the Flotilla's and the ships'), the pops short
+  // of it, the amount cut for Space, the surplus held back by full cargo or tanks.
+  private void warnings(Row r, GoodsFigures.Good g) {
+    for (GoodsFigures.Idle idle : g.idle) {
+      if (idle.sheet == GoodsFigures.FLOTILLA) {
         r.warnings.add(NomadStrings.get("nomad_topbar", "topbar_tip_work",
-            flotilla.workName(workId), flotilla.stateText(workId)));
+            flotilla.workName(idle.workId), flotilla.stateText(idle.workId)));
+      } else {
+        Ship ship = ships.get(idle.sheet);
+        r.warnings.add(text("gd_warn_ship_work",
+            NomadFlotillaView.workName(ship.sheet.catalog, idle.workId), ship.name(),
+            text(idle.isShort ? "gd_why_short" : "gd_why_full", r.name)));
       }
     }
-    Upkeep.Line u = f.s.paused || f.upkeep == null ? null : f.upkeep.line(r.good);
-    if (u != null && u.isShort()) {
+    boolean popsShort = g.pops != null && g.pops.isShort;
+    for (GoodsFigures.Ship s : g.ships) {
+      popsShort |= s.upkeepShort;
+    }
+    if (popsShort) {
       r.warnings.add(text("gd_warn_pops_short", r.name));
       r.bad = Commod.FOOD.equals(r.good);
     }
@@ -432,16 +434,6 @@ final class NomadGoodsView {
       r.warnings.add(text(Commod.FUEL.equals(r.good) ? "gd_warn_tanks_full"
           : "gd_warn_cargo_full"));
     }
-  }
-
-  private static boolean rowHas(TickSheet t, WorkState w, String good) {
-    WorkSize row = w.size > 0 ? t.catalog.size(w.id, w.size) : null;
-    return row != null && (row.makes(good) > 0f || row.uses(good) > 0f);
-  }
-
-  private static float value(Map<String, Float> perMonth, String good) {
-    Float v = perMonth.get(good);
-    return v == null ? 0f : v.floatValue();
   }
 
   private static String sized(String name, int size) {
