@@ -672,7 +672,13 @@ public final class NomadSplitter {
     Vector2f at = fleet != null ? fleet.getLocation() : data.getLastFlagshipLoc();
     Wreckage.Left left = Wreckage.Left.NOTHING;
     if (loc != null && at != null) {
-      left = spillWreckageToPods(data.getFlotillaCargo(), data.getInstalledItems(), loc, at);
+      List<String> items = new ArrayList<String>(data.getInstalledItems());
+      // What the Works ran on (#54).
+      for (WorkState w : data.getWorkStates()) {
+        items.add(w.core);
+        items.add(w.item);
+      }
+      left = spillWreckageToPods(data.getFlotillaCargo(), items, loc, at);
     }
 
     data.setResidents(0f);

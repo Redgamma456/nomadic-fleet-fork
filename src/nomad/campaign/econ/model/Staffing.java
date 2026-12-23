@@ -33,20 +33,6 @@ public final class Staffing {
     }
   }
 
-  public static float coreStaffMult(List<String> items, EconConstants shared) {
-    float cut = 0f;
-    if (has(items, Work.ALPHA_CORE)) {
-      cut += shared.itemCoreStaffAlpha;
-    }
-    if (has(items, Work.BETA_CORE)) {
-      cut += shared.itemCoreStaffBeta;
-    }
-    if (has(items, Work.GAMMA_CORE)) {
-      cut += shared.itemCoreStaffGamma;
-    }
-    return Math.max(0f, 1f - cut);
-  }
-
   public static float staffNeed(String workId, WorkSize def, List<String> items,
       boolean normalOrStory, EconConstants shared) {
     if (def == null) {
@@ -58,7 +44,7 @@ public final class Staffing {
     if (militia && has(items, Work.DRONE_REPLICATOR)) {
       need *= Math.max(0f, 1f - shared.itemDroneReplicatorStaff);
     }
-    return need * coreStaffMult(items, shared);
+    return need;
   }
 
   static Plan plan(TickSheet t) {

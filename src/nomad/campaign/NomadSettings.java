@@ -1,5 +1,8 @@
 package nomad.campaign;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.fs.starfarer.api.Global;
 
 import lunalib.lunaSettings.LunaSettings;
@@ -31,6 +34,28 @@ public class NomadSettings {
     } catch (Exception e) {
       return fallback;
     }
+  }
+
+  // Named groups of numbers from settings.json: {"group": {"name": 1}}. Empty when it is missing
+  // or can't be read.
+  public static Map<String, Map<String, Float>> getGroups(String key) {
+    Map<String, Map<String, Float>> out = new LinkedHashMap<String, Map<String, Float>>();
+    try {
+      org.json.JSONObject all = Global.getSettings().getJSONObject(key);
+      for (java.util.Iterator<?> g = all.keys(); g.hasNext();) {
+        String group = String.valueOf(g.next());
+        org.json.JSONObject numbers = all.getJSONObject(group);
+        Map<String, Float> into = new LinkedHashMap<String, Float>();
+        for (java.util.Iterator<?> n = numbers.keys(); n.hasNext();) {
+          String name = String.valueOf(n.next());
+          into.put(name, Float.valueOf((float) numbers.getDouble(name)));
+        }
+        out.put(group, into);
+      }
+    } catch (Exception e) {
+      Global.getLogger(NomadSettings.class).warn("Nomad Flotilla: could not read " + key, e);
+    }
+    return out;
   }
 
   public static int getInt(String key, int fallback) {

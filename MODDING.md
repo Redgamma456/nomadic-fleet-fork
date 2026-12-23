@@ -61,7 +61,7 @@ A row Nomad Flotilla can't use is left out, and `starsector.log` names the row a
 
 A Work makes its goods on production lines. Each line has its own inputs and outputs and runs or stops on its own: when one line runs out of an input, the Work's other lines keep running. A line with several outputs stops when any of them has no room, so write outputs that should run apart as separate lines. An output has no room when the stockpile is at its amount and the surplus has nowhere to go: the good's cargo order sends nothing more to cargo (Don't send, Keep in cargo with the Keep amount reached, or a full hold) and the Brokerage can't sell it. Staff and global efficiency belong to the whole Work: all its lines share one staff figure, and efficiency scales every line.
 
-`|` splits `makes` and `uses` into lines. The first part of `makes` pairs with the first part of `uses`, the second with the second, and so on, so both columns need the same number of parts. A part may be empty: a line with no inputs. Heart of the Fleet has three lines:
+`|` splits `makes` and `uses` into lines. The first part of `makes` pairs with the first part of `uses`, the second with the second, and so on, so both columns need the same number of parts. A part may be empty: a line with no inputs. A Work with three lines:
 
 ```
 makes: supplies:150;heavy_machinery:50 | fuel:300 | credits:5000

@@ -11,17 +11,14 @@ public final class Works {
 
   public static final String MOD_ID = "nomadic_fleet_fork";
 
+  public static final String ALGAE_TANKS = "algae_tanks";
   public static final String HYDROPONIC_FARM = "hydroponic_farm";
-  public static final String DOMESTIC_GOODS_PLANT = "domestic_goods_plant";
   public static final String SUPPLIES_FACTORY = "supplies_factory";
-  public static final String LUXURY_GOODS_FACTORY = "luxury_goods_factory";
   public static final String FUEL_PLANT = "fuel_plant";
   public static final String REFINERY = "refinery";
-  public static final String MACHINERY_FACTORY = "machinery_factory";
   public static final String MINING_RIG = "mining_rig";
   public static final String FOUNDRY = "foundry";
   public static final String BROKERAGE = "brokerage";
-  public static final String MILITARY_FABRICATOR = "military_fabricator";
   public static final String DRUG_LAB = "drug_lab";
   public static final String ORGAN_HARVESTER = "organ_harvester";
   public static final String MARINE_BARRACKS = "marine_barracks";
@@ -86,6 +83,12 @@ public final class Works {
     return MARINE_BARRACKS.equals(workId) || MARINE_GARRISON.equals(workId);
   }
 
+  public static boolean makesFuel(String workId) {
+    return FUEL_PLANT.equals(workId) || FUEL_REFINERY.equals(workId)
+        || FUEL_PLANT_INDUSTRY.equals(workId) || FUEL_REFINERY_INDUSTRY.equals(workId);
+  }
+
+  public static final String FUEL_REFINERY = "fuel_refinery";
   public static final String FUEL_PLANT_INDUSTRY = "fuel_plant_industry";
   public static final String FUEL_REFINERY_INDUSTRY = "fuel_refinery_industry";
 
@@ -94,8 +97,8 @@ public final class Works {
   public static final String INTERSHIP_LOGISTICS_OFFICE = "intership_logistics_office";
 
   public static final List<String> PRODUCTION = Collections.unmodifiableList(Arrays.asList(
-      HYDROPONIC_FARM, DOMESTIC_GOODS_PLANT, SUPPLIES_FACTORY, LUXURY_GOODS_FACTORY, FUEL_PLANT, REFINERY, MACHINERY_FACTORY,
-      MINING_RIG, FOUNDRY, BROKERAGE, MILITARY_FABRICATOR, DRUG_LAB, ORGAN_HARVESTER,
+      HYDROPONIC_FARM, SUPPLIES_FACTORY, FUEL_PLANT, REFINERY,
+      MINING_RIG, FOUNDRY, BROKERAGE, DRUG_LAB, ORGAN_HARVESTER,
       CLONING_VATS, MARINE_BARRACKS, LOBSTER_FARM));
 
   public static final List<String> SIZED_SUPPORT = Collections.unmodifiableList(Arrays.asList(
@@ -112,8 +115,8 @@ public final class Works {
       SHOPS, THEATER, LUXURY_QUARTERS));
 
   public static final List<String> ALL = Collections.unmodifiableList(Arrays.asList(
-      HYDROPONIC_FARM, DOMESTIC_GOODS_PLANT, SUPPLIES_FACTORY, LUXURY_GOODS_FACTORY, FUEL_PLANT, REFINERY, MACHINERY_FACTORY,
-      MINING_RIG, FOUNDRY, BROKERAGE, MILITARY_FABRICATOR, DRUG_LAB, ORGAN_HARVESTER,
+      HYDROPONIC_FARM, SUPPLIES_FACTORY, FUEL_PLANT, REFINERY,
+      MINING_RIG, FOUNDRY, BROKERAGE, DRUG_LAB, ORGAN_HARVESTER,
       CLONING_VATS, MARINE_BARRACKS, LOBSTER_FARM,
       SURVEY_OFFICE, STEALTH_CONTROL_ROOM, SENSOR_STATION, SLIPSTREAM_CHART_ROOM, REPAIR_YARD,
       RAID_TRAINING_GROUND, FAMILY_CABINS, GUILD_HALL, DAMAGE_CONTROL_ROOM, GUNNERY_RANGE,

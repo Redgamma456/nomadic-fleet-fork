@@ -24,6 +24,11 @@ public final class WorkState {
   public String tierTo;
   public float paid;
   public float pendingPaid;
+  // Points (#54): improved with story points, the AI core that runs it and the colony item in it
+  // (their ids, null when none).
+  public boolean improved;
+  public String core;
+  public String item;
 
   public WorkState() {
   }
@@ -72,6 +77,9 @@ public final class WorkState {
     c.tierTo = tierTo;
     c.paid = paid;
     c.pendingPaid = pendingPaid;
+    c.improved = improved;
+    c.core = core;
+    c.item = item;
     return c;
   }
 }

@@ -6,13 +6,16 @@ import java.util.List;
 import java.util.Set;
 
 import nomad.campaign.NomadSettings;
+import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.ModTables;
 import nomad.campaign.econ.model.Growth;
+import nomad.campaign.econ.model.Points;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkRows;
 import nomad.campaign.econ.model.WorkSize;
 import nomad.campaign.econ.model.Works;
 import nomad.campaign.tables.MergedTable;
+import nomad.crossmod.aotd.ToolboxUnits;
 
 public final class WorkCatalogTable {
 
@@ -56,7 +59,10 @@ public final class WorkCatalogTable {
       return held;
     }
     Loaded built = build();
-    cached = built;
+    // Read before Toolbox has its numbers, a point is worth nothing, so it is read again.
+    if (ToolboxUnits.ready()) {
+      cached = built;
+    }
     return built;
   }
 
@@ -83,14 +89,20 @@ public final class WorkCatalogTable {
     }
   }
 
-  // How tiered Works and centralised industries grow (#28), from settings.json.
+  // How tiered Works and centralised industries grow (#28), from settings.json, and what a point
+  // is worth (#54), from Theory of Toolbox and settings.json.
   private static Growth growth() {
-    return new Growth(false,
-        NomadSettings.getFloat("nomad_size_doubling_central", 2.1f),
-        NomadSettings.getFloat("nomad_central_output_bonus", 0.10f),
-        NomadSettings.getFloats("nomad_industry_size_pops", Growth.INDUSTRY_POPS),
-        NomadSettings.getFloats("nomad_industry_size_staff", Growth.INDUSTRY_STAFF),
-        NomadSettings.getFloat("nomad_industry_size_mult", 2f));
+    List<String> goods = new ArrayList<String>(Commod.STORED);
+    goods.add(Works.MARINES);
+    Points points = new Points(ToolboxUnits.point(goods, false), ToolboxUnits.point(goods, true),
+        NomadSettings.getGroups("nomad_points_items"),
+        NomadSettings.getFloat("nomad_points_penalty", 0.95f),
+        NomadSettings.getFloat("nomad_points_penalty_pops", 500f),
+        NomadSettings.getFloat("nomad_points_full_pops", 25000f),
+        NomadSettings.getFloat("nomad_points_work_share", 0.2f),
+        NomadSettings.getFloat("nomad_points_fleet_item", 1f));
+    return new Growth(NomadSettings.getFloats("nomad_industry_size_pops", Growth.INDUSTRY_POPS),
+        NomadSettings.getFloats("nomad_industry_size_staff", Growth.INDUSTRY_STAFF), points);
   }
 
   private static void warnUnreadColumns(List<ModTables.Row> rows) {

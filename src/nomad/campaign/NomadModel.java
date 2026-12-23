@@ -168,6 +168,7 @@ public final class NomadModel {
       s.works.add(w.copy());
     }
     s.items.addAll(data.getInstalledItems());
+    s.fleetItems.addAll(data.getInstalledItems());
     List<String> furnishings = NomadCqFurnishing.owned();
     s.items.addAll(furnishings);
     s.furnishings.addAll(furnishings);
@@ -202,7 +203,8 @@ public final class NomadModel {
     if (carrier != null) {
       s.prereqs.addAll(nomad.campaign.works.WorkPrereqChecks.readings(s.items, carrier));
       s.site = NomadMiningResolver.site(data.getMiningCache(), carrier,
-          s.work(Works.MINING_RIG), catalog, shared.basePrice, rules());
+          s.work(Works.MINING_RIG), catalog.forState(s), shared.basePrice, rules());
+      s.deposits = NomadMiningResolver.system(data.getMiningCache(), carrier);
       foundryWants(data, s);
     }
     s.suppliesOwed = data.getSuppliesOwed();

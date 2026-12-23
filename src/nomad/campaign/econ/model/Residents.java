@@ -101,7 +101,7 @@ public final class Residents {
         || (prior != null && !prior.fed())) {
       return null;
     }
-    return catalog.size(w.id, w.size);
+    return catalog.row(w);
   }
 
   static void settle(TickSheet t) {

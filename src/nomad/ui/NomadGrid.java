@@ -16,7 +16,7 @@ public final class NomadGrid {
   public static final float GAP = 20f;
   public static final float GUTTER = 12f;
   public static final float NAME_H = 15f;
-  public static final float PANEL_MAX_H = 284f;
+  public static final float PANEL_MAX_H = 332f;
   public static final float HEAD_H = 18f;
   public static final float HEAD_GAP = 6f;
   public static final float HEAD_ABOVE = 26f;

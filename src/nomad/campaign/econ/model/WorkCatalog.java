@@ -11,38 +11,60 @@ public final class WorkCatalog {
   public static final String PATH = "data/config/nomad/nomad_work_sizes.csv";
 
   public static final WorkCatalog EMPTY =
-      new WorkCatalog(new LinkedHashMap<String, WorkDef>());
+      new WorkCatalog(new LinkedHashMap<String, WorkDef>(), Growth.FLOTILLA);
 
   private final Map<String, WorkDef> byId;
   private final List<WorkDef> inOrder;
-  // The same Works as made on a centralised ship (#28): tiered Works grow by the centralised rule.
-  // A centralised catalog is its own.
-  private WorkCatalog central;
+  private final Growth growth;
+  // The catalogs made for a ship or the Flotilla as it stands, the latest last (#54).
+  private final List<WorkCatalog> standing = new ArrayList<WorkCatalog>();
+  private static final int STANDING_KEPT = 12;
 
-  private WorkCatalog(Map<String, WorkDef> byId) {
+  private WorkCatalog(Map<String, WorkDef> byId, Growth growth) {
     this.byId = Collections.unmodifiableMap(byId);
     this.inOrder = Collections.unmodifiableList(new ArrayList<WorkDef>(byId.values()));
-    this.central = this;
+    this.growth = growth;
   }
 
-  public WorkCatalog central() {
-    return central;
+  // The same Works where they stand (#54): what a point is worth follows the pops of the ship or
+  // the Flotilla and the items the whole fleet uses.
+  public WorkCatalog forState(FlotillaState s) {
+    if (s == null || byId.isEmpty()) {
+      return this;
+    }
+    Growth here = growth.at(s.ship, s.residents, s.fleetItems);
+    if (here.same(growth)) {
+      return this;
+    }
+    synchronized (standing) {
+      for (WorkCatalog c : standing) {
+        if (here.same(c.growth)) {
+          return c;
+        }
+      }
+      Map<String, WorkDef> defs = new LinkedHashMap<String, WorkDef>();
+      for (WorkDef def : inOrder) {
+        defs.put(def.id, def.at(here));
+      }
+      WorkCatalog out = new WorkCatalog(defs, here);
+      standing.add(out);
+      if (standing.size() > STANDING_KEPT) {
+        standing.remove(0);
+      }
+      return out;
+    }
   }
 
-  // The Flotilla's catalog, with a centralised one beside it for the ships.
-  public static WorkCatalog build(List<WorkSize> rows, List<String> problems, Growth growth) {
-    Growth flotilla = growth == null ? Growth.FLOTILLA : growth;
-    WorkCatalog out = build(rows, problems, flotilla, true);
-    out.central = build(rows, new ArrayList<String>(), flotilla.asCentral(), false);
-    return out;
+  public Growth growth() {
+    return growth;
   }
 
   public static WorkCatalog build(List<WorkSize> rows, List<String> problems) {
     return build(rows, problems, Growth.FLOTILLA);
   }
 
-  private static WorkCatalog build(List<WorkSize> rows, List<String> problems, Growth growth,
-      boolean check) {
+  public static WorkCatalog build(List<WorkSize> rows, List<String> problems, Growth given) {
+    Growth growth = given == null ? Growth.FLOTILLA : given;
     Map<String, List<WorkSize>> grouped = new LinkedHashMap<String, List<WorkSize>>();
     if (rows != null) {
       for (WorkSize row : rows) {
@@ -61,10 +83,8 @@ public final class WorkCatalog {
         byId.put(def.id, def);
       }
     }
-    if (check) {
-      checkTiers(byId, problems);
-    }
-    return new WorkCatalog(byId);
+    checkTiers(byId, problems);
+    return new WorkCatalog(byId, growth);
   }
 
   // A tier names a line and, past the first tier, a tier it upgrades from in the same line.
@@ -164,6 +184,12 @@ public final class WorkCatalog {
   public WorkSize size(String id, int size) {
     WorkDef def = work(id);
     return def == null ? null : def.size(size);
+  }
+
+  // The row of a Work as it stands: its size, core, item and whether it is improved.
+  public WorkSize row(WorkState w) {
+    WorkDef def = w == null ? null : work(w.id);
+    return def == null ? null : def.row(w);
   }
 
   public List<WorkDef> works() {

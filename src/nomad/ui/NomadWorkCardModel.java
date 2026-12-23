@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import nomad.campaign.econ.model.Foundry;
+import nomad.campaign.econ.model.Cores;
 import nomad.campaign.econ.model.Mining;
 import nomad.campaign.econ.model.Prereq;
 import nomad.campaign.econ.model.Prereqs;
@@ -130,6 +131,11 @@ public final class NomadWorkCardModel {
     return new NameLine(margin, Math.max(0f, tagX - NAME_GAP - margin), tagX, tagW);
   }
 
+  // A support Work's sizes are its tiers (#37), so its texts say tier.
+  public static String sizeKey(WorkDef def, String key) {
+    return def != null && def.isFlotillaOnly() ? key + "_tier" : key;
+  }
+
   public static String sizeTag(WorkState w, WorkDef def, Strings flotillaStrings) {
     if (def == null || !def.isSized() && !def.isIndustry()) {
       return "";
@@ -138,7 +144,7 @@ public final class NomadWorkCardModel {
       return flotillaStrings.get("cards_tier_size", Integer.valueOf(def.tier()),
           Integer.valueOf(shownSize(w)));
     }
-    return flotillaStrings.get("cards_size", Integer.valueOf(shownSize(w)));
+    return flotillaStrings.get(sizeKey(def, "cards_size"), Integer.valueOf(shownSize(w)));
   }
 
   public static final class WordAt {
@@ -1103,8 +1109,7 @@ public final class NomadWorkCardModel {
     }
     Map<String, Float> tiers = null;
     if (Works.mines(run.id)) {
-      WorkState w = sheet.work(run.id);
-      tiers = Mining.deposits(sheet.s, run.id, w != null && w.remote, sheet.k);
+      tiers = Mining.deposits(sheet.s, sheet.work(run.id), sheet.k);
     }
     for (Map.Entry<String, Float> made : run.makesPerMonth.entrySet()) {
       float now = made.getValue() == null ? 0f : made.getValue().floatValue();
@@ -1112,13 +1117,14 @@ public final class NomadWorkCardModel {
         continue;
       }
       String good = made.getKey();
-      float base = run.def.makes(good);
+      // Mined goods: the deposit in points, and what the size makes from it.
       Float tier = tiers == null ? null : tiers.get(good);
       float deposit = tiers == null ? Float.NaN : tier == null ? 0f : tier.floatValue();
+      float base = tiers == null ? run.def.makes(good) : run.def.mined(good, deposit);
       float efficiency = Works.BROKERAGE.equals(run.id)
           ? nomad.campaign.econ.model.Brokerage.feeEfficiency(sheet.efficiency, sheet.k)
           : sheet.efficiency;
-      float part = base * (tiers == null ? 1f : deposit) * efficiency;
+      float part = base * efficiency;
       out.add(new Now(good, base, deposit, efficiency, part > 0f ? now / part : 1f, now));
     }
     return out;
@@ -1155,15 +1161,6 @@ public final class NomadWorkCardModel {
   }
 
   public static String standIn(String workId) {
-    if (Works.DOMESTIC_GOODS_PLANT.equals(workId)) {
-      return "nomad_work_illus_family_cabins";
-    }
-    if (Works.LUXURY_GOODS_FACTORY.equals(workId)) {
-      return "nomad_work_illus_passenger_terminal";
-    }
-    if (Works.MACHINERY_FACTORY.equals(workId)) {
-      return "nomad_work_illus_repair_yard";
-    }
     if (Works.MINING_RIG.equals(workId)) {
       return "nomad_work_illus_refinery";
     }
@@ -1185,6 +1182,8 @@ public final class NomadWorkCardModel {
     // Tier upgrades (#28): the first and, at a branch, the second tier this Work can become.
     TIER_A,
     TIER_B,
+    // Improve, AI core and colony item, side by side (#54).
+    FIT,
     CANCEL, DOWNGRADE, MOTHBALL, REVIVE, PRIORITY, REMOTE, MARINES, SCRAP, CLOSE;
 
     public int tierIndex() {
@@ -1274,8 +1273,12 @@ public final class NomadWorkCardModel {
       }
       out.add(w.mothballed ? Row.REVIVE : Row.MOTHBALL);
     }
+    if (w.isBuilt() && def != null) {
+      out.add(Row.FIT);
+    }
     out.add(Row.PRIORITY);
-    if (w.isBuilt() && Works.MINING_RIG.equals(w.id)) {
+    // With an alpha core the Rig mines the whole system at once.
+    if (w.isBuilt() && Works.MINING_RIG.equals(w.id) && !Cores.makesMore(w.core)) {
       out.add(Row.REMOTE);
     }
     if (w.isBuilt() && Works.trainsMarines(w.id)) {

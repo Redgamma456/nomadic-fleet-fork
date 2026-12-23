@@ -96,7 +96,7 @@ public final class Requirement {
         if (!counts(w)) {
           continue;
         }
-        WorkSize row = catalog.size(w.id, w.size);
+        WorkSize row = catalog.row(w);
         if (row == null) {
           continue;
         }

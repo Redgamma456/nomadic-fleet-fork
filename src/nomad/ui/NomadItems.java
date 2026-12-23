@@ -24,17 +24,14 @@ import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import nomad.NomadStrings;
 import nomad.campaign.NomadModel;
 import nomad.campaign.NomadSettings;
-import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.EconConstants;
 import nomad.campaign.econ.ItemRow;
 import nomad.campaign.econ.Work;
 import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.Foundry;
-import nomad.campaign.econ.model.Production;
+import nomad.campaign.econ.model.Points;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
-import nomad.campaign.econ.model.Staffing;
-import nomad.campaign.econ.model.Works;
 import nomad.campaign.tables.ItemTable;
 import nomad.data.NomadFleetData;
 
@@ -130,7 +127,8 @@ public final class NomadItems {
     }
     for (CargoStackAPI s : cargo.getStacksCopy()) {
       String id = idOf(s);
-      if (id == null || isInstalled(data, id) || out.containsKey(id)) {
+      // Cores go in a Work, on its own panel (#54).
+      if (id == null || isCore(id) || isInstalled(data, id) || out.containsKey(id)) {
         continue;
       }
       out.put(id, new Owned(id, where, marketName, isEffective(id)));
@@ -204,7 +202,17 @@ public final class NomadItems {
         ? null : Global.getSector().getPlayerFleet().getCargo();
   }
 
-  private static boolean takeOne(CargoAPI cargo, String id) {
+  static int count(CargoAPI cargo, String id) {
+    float n = 0f;
+    for (CargoStackAPI s : cargo.getStacksCopy()) {
+      if (id.equals(idOf(s))) {
+        n += s.getSize();
+      }
+    }
+    return Math.round(n);
+  }
+
+  static boolean takeOne(CargoAPI cargo, String id) {
     if (cargo == null) {
       return false;
     }
@@ -266,11 +274,9 @@ public final class NomadItems {
   }
 
   public static String effectLine(String id, EconConstants k) {
-    boolean normalOrStory = NomadSettings.isNormalOrStory();
-    List<String> one = Collections.singletonList(id);
-    String line = workLine(id, one, normalOrStory, k);
+    String line = workLine(id, k);
     float efficiency = k.itemEfficiencyBonus(id);
-    if (Work.FULLERENE_SPOOL.equals(id) || Work.CRYOARITHMETIC_ENGINE.equals(id)) {
+    if (Work.FULLERENE_SPOOL.equals(id)) {
       return line;
     }
     ItemRow row = ItemTable.row(id);
@@ -337,31 +343,45 @@ public final class NomadItems {
     return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
   }
 
-  private static String workLine(String id, List<String> one, boolean normalOrStory, EconConstants k) {
-    if (Work.SOIL_NANITES.equals(id)) {
-      return text("shell_item_food", pctOf(Production.itemYield(Commod.FOOD, one, normalOrStory, k) - 1f));
+  private static String workLine(String id, EconConstants k) {
+    String points = pointsLine(id);
+    String more = moreLine(id, k);
+    return points == null ? more : more == null ? points : points + " " + more;
+  }
+
+  // The points an item adds to every line that makes its goods, and in one Work alone (#54).
+  private static String pointsLine(String id) {
+    Points p = NomadModel.catalog().growth().points;
+    Map<String, Float> goods = p.items.get(id);
+    if (goods == null) {
+      return null;
     }
+    StringBuilder all = new StringBuilder();
+    float most = 0f;
+    for (Map.Entry<String, Float> e : goods.entrySet()) {
+      most = Math.max(most, e.getValue().floatValue());
+      float fleet = p.fleetItems(Collections.singletonList(id), e.getKey());
+      if (fleet > 0f) {
+        all.append(all.length() == 0 ? "" : ", ").append(text("shell_item_points",
+            NomadWorkHover.goodName(e.getKey()), NomadUi.i(fleet)));
+      }
+    }
+    String one = text(Math.round(most) == 1 ? "shell_item_one_work_point"
+        : "shell_item_one_work", NomadUi.i(most));
+    return all.length() == 0 ? one : capital(all.toString()) + ". " + one;
+  }
+
+  private static String moreLine(String id, EconConstants k) {
+    boolean normalOrStory = NomadSettings.isNormalOrStory();
+    List<String> one = Collections.singletonList(id);
     if (Work.BIOFACTORY_EMBRYO.equals(id)) {
-      return text("it_effect_biofactory",
-          pctOf(Production.itemYield(Commod.FOOD, one, normalOrStory, k) - 1f),
-          pctOf(Production.itemYield(Commod.LUXURY_GOODS, one, normalOrStory, k) - 1f),
-          pctOf(Production.itemYield(Works.RESIDENTS, one, normalOrStory, k) - 1f));
-    }
-    if (Work.SYNCHROTRON.equals(id)) {
-      return text("shell_item_synchrotron", pctOf(1f - Production.inputFactor(null,
-          Collections.singletonList(Commod.FUEL), Commod.VOLATILES, one, normalOrStory, rules(), k)));
-    }
-    if (Work.CATALYTIC_CORE.equals(id)) {
-      return text("shell_item_catalytic", pctOf(1f - Production.inputFactor(null,
-          Collections.singletonList(Commod.METALS), Commod.ORE, one, normalOrStory, rules(), k)));
+      return text("it_effect_biofactory");
     }
     if (Work.CORRUPTED_NANOFORGE.equals(id) || Work.PRISTINE_NANOFORGE.equals(id)) {
       float dmods = Work.PRISTINE_NANOFORGE.equals(id) ? k.autoforgeDmodPristine
           : k.autoforgeDmodCorrupted;
       int n = Math.max(0, Math.round(dmods));
-      return text(n == 1 ? "shell_item_nanoforge_one" : "shell_item_nanoforge_many",
-          pctOf(Production.itemYield(Commod.SUPPLIES, one, normalOrStory, k) - 1f),
-          pctOf(Production.itemYield(Works.POINTS, one, normalOrStory, k) - 1f), "" + n);
+      return text(n == 1 ? "shell_item_nanoforge_one" : "shell_item_nanoforge_many", "" + n);
     }
     if (Work.FULLERENE_SPOOL.equals(id)) {
       return text("it_effect_fullerene",
@@ -371,31 +391,12 @@ public final class NomadItems {
       return text("shell_item_lamp",
           pctOf(Residents.effectiveBerths(1f, one, null, normalOrStory, k) - 1f));
     }
-    if (Work.MANTLE_BORE.equals(id)) {
-      return text("shell_item_mantle_bore",
-          pctOf(Production.itemYield(Works.MINING_RIG, Commod.ORE, one, normalOrStory, k) - 1f));
-    }
-    if (Work.PLASMA_DYNAMO.equals(id)) {
-      return text("shell_item_plasma_dynamo",
-          pctOf(Production.itemYield(Works.MINING_RIG, Commod.VOLATILES, one, normalOrStory, k) - 1f));
-    }
-    if (Work.CRYOARITHMETIC_ENGINE.equals(id)) {
-      return text("shell_item_cryoarithmetic",
-          pctOf(Production.itemYield(Works.POINTS, one, normalOrStory, k) - 1f),
-          pctOf(k.itemEfficiencyBonus(id)));
-    }
     if (Work.DEALMAKER_HOLOSUITE.equals(id)) {
-      return text("it_effect_dealmaker",
-          pctOf(Production.itemYield(Works.CREDITS, one, normalOrStory, k) - 1f),
-          pctOf(1f - Foundry.materialsMult(one, normalOrStory, k)));
+      return text("it_effect_dealmaker", pctOf(1f - Foundry.materialsMult(one, normalOrStory, k)));
     }
     if (Work.DRONE_REPLICATOR.equals(id)) {
       return text("it_effect_drone_replicator",
-          pctOf(Production.itemYield(Commod.HAND_WEAPONS, one, normalOrStory, k) - 1f),
           pctOf(Math.min(1f, Math.max(0f, k.itemDroneReplicatorStaff))));
-    }
-    if (isCore(id)) {
-      return text("shell_item_core", pctOf(1f - Staffing.coreStaffMult(one, k)));
     }
     return null;
   }

@@ -242,6 +242,9 @@ public final class NomadColonies {
     for (WorkState w : GlueRules.defined(c.getWorks(), catalog)) {
       s.works.add(w.copy());
     }
+    if (data != null) {
+      s.fleetItems.addAll(data.getInstalledItems());
+    }
     // No targets: a ship keeps its minimums. The fleet's orders apply: Hand out, and in cargo
     // mode Take from cargo and the cargo choice.
     for (String good : Commod.STORED) {
@@ -274,7 +277,7 @@ public final class NomadColonies {
     s.marinesTarget = data == null ? Float.NaN : data.getMarinesTarget();
     s.marinesPending = c.getMarinesPending();
     s.site = NomadMiningResolver.site(data == null ? null : data.getMiningCache(), fleet,
-        s.work(Works.MINING_RIG), catalog, shared.basePrice, NomadModel.rules());
+        s.work(Works.MINING_RIG), catalog.forState(s), shared.basePrice, NomadModel.rules());
     s.deposits = NomadMiningResolver.system(data == null ? null : data.getMiningCache(), fleet);
     ShipIndustries.trade(s, fleet);
     if (data != null && !data.isDetached()) {

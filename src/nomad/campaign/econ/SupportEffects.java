@@ -115,7 +115,7 @@ public final class SupportEffects {
     }
     for (WorkState w : works) {
       if (w != null && id.equals(w.id)) {
-        return isOn(w) ? catalog.size(w.id, w.size) : null;
+        return isOn(w) ? catalog.row(w) : null;
       }
     }
     return null;
@@ -144,7 +144,7 @@ public final class SupportEffects {
       if (!isOn(w)) {
         continue;
       }
-      WorkSize row = catalog.size(w.id, w.size);
+      WorkSize row = catalog.row(w);
       if (row != null) {
         add(l, w.id, row, settings);
       }

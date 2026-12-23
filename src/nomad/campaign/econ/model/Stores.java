@@ -50,7 +50,8 @@ public final class Stores {
   private static final float UPKEEP_TICKS = 2f;
 
   private static Map<String, Float> minTargets(List<WorkState> works, FlotillaState s,
-      float pops, WorkCatalog catalog, Rules k, EconConstants shared) {
+      float pops, WorkCatalog given, Rules k, EconConstants shared) {
+    WorkCatalog catalog = given.forState(s);
     Map<String, Float> perMonth = new LinkedHashMap<String, Float>();
     float factor = Requirement.read(works, s.installedItems(), catalog, k).factor;
     for (String good : Upkeep.GOODS) {
@@ -63,7 +64,7 @@ public final class Stores {
       if (w.id == null || !w.isBuilt() || w.mothballed || w.suspended || w.prereqUnmet) {
         continue;
       }
-      WorkSize row = catalog.size(w.id, w.size);
+      WorkSize row = catalog.row(w);
       if (row == null || row.uses.isEmpty()) {
         continue;
       }
@@ -91,7 +92,7 @@ public final class Stores {
     float guildHall = 0f;
     for (WorkState w : works) {
       if (Works.GUILD_HALL.equals(w.id) && w.isBuilt() && !w.mothballed) {
-        WorkSize row = catalog.size(w.id, w.size);
+        WorkSize row = catalog.row(w);
         guildHall = row == null ? 0f : row.param(Works.PARAM_EFFICIENCY, 0f);
       }
     }

@@ -80,38 +80,19 @@ public final class Mining {
     }
   }
 
-  public static float remoteTier(float tier, Rules k) {
-    if (!(tier > 0f)) {
-      return 0f;
-    }
-    return Math.min(k.remoteCap, k.remoteTierMult * tier);
-  }
-
-  public static Map<String, Float> remote(Body body, Rules k) {
-    if (body == null || !body.minable()) {
-      return Collections.emptyMap();
-    }
-    Map<String, Float> out = new LinkedHashMap<String, Float>();
-    for (Map.Entry<String, Float> e : body.tiers.entrySet()) {
-      float r = remoteTier(e.getValue() == null ? 0f : e.getValue().floatValue(), k);
-      if (r > 0f) {
-        out.put(e.getKey(), Float.valueOf(r));
-      }
-    }
-    return out;
-  }
-
-  public static float remoteValue(Body body, Map<String, Float> ratePerTier,
-      Map<String, Float> prices, Rules k) {
+  // The raw goods a rig can dig up, and what a month of them is worth here.
+  public static float remoteValue(Body body, WorkSize rig, Map<String, Float> prices, Rules k) {
     float v = 0f;
-    for (Map.Entry<String, Float> e : remote(body, k).entrySet()) {
-      v += e.getValue().floatValue() * get(ratePerTier, e.getKey()) * get(prices, e.getKey());
+    if (rig == null || body == null || !body.minable()) {
+      return v;
+    }
+    for (Map.Entry<String, Float> e : points(body.tiers, k.remotePoints).entrySet()) {
+      v += rig.mined(e.getKey(), e.getValue().floatValue()) * get(prices, e.getKey());
     }
     return v;
   }
 
-  public static Body best(List<Body> bodies, Map<String, Float> ratePerTier,
-      Map<String, Float> prices, Rules k) {
+  public static Body best(List<Body> bodies, WorkSize rig, Map<String, Float> prices, Rules k) {
     if (bodies == null) {
       return null;
     }
@@ -121,7 +102,7 @@ public final class Mining {
       if (b == null || !b.minable()) {
         continue;
       }
-      float v = remoteValue(b, ratePerTier, prices, k);
+      float v = remoteValue(b, rig, prices, k);
       if (best == null) {
         best = b;
         bestValue = v;
@@ -143,46 +124,71 @@ public final class Mining {
     return new Body("", 0f, tiers);
   }
 
-  public static Body systemBody(Sources src, Map<String, Float> ratePerTier,
-      Map<String, Float> prices, Rules k) {
+  public static Body systemBody(Sources src, WorkSize rig, Map<String, Float> prices, Rules k) {
     if (src == null || src.hyperspace) {
       return null;
     }
-    Body b = best(src.bodies, ratePerTier, prices, k);
+    Body b = best(src.bodies, rig, prices, k);
     if (b != null) {
       return b;
     }
     return src.asteroids ? asteroids(k) : null;
   }
 
-  public static Map<String, Float> tiers(Site site, boolean remoteOn, Rules k) {
+  // Deposits in points (#54): what each adds to the size of the Work that mines it, with `more`
+  // on top (below zero for remote mining).
+  public static Map<String, Float> points(Map<String, Float> tiers, float more) {
+    Map<String, Float> out = new LinkedHashMap<String, Float>();
+    for (Map.Entry<String, Float> e : tiers.entrySet()) {
+      if (e.getValue() != null && e.getValue().floatValue() > 0f) {
+        out.put(e.getKey(), Float.valueOf(Points.deposit(e.getValue().floatValue()) + more));
+      }
+    }
+    return out;
+  }
+
+  // A Mining Rig's deposits in points: the body in range, and with remote mining on the body
+  // picked in the system, k.remotePoints lower. The higher one counts for each good.
+  public static Map<String, Float> deposits(Site site, boolean remoteOn, Rules k) {
     if (site == null) {
       return Collections.emptyMap();
     }
-    Map<String, Float> out = new LinkedHashMap<String, Float>();
-    if (site.inRange != null && site.inRange.minable()) {
-      for (Map.Entry<String, Float> e : site.inRange.tiers.entrySet()) {
-        if (e.getValue() != null && e.getValue().floatValue() > 0f) {
-          out.put(e.getKey(), e.getValue());
-        }
-      }
-    }
-    if (remoteOn) {
-      for (Map.Entry<String, Float> e : remote(site.system, k).entrySet()) {
+    Map<String, Float> out = site.inRange != null && site.inRange.minable()
+        ? points(site.inRange.tiers, 0f) : new LinkedHashMap<String, Float>();
+    if (remoteOn && site.system != null && site.system.minable()) {
+      for (Map.Entry<String, Float> e : points(site.system.tiers, k.remotePoints).entrySet()) {
         Float have = out.get(e.getKey());
         if (have == null || have.floatValue() < e.getValue().floatValue()) {
           out.put(e.getKey(), e.getValue());
         }
       }
     }
-    return out.isEmpty() ? Collections.<String, Float>emptyMap() : out;
+    return out;
   }
 
-  // What a Work that mines has to work with: the whole system for the industry (#53), the body
-  // in range or the remote one for the Mining Rig.
-  public static Map<String, Float> deposits(FlotillaState s, String workId, boolean remoteOn,
-      Rules k) {
-    return Works.MINING_INDUSTRY.equals(workId) ? s.deposits : tiers(s.site, remoteOn, k);
+  private static final List<String> RAWS = java.util.Arrays.asList(Commod.ORE, Commod.RARE_ORE,
+      Commod.ORGANICS, Commod.VOLATILES);
+
+  // What a Work that mines has to work with, in points. The industry works the highest deposit
+  // of each good in the system (#53, Marcus); an alpha core gives it at least a moderate one of
+  // every good, anywhere. An alpha core on a Mining Rig opens the whole system to it.
+  public static Map<String, Float> deposits(FlotillaState s, WorkState w, Rules k) {
+    if (s == null || w == null) {
+      return Collections.emptyMap();
+    }
+    boolean alpha = Cores.makesMore(w.core);
+    boolean industry = Works.MINING_INDUSTRY.equals(w.id);
+    if (!industry && !alpha) {
+      return deposits(s.site, w.remote, k);
+    }
+    Map<String, Float> out = points(s.deposits, 0f);
+    if (industry && alpha) {
+      for (String raw : RAWS) {
+        Float have = out.get(raw);
+        out.put(raw, Float.valueOf(have == null ? 0f : Math.max(0f, have.floatValue())));
+      }
+    }
+    return out;
   }
 
   public static boolean remoteTarget(WorkState w) {

@@ -172,7 +172,7 @@ public final class NomadBuildPicker {
 
   private static CustomPanelAPI row(CustomPanelAPI panel, NomadBuildPickerLayout cols, float rowW,
       final NomadFlotillaView view, final WorkDef def, boolean saidOnce) {
-    WorkSize first = def.size(1);
+    WorkSize first = def.size(buildSize(view, def));
     final WorkOrders.Quote q = view.quoteBuild(def.id);
     final boolean canBuild = view.live && q.allowed();
     Upkeep.Tier now = view.sheet == null ? null : view.sheet.upkeep.tier;
@@ -290,6 +290,12 @@ public final class NomadBuildPicker {
     return row;
   }
 
+  // The size a new one has: an industry's follows its ship's pops.
+  private static int buildSize(NomadFlotillaView view, WorkDef def) {
+    return def.isIndustry() ? Math.min(def.maxSize(), Math.max(def.lowestSize(),
+        def.growth().industrySize(view.state.residents))) : def.minSize();
+  }
+
   private static Body body(NomadFlotillaView view, WorkDef def, WorkSize first,
       NomadBuildPickerLayout cols, boolean tagged) {
     float nameW = cols.w[NomadBuildPickerLayout.NAME];
@@ -315,7 +321,7 @@ public final class NomadBuildPicker {
     if (box <= 0.5f) {
       return Body.NONE;
     }
-    String says = !def.ownRow ? def.effect : WorkInfo.effectLine(def.id, 1);
+    String says = !def.ownRow ? def.effect : WorkInfo.effectLine(def.id, first);
     if (says != null && !says.isEmpty()) {
       return new Body(says, null, box);
     }
@@ -510,9 +516,11 @@ public final class NomadBuildPicker {
       t.addPara(desc, OPAD);
     }
 
-    String cost = NomadUi.credits(def.size(1).cost);
+    String cost = NomadUi.credits(def.size(def.minSize()).cost);
     String days = NomadUi.days(WorkOrders.buildDays(def, view.shared));
-    LabelAPI does = t.addPara(text("hover_picker_build_tip", name, cost, days), OPAD);
+    LabelAPI does = t.addPara(def.minSize() > 1
+        ? text("hover_picker_build_tip_size", name, "" + def.minSize(), cost, days)
+        : text("hover_picker_build_tip", name, cost, days), OPAD);
     does.setHighlight(cost, days);
     does.setHighlightColor(NomadUi.hl());
 

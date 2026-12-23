@@ -62,7 +62,8 @@ $classpath = ($coreJars + @(
   (Find-ModJar "lunalib" "LunaLib.jar"),
   (Find-ModJar "lw_lazylib" "LazyLib.jar"),
   (Find-ModJar "nexerelin" "ExerelinCore.jar"),
-  (Find-ModJar "aotd_vok" "Vok.jar")
+  (Find-ModJar "aotd_vok" "Vok.jar"),
+  (Find-ModJar "aotd_theory_of_toolbox" "AoTDToolboxTheory.jar")
 ) + $libJars) -join ";"
 
 if (Test-Path $classes) { Remove-Item $classes -Recurse -Force }

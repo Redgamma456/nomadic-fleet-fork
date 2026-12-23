@@ -64,7 +64,7 @@ public final class NomadMining {
     boolean hyperspace = fleet == null || fleet.getContainingLocation() == null
         || fleet.getContainingLocation().isHyperspace();
     WorkState rig = s == null ? null : s.work(Works.MINING_RIG);
-    return MiningSystem.readout(s == null ? null : s.site, hyperspace, rig != null && rig.remote, k);
+    return MiningSystem.readout(s, rig, hyperspace, k);
   }
 
   public static void addReadout(TooltipMakerAPI t, MiningSystem.Readout r, WorkState rig, Rules k,
@@ -75,6 +75,9 @@ public final class NomadMining {
     switch (r.kind) {
       case IN_RANGE:
         para(t, "mining_in_range", NomadUi.hl(), pad, r.body);
+        break;
+      case WHOLE_SYSTEM:
+        t.addPara(NomadStrings.get("nomad_flotilla", "mining_whole_system"), pad);
         break;
       case REMOTE:
         para(t, "mining_remote", NomadUi.hl(), pad, r.body);
@@ -103,6 +106,12 @@ public final class NomadMining {
     }
   }
 
+  // A deposit in points: "+2", "-1" or "0".
+  static String points(float v) {
+    int n = Math.round(v);
+    return n > 0 ? "+" + n : Integer.toString(n);
+  }
+
   private static String shares(Map<String, Float> shares) {
     StringBuilder list = new StringBuilder();
     for (Map.Entry<String, Float> e : shares.entrySet()) {
@@ -110,7 +119,7 @@ public final class NomadMining {
         list.append(", ");
       }
       list.append(NomadStrings.get("nomad_flotilla", "mining_share", goodName(e.getKey()),
-          NomadUi.f1(e.getValue().floatValue())));
+          points(e.getValue().floatValue())));
     }
     return list.toString();
   }
@@ -118,7 +127,7 @@ public final class NomadMining {
   // What the system the fleet is in gives the Mining Rig industry (#53).
   static void addSystem(TooltipMakerAPI t, Map<String, Float> deposits, float pad) {
     if (!deposits.isEmpty()) {
-      para(t, "mining_system_shares", NomadUi.hl(), pad, shares(deposits));
+      para(t, "mining_system_shares", NomadUi.hl(), pad, shares(Mining.points(deposits, 0f)));
       return;
     }
     CampaignFleetAPI fleet = nomad.campaign.NomadColonies.playerFleet();

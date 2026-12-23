@@ -158,8 +158,8 @@ public final class TickSheet {
 
   TickSheet(FlotillaState s, WorkCatalog catalog, Rules k, EconConstants shared, boolean preview) {
     this.s = s;
-    // A centralised ship's Works are made on the centralised rule (#28).
-    this.catalog = s != null && s.ship && catalog != null ? catalog.central() : catalog;
+    // What the Works make here, with these pops and items (#54).
+    this.catalog = catalog == null ? null : catalog.forState(s);
     this.k = k;
     this.shared = shared;
     this.preview = preview;
@@ -188,7 +188,7 @@ public final class TickSheet {
     List<WorkState> ordered = new ArrayList<WorkState>(works);
     Collections.sort(ordered, Staffing.ORDER);
     for (WorkState w : ordered) {
-      WorkRun run = new WorkRun(w.id, w.size, catalog.size(w.id, w.size));
+      WorkRun run = new WorkRun(w.id, w.size, catalog.row(w));
       if (w.isBuilding()) {
         run.buildDaysLeft = Math.max(0f, WorkOrders.orderDays(w, catalog, shared) - w.buildDays);
       }

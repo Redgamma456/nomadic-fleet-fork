@@ -25,7 +25,7 @@ public final class GlueRules {
       if (w == null || w.id == null || !w.isBuilt() || w.mothballed) {
         continue;
       }
-      WorkSize row = t.catalog.size(w.id, w.size);
+      WorkSize row = t.catalog.row(w);
       float perMonth = row == null ? 0f : row.param(Works.PARAM_UPKEEP_CREDITS, 0f);
       if (perMonth > 0f) {
         out.put(w.id, Float.valueOf(perMonth * t.monthFrac));

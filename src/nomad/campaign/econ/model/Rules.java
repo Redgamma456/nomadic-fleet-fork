@@ -25,8 +25,7 @@ public final class Rules {
   public float storeSpacePerUnit;
   public float fullereneSpoolSpace;
 
-  public float remoteTierMult;
-  public float remoteCap;
+  public float remotePoints;
   public float remoteAsteroidTier;
   public float remoteOnDays;
 
@@ -69,8 +68,7 @@ public final class Rules {
     k.storeSpacePerUnit = src.get("nomad_store_space_per_unit", 1.0f);
     k.fullereneSpoolSpace = src.get("nomad_item_fullerene_spool_space", 0.05f);
 
-    k.remoteTierMult = src.get("nomad_mining_remote_tier_mult", 0.2f);
-    k.remoteCap = src.get("nomad_mining_remote_cap", 0.4f);
+    k.remotePoints = src.get("nomad_mining_remote_points", -2f);
     k.remoteAsteroidTier = src.get("nomad_mining_remote_asteroid_tier", 0.5f);
     k.remoteOnDays = src.get("nomad_mining_remote_on_days", 10f);
 
@@ -100,8 +98,7 @@ public final class Rules {
     m.put("nomad_autoforge_yield_mult_override", foundryMult);
     m.put("nomad_store_space_per_unit", storeSpacePerUnit);
     m.put("nomad_item_fullerene_spool_space", fullereneSpoolSpace);
-    m.put("nomad_mining_remote_tier_mult", remoteTierMult);
-    m.put("nomad_mining_remote_cap", remoteCap);
+    m.put("nomad_mining_remote_points", remotePoints);
     m.put("nomad_mining_remote_asteroid_tier", remoteAsteroidTier);
     m.put("nomad_mining_remote_on_days", remoteOnDays);
     m.put("nomad_brokerage_bonus_share", brokerageBonusShare);

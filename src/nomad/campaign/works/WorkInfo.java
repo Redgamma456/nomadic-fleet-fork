@@ -129,8 +129,8 @@ public final class WorkInfo {
     }
   };
 
-  public static String effectLine(String id, int size) {
-    WorkSize at = WorkCatalogTable.read().size(id, size);
+  // The row of a support Work at a size, or as a built one stands (#54).
+  public static String effectLine(String id, WorkSize at) {
     if (at != null) {
       String amenity = amenityLine(id, at);
       if (amenity != null) {
@@ -147,21 +147,19 @@ public final class WorkInfo {
 
   private static final String GENERIC = "A Flotilla conversion.";
 
-  public static String ownLine(String id, int size) {
+  public static String ownLine(String id, WorkSize at) {
     WorkDef row = row(id);
-    if (row == null || !row.ownRow || row.isProduction()
-        || WorkCatalogTable.read().size(id, size) == null) {
+    if (row == null || !row.ownRow || row.isProduction() || at == null) {
       return null;
     }
-    String line = effectLine(id, size);
+    String line = effectLine(id, at);
     return line.isEmpty() || line.equals(row.effect) || GENERIC.equals(line) ? null : line;
   }
 
-  public static String cardLabel(String id, int size) {
-    if (ownLine(id, size) == null) {
+  public static String cardLabel(String id, WorkSize at) {
+    if (ownLine(id, at) == null) {
       return null;
     }
-    WorkSize at = WorkCatalogTable.read().size(id, size);
     return supportLine(id, SupportEffects.forRow(id, at, SETTINGS), true);
   }
 

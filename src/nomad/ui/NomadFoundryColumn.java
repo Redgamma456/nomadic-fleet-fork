@@ -624,9 +624,8 @@ public final class NomadFoundryColumn {
     l.setHighlight(dmods);
     l.setHighlightColor(NomadUi.hl());
     t.addSpacer(PAD);
-    List<String> items = data.getInstalledItems();
-    boolean pristine = items.contains(Work.PRISTINE_NANOFORGE);
-    boolean corrupted = items.contains(Work.CORRUPTED_NANOFORGE);
+    boolean pristine = NomadAutoforge.hasNanoforge(data, Work.PRISTINE_NANOFORGE);
+    boolean corrupted = NomadAutoforge.hasNanoforge(data, Work.CORRUPTED_NANOFORGE);
     String corruptedName = NomadItems.displayName(Work.CORRUPTED_NANOFORGE);
     String pristineName = NomadItems.displayName(Work.PRISTINE_NANOFORGE);
     forgeRow(t, NomadAutoforge.dModsBase(), word("fo_tip_no_nanoforge"), !pristine && !corrupted);
@@ -649,15 +648,6 @@ public final class NomadFoundryColumn {
         NomadUi.text());
     tipRow(t, times(line.efficiency), NomadHomeColumn.efficiencyColor(line.efficiency), null,
         NomadStrings.get("nomad_flotilla", "panels_eff_title"), NomadUi.text());
-    float scale = line.k.itemEffectMult(line.normalOrStory);
-    if (line.items.contains(Work.CRYOARITHMETIC_ENGINE)) {
-      share(t, Work.CRYOARITHMETIC_ENGINE, line.k.itemCryoarithmeticAutoforgeSpeed * scale);
-    }
-    if (line.items.contains(Work.PRISTINE_NANOFORGE)) {
-      share(t, Work.PRISTINE_NANOFORGE, line.k.itemPristineNanoforgeAutoforge * scale);
-    } else if (line.items.contains(Work.CORRUPTED_NANOFORGE)) {
-      share(t, Work.CORRUPTED_NANOFORGE, line.k.itemCorruptedNanoforgeAutoforge * scale);
-    }
     Rules k = NomadModel.rules();
     if (k.survivalFoundryPointsMult != 1f) {
       tipRow(t, times(k.survivalFoundryPointsMult), NomadUi.hl(), null,
@@ -671,11 +661,6 @@ public final class NomadFoundryColumn {
       tipRow(t, times(k.foundryMult), NomadUi.hl(), null, word("fo_tip_foundry_mult"),
           NomadUi.text());
     }
-  }
-
-  private static void share(TooltipMakerAPI t, String item, float share) {
-    tipRow(t, "+" + NomadUi.pct(share), NomadUi.good(), null, NomadItems.displayName(item),
-        NomadUi.text());
   }
 
   private static String times(float v) {

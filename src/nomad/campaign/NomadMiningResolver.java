@@ -46,7 +46,7 @@ public final class NomadMiningResolver {
     private Mining.Sources sources = Mining.Sources.HYPERSPACE;
     private Mining.Body system;
     private Map<String, Float> whole = java.util.Collections.emptyMap();
-    private Map<String, Float> pickedRates;
+    private WorkSize pickedRig;
     private Map<String, Float> pickedPrices;
     private Rules pickedRules;
     private int reads;
@@ -84,7 +84,7 @@ public final class NomadMiningResolver {
         c.described.clear();
         c.sources = Mining.Sources.HYPERSPACE;
         c.system = null;
-        c.pickedRates = null;
+        c.pickedRig = null;
         c.location = loc;
         c.fleet = fleet;
       }
@@ -117,11 +117,10 @@ public final class NomadMiningResolver {
     }
     Mining.Body inRange = MiningSystem.inRange(near, radius);
 
-    WorkSize row = catalog.size(Works.MINING_RIG, rig.size);
-    Map<String, Float> rates = row == null ? null : row.makes;
-    if (rates != c.pickedRates || prices != c.pickedPrices || k != c.pickedRules) {
-      c.system = rates == null ? null : Mining.systemBody(c.sources, rates, prices, k);
-      c.pickedRates = rates;
+    WorkSize row = catalog.row(rig);
+    if (row != c.pickedRig || prices != c.pickedPrices || k != c.pickedRules) {
+      c.system = row == null ? null : Mining.systemBody(c.sources, row, prices, k);
+      c.pickedRig = row;
       c.pickedPrices = prices;
       c.pickedRules = k;
     }
@@ -129,7 +128,7 @@ public final class NomadMiningResolver {
         : new Mining.Site(inRange, c.system);
   }
 
-  // Every deposit of the system the fleet is in, for the Mining Rig industry (#53). Shares the
+  // The highest deposit of each good in the system the fleet is in (#53). Shares the
   // Mining Rig's cache: the system is read again when the fleet moves on or surveys a planet.
   public static Map<String, Float> system(Cache cache, CampaignFleetAPI fleet) {
     LocationAPI loc = fleet == null ? null : fleet.getContainingLocation();
@@ -171,7 +170,7 @@ public final class NomadMiningResolver {
         asteroids ? NomadSettings.getFloat("nomad_mining_system_belt_rare_ore", 0.5f) : 0f,
         hasNebula(loc) ? NomadSettings.getFloat("nomad_mining_system_nebula_volatiles", 1f) : 0f);
     c.system = null;
-    c.pickedRates = null;
+    c.pickedRig = null;
     c.location = loc;
     c.fleet = fleet;
     c.stale = false;

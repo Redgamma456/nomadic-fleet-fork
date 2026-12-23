@@ -112,7 +112,7 @@ final class ShipIndustries {
     for (FleetMemberAPI m : ships) {
       NomadColony c = data.getColony(m.getId());
       WorkSize row = c == null ? null
-          : SupportEffects.onRow(c.getWorks(), NomadModel.catalog().central(), Works.DRYDOCK);
+          : SupportEffects.onRow(c.getWorks(), NomadModel.catalog(), Works.DRYDOCK);
       left += row == null ? 0 : Math.round(row.param(SupportEffects.DMODS, 0f));
     }
     for (FleetMemberAPI m : ships) {

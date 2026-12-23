@@ -46,13 +46,13 @@ public final class NomadSizeTip {
   private static void write(TooltipMakerAPI t, NomadFlotillaView view, String workId,
       boolean upgrade, WorkOrders.Quote q) {
     WorkState w = view.work(workId);
-    WorkDef def = view.catalog.work(workId);
+    WorkDef def = view.def(workId);
     int from = w == null ? 0 : Math.max(0, w.size);
     int to = upgrade ? from + 1 : from - 1;
     boolean step = def != null && to >= 1 && to <= def.maxSize();
     String verb = NomadWorkActions.label(upgrade ? Verb.UPGRADE : Verb.DOWNGRADE);
-    t.addTitle(step ? NomadStrings.get("nomad_flotilla", "ui4_tip_to_size", verb,
-        Integer.toString(to)) : verb, NomadUi.base());
+    t.addTitle(step ? NomadStrings.get("nomad_flotilla",
+        NomadWorkCardModel.sizeKey(def, "ui4_tip_to_size"), verb, Integer.toString(to)) : verb, NomadUi.base());
 
     if (!view.live) {
       t.addPara(view.notLiveReason(), NomadUi.bad(), OPAD);
@@ -85,7 +85,8 @@ public final class NomadSizeTip {
       t.addGrid(OPAD);
     }
     if (upgrade && from >= 1) {
-      t.addPara(NomadStrings.get("nomad_flotilla", "ui4_tip_runs", Integer.toString(from)),
+      t.addPara(NomadStrings.get("nomad_flotilla",
+          NomadWorkCardModel.sizeKey(def, "ui4_tip_runs"), Integer.toString(from)),
           NomadUi.gray(), OPAD);
     }
 
@@ -115,10 +116,10 @@ public final class NomadSizeTip {
     float labelW = width - 2f * sizeW;
 
     CustomPanelAPI head = Global.getSettings().createCustom(width, ROW_H, null);
-    figure(head, labelW, sizeW, NomadWorkHoverRows.tipHead(from, NomadFlotillaView.FLOTILLA),
+    figure(head, labelW, sizeW, NomadWorkHoverRows.tipHead(def, from, NomadFlotillaView.FLOTILLA),
         NomadUi.gray());
     figure(head, labelW + sizeW, sizeW,
-        NomadWorkHoverRows.tipHead(to, NomadFlotillaView.FLOTILLA), NomadUi.gray());
+        NomadWorkHoverRows.tipHead(def, to, NomadFlotillaView.FLOTILLA), NomadUi.gray());
     t.addCustom(head, OPAD);
 
     for (NomadWorkHoverRows.Row row : NomadWorkHoverRows.rows(def, Math.max(from, to))) {

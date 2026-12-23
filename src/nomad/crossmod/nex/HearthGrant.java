@@ -59,16 +59,14 @@ public class HearthGrant implements EveryFrameScript {
   static final float SUPPLIES = 130f;
   static final float FUEL = 750f;
 
-  // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm (tier
-  // 2) size 1 (#28: 28.7 food on the Hearth) and Mining Rig size 2. 1,200 pops staff
-  // the Heart (1,000), the farm (100) and the Rig (81); the other 19 are free and work for the
-  // Flotilla (100 while the Rig has no deposit). The three take 900 Space of the
-  // Hearth's own (nomad_supercapitals in settings.json).
-  static final float POPS = 1200f;
+  // The Hearth's colony at the start (Marcus, #54): Heart of the Fleet, Algae Tanks size 2 and
+  // Mining Rig size 1. 1,300 pops staff the Heart (1,000), the tanks (200) and the Rig, and eat 13
+  // food a month; the tanks make 14.
+  static final float POPS = 1300f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
-  static final int FARM_SIZE = 1;
-  static final int RIG_SIZE = 2;
+  static final int FARM_SIZE = 2;
+  static final int RIG_SIZE = 1;
 
   private boolean done;
 
@@ -215,7 +213,7 @@ public class HearthGrant implements EveryFrameScript {
     NomadColony colony = NomadColonies.open(data, hearth);
     WorkCatalog catalog = NomadModel.catalog();
     preinstall(colony, Works.HEART_OF_THE_FLEET, HEART_SIZE, catalog);
-    preinstall(colony, Works.HYDROPONIC_FARM, FARM_SIZE, catalog);
+    preinstall(colony, Works.ALGAE_TANKS, FARM_SIZE, catalog);
     preinstall(colony, Works.MINING_RIG, RIG_SIZE, catalog);
     colony.setPops(POPS);
     // The three months of food go to the stockpile, held by its amount so Output to cargo does

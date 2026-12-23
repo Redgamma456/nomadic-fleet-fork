@@ -130,14 +130,14 @@ public final class NomadPanelFigures {
     return out;
   }
 
-  public static FlotillaState builtState(FlotillaState s, String workId) {
+  public static FlotillaState builtState(FlotillaState s, String workId, int size) {
     FlotillaState then = s.copy();
     int next = 0;
     for (WorkState w : then.works) {
       next = Math.max(next, w.order + 1);
     }
     WorkState built = new WorkState(workId, next);
-    built.size = 1;
+    built.size = size;
     then.works.add(built);
     return then;
   }
@@ -591,7 +591,7 @@ public final class NomadPanelFigures {
       return false;
     }
     for (WorkState w : sheet.works) {
-      WorkSize row = w.size > 0 ? sheet.catalog.size(w.id, w.size) : null;
+      WorkSize row = w.size > 0 ? sheet.catalog.row(w) : null;
       if (row != null && row.makes(good) > 0f) {
         return true;
       }

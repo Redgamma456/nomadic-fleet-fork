@@ -20,7 +20,6 @@ public final class Foundry {
       return 0f;
     }
     return def.makes(Works.POINTS) * efficiency
-        * Production.itemYield(Works.POINTS, items, normalOrStory, shared)
         * k.survivalFoundryPointsMult * k.productionMult * k.foundryMult;
   }
 

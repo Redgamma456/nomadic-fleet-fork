@@ -59,7 +59,13 @@ public final class NomadWorkActions {
     SPLIT,
     CREW_OPEN,
     MIGRANTS,
-    CHECK;
+    CHECK,
+    // Improving a Work, the list of its cores or items, and putting one in (#54):
+    // fl_core*<work id>*<core id, or out>.
+    IMPROVE,
+    FIT,
+    CORE,
+    ITEM;
 
     final String wire = name().toLowerCase(Locale.ROOT);
   }
@@ -138,6 +144,8 @@ public final class NomadWorkActions {
         return NomadStrings.get("nomad_flotilla", "screen_verb_split");
       case CREW_OPEN:
         return NomadStrings.get("nomad_flotilla", "ui3_move_crew");
+      case IMPROVE:
+        return NomadStrings.get("nomad_flotilla", "fit_improve");
       default:
         return verb.wire;
     }
@@ -185,6 +193,13 @@ public final class NomadWorkActions {
     Press p = parse(buttonId);
     if (p == null || data == null) {
       return false;
+    }
+    if (p.verb == Verb.FIT) {
+      NomadWorkFit.press(p.arg(0), p.arg(1));
+      return true;
+    }
+    if (p.verb == Verb.SELECT) {
+      NomadWorkFit.close();
     }
     // On the Centralised tab the same buttons act on the selected ship.
     NomadCentralTab.Ship ship = NomadCentralTab.activeShip(data);
@@ -279,7 +294,8 @@ public final class NomadWorkActions {
         if (q.allowed() && settle(q)) {
           int to = sizeOf(view, id) - 1;
           WorkOrders.downgrade(works, id, view.catalog);
-          NomadHistory.add(data, NomadStrings.get("nomad_history", "hist_work_downgraded",
+          NomadHistory.add(data, NomadStrings.get("nomad_history",
+              NomadWorkCardModel.sizeKey(view.catalog.work(id), "hist_work_downgraded"),
               view.workName(id), "" + to));
         }
         break;
@@ -287,6 +303,7 @@ public final class NomadWorkActions {
       case SCRAP: {
         WorkOrders.Quote q = view.quoteScrap(id);
         if (q.allowed() && settle(q)) {
+          NomadWorkFit.giveBack(view.work(id));
           WorkOrders.scrap(works, id);
           NomadHistory.add(data, NomadStrings.get("nomad_history", "hist_work_scrapped",
               view.workName(id)));
@@ -309,6 +326,25 @@ public final class NomadWorkActions {
           WorkOrders.setMothballed(works, id, mothball);
           NomadHistory.add(data, NomadStrings.get("nomad_history",
               mothball ? "hist_work_mothballed" : "hist_work_revived", view.workName(id)));
+        }
+        break;
+      }
+      case IMPROVE:
+        if (view.quoteImprove(id).allowed()) {
+          NomadWorkFit.improve(view, works, id);
+          NomadHistory.add(data, NomadStrings.get("nomad_history", "hist_work_improved",
+              view.workName(id)));
+        }
+        break;
+      case CORE:
+      case ITEM: {
+        String what = p.arg(1);
+        String moved = NomadWorkFit.fit(view, works, id,
+            p.verb == Verb.CORE ? NomadWorkFit.Kind.CORE : NomadWorkFit.Kind.ITEM, what);
+        if (moved != null) {
+          NomadHistory.add(data, NomadStrings.get("nomad_history",
+              NomadWorkFit.OUT.equals(what) ? "hist_work_fit_out" : "hist_work_fit",
+              NomadItems.displayName(moved), view.workName(id)));
         }
         break;
       }

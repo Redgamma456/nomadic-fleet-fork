@@ -191,6 +191,8 @@ public final class NomadManualTab {
         NomadUi.i(nomad.campaign.econ.model.Capacity.foundingSpace(k)));
     f.put("build_days", NomadUi.i(k.workBuildDays));
     f.put("remote_on_days", NomadUi.i(NomadModel.rules().remoteOnDays));
+    f.put("points_full_pops", NomadUi.i(NomadModel.catalog().growth().points.fullPops));
+    f.put("points_work_share", NomadUi.pct(NomadModel.catalog().growth().points.workShare));
     return f;
   }
 

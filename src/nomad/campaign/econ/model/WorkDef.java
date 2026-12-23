@@ -32,8 +32,10 @@ public final class WorkDef {
   // Tiers (#28): how rows past size 1 are made, and the rows made so far. Null on an ordinary
   // Work, whose sizes are all rows of the table.
   private final Growth growth;
-  private final java.util.Map<Integer, WorkSize> grown =
-      new java.util.concurrent.ConcurrentHashMap<Integer, WorkSize>();
+  // The Work whose improvement, core and item size() counts in (#54), or null for a plain one.
+  private final WorkState as;
+  private final java.util.Map<String, WorkSize> grown =
+      new java.util.concurrent.ConcurrentHashMap<String, WorkSize>();
 
   // A tiered Work's sizes have no cap; this keeps loops over sizes finite.
   public static final int MAX_GROWN = 999;
@@ -43,12 +45,28 @@ public final class WorkDef {
   public static final String PARAM_INDUSTRY = "industry";
   public static final String PARAM_STEP_PRICE = "step_price";
   public static final String PARAM_DAYS = "days";
+  // Points (#54): the row counts in points; the size a Work is built at, because it makes nothing
+  // below it; the largest size before it has to be upgraded; and an industry with the same
+  // workers at every size.
+  public static final String PARAM_POINTS = "points";
+  public static final String PARAM_MIN_SIZE = "min_size";
+  public static final String PARAM_MAX_SIZE = "max_size";
+  public static final String PARAM_FIXED_STAFF = "fixed_staff";
+
+  // A beta or an alpha core leaves a Work this part of its workers (Marcus: 25% fewer).
+  public static final float CORE_STAFF = 0.75f;
 
   WorkDef(WorkSize first, String category, String scope, WorkSize[] sizes) {
     this(first, category, scope, sizes, null);
   }
 
   WorkDef(WorkSize first, String category, String scope, WorkSize[] sizes, Growth growth) {
+    this(first, category, scope, sizes, growth, null);
+  }
+
+  private WorkDef(WorkSize first, String category, String scope, WorkSize[] sizes, Growth growth,
+      WorkState as) {
+    this.as = as;
     this.id = first.work;
     this.name = first.name;
     this.category = category;
@@ -68,35 +86,95 @@ public final class WorkDef {
     if (growth == null) {
       return sizes.length;
     }
-    return isIndustry() ? Math.max(1, growth.industrySizes()) : MAX_GROWN;
+    return isIndustry() ? Math.max(1, growth.industrySizes())
+        : Math.max(1, Math.round(base().param(PARAM_MAX_SIZE, MAX_GROWN)));
+  }
+
+  // The size a new one is built at. It can't be made smaller than this.
+  public int minSize() {
+    return isIndustry() ? 1 : lowestSize();
+  }
+
+  // The size below which it makes nothing. An industry waits for its ship to reach it.
+  public int lowestSize() {
+    return growth == null ? 1 : Math.max(1, Math.round(base().param(PARAM_MIN_SIZE, 1f)));
+  }
+
+  WorkSize base() {
+    return sizes[0];
+  }
+
+  public boolean isPoints() {
+    return growth != null && base().param(PARAM_POINTS, 0f) > 0f;
+  }
+
+  // Whether improving does anything: it makes a point more, or goes one step further.
+  public boolean canImprove() {
+    return isPoints() || (sizes.length > 1 && !isProduction());
+  }
+
+  // This Work where a ship or the Flotilla has other pops and items.
+  WorkDef at(Growth g) {
+    return growth == null ? this : new WorkDef(base(), category, scope, sizes, g);
+  }
+
+  // This Work with size() counting in what this one has.
+  public WorkDef with(WorkState w) {
+    return w == null || !w.improved && w.core == null && w.item == null ? this
+        : new WorkDef(base(), category, scope, sizes, growth, w.copy());
   }
 
   public WorkSize size(int size) {
-    if (growth == null) {
-      return size < 1 || size > sizes.length ? null : sizes[size - 1];
-    }
-    if (size < 1 || size > maxSize()) {
+    return as == null ? row(size, false, null, null) : row(size, as);
+  }
+
+  // The row of a Work as it stands: its size, whether it is improved, its core and its item.
+  public WorkSize row(WorkState w) {
+    return w == null ? null : row(w.size, w);
+  }
+
+  // The same Work at another size.
+  public WorkSize row(int size, WorkState w) {
+    return w == null ? row(size, false, null, null) : row(size, w.improved, w.core, w.item);
+  }
+
+  private WorkSize row(int size, boolean improved, String core, String item) {
+    if (size < 1 || size > (growth == null ? sizes.length : MAX_GROWN)
+        || (isIndustry() && size > maxSize())) {
       return null;
     }
-    Integer key = Integer.valueOf(size);
+    if (growth == null && !improved && core == null) {
+      return sizes[size - 1];
+    }
+    String key = size + "|" + improved + "|" + core + "|" + item;
     WorkSize row = grown.get(key);
     if (row == null) {
-      row = grow(size);
+      row = grow(size, (improved ? 1 : 0) + (Cores.makesMore(core) ? 1 : 0),
+          Cores.usesLess(core) ? 1 : 0, Cores.fewerWorkers(core) ? CORE_STAFF : 1f, item);
       grown.put(key, row);
     }
     return row;
   }
 
-  private WorkSize grow(int n) {
-    WorkSize base = sizes[0];
-    if (isIndustry()) {
-      float m = growth.industryMult(n);
-      return base.grown(n, base.space, base.staff * growth.industryStaff(n), base.cost, m, m, m);
+  private WorkSize grow(int n, int out, int in, float workers, String item) {
+    WorkSize base = base();
+    if (growth == null) {
+      WorkSize row = sizes[n - 1];
+      if (out > 0 && canImprove()) {
+        row = n > 1 ? row.stepped(sizes[n - 2], row, out) : row.stepped(row, sizes[1], out);
+      }
+      return workers == 1f ? row : row.withStaff(row.staff * workers);
     }
-    float[] mult = growth.workMults(n);
-    // Size 1 costs the tier's own price (the first tier's build price); each later size, a step.
-    return base.grown(n, base.space * n, base.staff * n, n == 1 ? base.cost : stepPrice(),
-        mult[0], mult[1], mult[2]);
+    boolean industry = isIndustry();
+    float space = industry ? base.space : base.space * n;
+    float staff = workers * base.staff * (!industry ? n
+        : base.param(PARAM_FIXED_STAFF, 0f) > 0f ? 1f : growth.industryStaff(n));
+    // A new one costs the tier's own price (the first tier's build price); each later size, a step.
+    float cost = industry || n <= minSize() ? base.cost : stepPrice();
+    return isPoints()
+        ? base.inGoods(n, space, staff, cost, industry ? growth.ofIndustry(n) : growth,
+            isCentralIndustry(), out, in, item)
+        : base.grown(n, space, staff, cost);
   }
 
   // A tiered Work has size buttons; an industry, whose size follows its ship's pops, has none.
@@ -181,6 +259,14 @@ public final class WorkDef {
   }
 
   public static final String PARAM_SHIP_ONLY = "ship_only";
+
+  // A support Work (params flotilla_only:1): built only on the Flotilla, so its effect can't come
+  // from several ships at once. Its sizes are shown as tiers (#37).
+  public boolean isFlotillaOnly() {
+    return sizes.length > 0 && sizes[0].param(PARAM_FLOTILLA_ONLY, 0f) > 0f;
+  }
+
+  public static final String PARAM_FLOTILLA_ONLY = "flotilla_only";
 
   public boolean isProduction() {
     for (WorkSize s : sizes) {

@@ -252,6 +252,7 @@ public final class NomadConfirm {
       case MOTHBALL:
       case REVIVE:
       case REMOTE:
+      case IMPROVE:
         return p;
       default:
         return null;
@@ -314,6 +315,7 @@ public final class NomadConfirm {
         case DOWNGRADE:
         case SCRAP:
         case CANCEL:
+        case IMPROVE:
           return true;
         case REMOTE:
           return days > 0f;
@@ -346,6 +348,8 @@ public final class NomadConfirm {
         return new Order(p.verb, id, false, view, view.quoteMothball(id, true));
       case REVIVE:
         return new Order(p.verb, id, false, view, view.quoteMothball(id, false));
+      case IMPROVE:
+        return new Order(p.verb, id, false, view, view.quoteImprove(id));
       case REMOTE: {
         boolean on = NomadWorkActions.ON.equals(id);
         return new Order(p.verb, nomad.campaign.econ.model.Works.MINING_RIG, on, view,
@@ -368,7 +372,8 @@ public final class NomadConfirm {
         break;
       case UPGRADE: {
         String size = "" + (sizeOf(view, o.workId) + 1);
-        a = new Ask(NomadStrings.get("nomad_flotilla", "confirm_upgrade", name, size), name,
+        a = new Ask(NomadStrings.get("nomad_flotilla", NomadWorkCardModel.sizeKey(
+            view.catalog.work(o.workId), "confirm_upgrade"), name, size), name,
             size);
         costAndDays(a, q);
         break;
@@ -381,7 +386,8 @@ public final class NomadConfirm {
       }
       case DOWNGRADE: {
         String size = "" + (sizeOf(view, o.workId) - 1);
-        a = new Ask(NomadStrings.get("nomad_flotilla", "ui4_ask_downgrade", name, size), name,
+        a = new Ask(NomadStrings.get("nomad_flotilla", NomadWorkCardModel.sizeKey(
+            view.catalog.work(o.workId), "ui4_ask_downgrade"), name, size), name,
             size);
         back(a, q);
         disables(a, view, o.workId, sizeOf(view, o.workId) - 1);
@@ -398,6 +404,11 @@ public final class NomadConfirm {
         a = new Ask(NomadStrings.get("nomad_flotilla", "ui4_ask_cancel", name), name);
         back(a, q);
         ofCost(a, 1f);
+        break;
+      case IMPROVE:
+        a = new Ask(NomadStrings.get("nomad_flotilla", "fit_ask_improve", name), name);
+        a.figure(NomadWorkFit.storyPointsText(NomadWorkFit.improveCost(view)),
+            NomadStrings.get("nomad_flotilla", "ui4_cost"), Misc.getStoryOptionColor());
         break;
       case MOTHBALL:
         a = new Ask(NomadStrings.get("nomad_flotilla", "shell_confirm_mothball", name), name);

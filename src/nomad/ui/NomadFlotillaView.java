@@ -163,6 +163,12 @@ public final class NomadFlotillaView {
     return sheet.work(workId);
   }
 
+  // A Work's definition with its own improvement, core and item counted in its sizes (#54).
+  public WorkDef def(String workId) {
+    WorkDef def = catalog.work(workId);
+    return def == null ? null : def.with(work(workId));
+  }
+
   private static List<WorkState> inCardOrder(TickSheet sheet) {
     List<WorkState> out = new ArrayList<WorkState>(sheet.works);
     Collections.sort(out, new Comparator<WorkState>() {
@@ -225,7 +231,7 @@ public final class NomadFlotillaView {
     boolean slotFree = ship
         && WorkOrders.industries(sheet.works, sheet.catalog) < sheet.s.industrySlots;
     for (WorkDef def : sheet.catalog.works()) {
-      if (sheet.work(def.id) != null || def.isUnique() || (!ship && def.isShipOnly())) {
+      if (sheet.work(def.id) != null || def.isUnique() || (ship ? def.isFlotillaOnly() : def.isShipOnly())) {
         continue;
       }
       // Later tiers come by upgrading, and a tier tree is built once.
@@ -320,6 +326,26 @@ public final class NomadFlotillaView {
     return q;
   }
 
+  public WorkOrders.Quote quoteImprove(String workId) {
+    String key = "improve*" + workId;
+    WorkOrders.Quote q = quotes.get(key);
+    if (q == null) {
+      q = WorkOrders.quoteImprove(state, workId, NomadWorkFit.storyPoints(), catalog, rules,
+          shared);
+      quotes.put(key, q);
+    }
+    return q;
+  }
+
+  // core and item: the id to put in, or null to take out what is there.
+  public WorkOrders.Quote quoteCore(String workId, String core) {
+    return WorkOrders.quoteCore(state, workId, core, catalog, rules, shared);
+  }
+
+  public WorkOrders.Quote quoteItem(String workId, String item) {
+    return WorkOrders.quoteItem(state, workId, item, catalog, rules, shared);
+  }
+
   public WorkOrders.Quote quoteRemote(boolean on) {
     String key = on ? "remote*on" : "remote*off";
     WorkOrders.Quote q = quotes.get(key);
@@ -333,7 +359,8 @@ public final class NomadFlotillaView {
   public NomadPanelFigures.BuildOutlook outlookBuild(String workId) {
     if (!outlooks.containsKey(workId)) {
       TickSheet then = paused || catalog.work(workId) == null || sheet.work(workId) != null ? null
-          : FlotillaTick.preview(NomadPanelFigures.builtState(state, workId), catalog, rules,
+          : FlotillaTick.preview(NomadPanelFigures.builtState(state, workId,
+              catalog.work(workId).minSize()), catalog, rules,
               shared);
       outlooks.put(workId, NomadPanelFigures.outlook(sheet, then, workId));
     }
@@ -448,6 +475,12 @@ public final class NomadFlotillaView {
         return NomadStrings.get("nomad_flotilla", "screen_refusal_no_slot");
       case NO_TIER:
         return NomadStrings.get("nomad_flotilla", "screen_refusal_no_tier");
+      case ALREADY_IMPROVED:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_improved");
+      case NO_EFFECT:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_no_effect");
+      case NO_STORY_POINTS:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_no_story_points");
       default:
         return "";
     }
@@ -491,26 +524,18 @@ public final class NomadFlotillaView {
     switch (workId) {
       case Works.HYDROPONIC_FARM:
         return NomadStrings.get("nomad_works", "wk_name_hydroponic_farm");
-      case Works.DOMESTIC_GOODS_PLANT:
-        return NomadStrings.get("nomad_works", "wk_name_domestic_goods_plant");
       case Works.SUPPLIES_FACTORY:
         return NomadStrings.get("nomad_works", "wk_name_supplies_factory");
-      case Works.LUXURY_GOODS_FACTORY:
-        return NomadStrings.get("nomad_works", "wk_name_luxury_goods_factory");
       case Works.FUEL_PLANT:
         return NomadStrings.get("nomad_works", "wk_name_fuel_plant");
       case Works.REFINERY:
         return NomadStrings.get("nomad_works", "wk_name_refinery");
-      case Works.MACHINERY_FACTORY:
-        return NomadStrings.get("nomad_works", "wk_name_machinery_factory");
       case Works.MINING_RIG:
         return NomadStrings.get("nomad_works", "wk_name_mining_rig");
       case Works.FOUNDRY:
         return NomadStrings.get("nomad_works", "wk_name_foundry");
       case Works.BROKERAGE:
         return NomadStrings.get("nomad_works", "wk_name_brokerage");
-      case Works.MILITARY_FABRICATOR:
-        return NomadStrings.get("nomad_works", "wk_name_military_fabricator");
       case Works.DRUG_LAB:
         return NomadStrings.get("nomad_works", "wk_name_drug_lab");
       case Works.ORGAN_HARVESTER:

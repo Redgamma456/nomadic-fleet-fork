@@ -29,7 +29,11 @@ public final class WorkOrders {
     // in a centralised ship's free industry slot.
     NOT_BUILDABLE,
     NO_SLOT,
-    NO_TIER
+    NO_TIER,
+    // Improving, cores and items (#54).
+    ALREADY_IMPROVED,
+    NO_EFFECT,
+    NO_STORY_POINTS
   }
 
   public static final class Quote {
@@ -113,8 +117,13 @@ public final class WorkOrders {
     if (target == null || w == null) {
       return 0f;
     }
-    return Math.max(0, Math.round(target.tierPrice() * (target.isIndustry() ? 1 : Math.max(1,
-        w.size))));
+    return Math.max(0, Math.round(target.tierPrice()
+        * (target.isIndustry() ? 1 : tierSize(target, w))));
+  }
+
+  // The size a Work has once it is upgraded to this tier: its own, or the tier's lowest (#54).
+  private static int tierSize(WorkDef target, WorkState w) {
+    return Math.max(target.minSize(), w.size);
   }
 
   // The tiers this Work can be upgraded to: the next tier(s), or at a branch the other branch.
@@ -160,22 +169,24 @@ public final class WorkOrders {
     if (def.isTiered() && !def.from().isEmpty()) {
       return refused(Refusal.NOT_BUILDABLE);
     }
-    if (def.isIndustry() && !s.ship) {
+    if (s.ship ? def.isFlotillaOnly() : def.isIndustry()) {
       return refused(Refusal.NOT_BUILDABLE);
     }
     if (def.isIndustry() && industries(s.works, catalog) >= s.industrySlots) {
       return refused(Refusal.NO_SLOT);
     }
+    // A Work that makes nothing below a size is built at that size (#54).
+    int size = def.minSize();
     Quote q = new Quote();
-    q.credits = stepCost(catalog, workId, 1);
+    q.credits = stepCost(catalog, workId, size);
     q.days = buildDays(def, shared);
-    q.space = Capacity.spaceAt(catalog, workId, 1);
+    q.space = Capacity.spaceAt(catalog, workId, size);
     FlotillaState then = s.copy();
     WorkState built = new WorkState(workId, nextOrder(then.works));
-    built.size = 1;
+    built.size = size;
     then.works.add(built);
     running(q, read(q, s, then, catalog, k, shared), workId);
-    prereqs(q, s, workId, 1);
+    prereqs(q, s, workId, size);
     return payable(q, playerCredits);
   }
 
@@ -235,11 +246,14 @@ public final class WorkOrders {
     Quote q = new Quote();
     q.credits = tierCost(target, w);
     q.days = buildDays(target, shared);
-    q.space = Capacity.spaceAt(catalog, targetId, w.size) - held(w, catalog);
+    int size = tierSize(target, w);
+    q.space = Capacity.spaceAt(catalog, targetId, size) - held(w, catalog);
     FlotillaState then = s.copy();
-    then.work(workId).id = targetId;
+    WorkState raised = then.work(workId);
+    raised.id = targetId;
+    raised.size = size;
     running(q, read(q, s, then, catalog, k, shared), targetId);
-    prereqs(q, s, targetId, w.size);
+    prereqs(q, s, targetId, size);
     return payable(q, playerCredits);
   }
 
@@ -292,7 +306,7 @@ public final class WorkOrders {
     if (w.isBuilding()) {
       return refused(Refusal.BUILDING);
     }
-    if (w.size <= 1) {
+    if (w.size <= catalog.work(workId).minSize()) {
       return refused(Refusal.AT_MIN_SIZE);
     }
     Quote q = new Quote();
@@ -381,6 +395,105 @@ public final class WorkOrders {
     setPriority(then.works, workId, priority);
     read(q, s, then, catalog, k, shared);
     return q;
+  }
+
+  // ---------- improving, cores and items (#54)
+
+  // Story points to improve one more Work: 1 for the first on a ship or on the Flotilla, 2 for
+  // the second, and so on.
+  public static int improveCost(List<WorkState> works) {
+    int n = 1;
+    for (WorkState w : works) {
+      n += w.improved ? 1 : 0;
+    }
+    return n;
+  }
+
+  public static Quote quoteImprove(FlotillaState s, String workId, int storyPoints,
+      WorkCatalog catalog, Rules k, EconConstants shared) {
+    Quote q = quoteFit(s, workId, catalog);
+    if (!q.allowed()) {
+      return q;
+    }
+    if (s.work(workId).improved) {
+      return refused(Refusal.ALREADY_IMPROVED);
+    }
+    if (!catalog.work(workId).canImprove()) {
+      return refused(Refusal.NO_EFFECT);
+    }
+    FlotillaState then = s.copy();
+    then.work(workId).improved = true;
+    read(q, s, then, catalog, k, shared);
+    if (storyPoints < improveCost(s.works)) {
+      q.refusal = Refusal.NO_STORY_POINTS;
+    }
+    return q;
+  }
+
+  // Puts this core in, or takes the one in it out (null).
+  public static Quote quoteCore(FlotillaState s, String workId, String core, WorkCatalog catalog,
+      Rules k, EconConstants shared) {
+    Quote q = quoteFit(s, workId, catalog);
+    if (!q.allowed()) {
+      return q;
+    }
+    if (core != null && !Cores.fits(core, catalog.work(workId))) {
+      return refused(Refusal.NO_EFFECT);
+    }
+    FlotillaState then = s.copy();
+    then.work(workId).core = core;
+    read(q, s, then, catalog, k, shared);
+    return q;
+  }
+
+  // Puts this colony item in, or takes the one in it out (null).
+  public static Quote quoteItem(FlotillaState s, String workId, String item, WorkCatalog catalog,
+      Rules k, EconConstants shared) {
+    Quote q = quoteFit(s, workId, catalog);
+    if (!q.allowed()) {
+      return q;
+    }
+    if (item != null && !catalog.growth().points.fits(item, catalog.work(workId))) {
+      return refused(Refusal.NO_EFFECT);
+    }
+    FlotillaState then = s.copy();
+    then.work(workId).item = item;
+    read(q, s, then, catalog, k, shared);
+    return q;
+  }
+
+  public static void improve(List<WorkState> works, String workId) {
+    WorkState w = find(works, workId);
+    if (w != null) {
+      w.improved = true;
+    }
+  }
+
+  // Both return what was in it before, or null.
+  public static String setCore(List<WorkState> works, String workId, String core) {
+    WorkState w = find(works, workId);
+    String was = w == null ? null : w.core;
+    if (w != null) {
+      w.core = core;
+    }
+    return was;
+  }
+
+  public static String setItem(List<WorkState> works, String workId, String item) {
+    WorkState w = find(works, workId);
+    String was = w == null ? null : w.item;
+    if (w != null) {
+      w.item = item;
+    }
+    return was;
+  }
+
+  private static Quote quoteFit(FlotillaState s, String workId, WorkCatalog catalog) {
+    WorkState w = s.work(workId);
+    if (catalog.work(workId) == null) {
+      return refused(Refusal.UNKNOWN_WORK);
+    }
+    return w == null || !w.isBuilt() ? refused(Refusal.NOT_BUILT) : new Quote();
   }
 
   public static Quote quoteRemote(FlotillaState s, boolean on, WorkCatalog catalog, Rules k,
@@ -550,12 +663,13 @@ public final class WorkOrders {
 
   public static WorkState build(List<WorkState> works, String workId, int order,
       WorkCatalog catalog) {
-    if (catalog.size(workId, 1) == null || find(works, workId) != null) {
+    WorkDef def = catalog.work(workId);
+    if (def == null || find(works, workId) != null) {
       return null;
     }
     WorkState w = new WorkState(workId, order);
-    w.buildTo = 1;
-    w.pendingPaid = stepCost(catalog, workId, 1);
+    w.buildTo = def.minSize();
+    w.pendingPaid = stepCost(catalog, workId, w.buildTo);
     works.add(w);
     return w;
   }
@@ -648,6 +762,10 @@ public final class WorkOrders {
             if (w.tierTo != null) {
               w.id = w.tierTo;
               w.tierTo = null;
+              WorkDef now = t.catalog.work(w.id);
+              if (now != null) {
+                w.size = tierSize(now, w);
+              }
             } else {
               w.size = w.buildTo;
               w.buildTo = 0;

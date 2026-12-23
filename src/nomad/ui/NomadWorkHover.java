@@ -85,7 +85,8 @@ public final class NomadWorkHover {
   private static float nowLabelW(WorkDef def) {
     float widest = 0f;
     if (def != null) {
-      for (int size = 1; size <= NomadWorkHoverRows.shown(def); size++) {
+      for (int size = NomadWorkHoverRows.first(def); size <= NomadWorkHoverRows.last(def);
+          size++) {
         for (String good : def.size(size).makes.keySet()) {
           widest = Math.max(widest, NomadText.need(goodName(good), NomadUi.PARA));
         }
@@ -107,7 +108,7 @@ public final class NomadWorkHover {
 
   public static TooltipMakerAPI.TooltipCreator tip(final NomadFlotillaView view,
       final String workId) {
-    return NomadTip.guard(new NomadTip(width(view.catalog.work(workId), view.work(workId))) {
+    return NomadTip.guard(new NomadTip(width(view.def(workId), view.work(workId))) {
       @Override
       public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object param) {
         write(tooltip, view, workId);
@@ -120,7 +121,7 @@ public final class NomadWorkHover {
   }
 
   public static void write(TooltipMakerAPI t, NomadFlotillaView view, String workId) {
-    WorkDef def = view.catalog.work(workId);
+    WorkDef def = view.def(workId);
     t.addTitle(view.workName(workId), NomadUi.base());
     if (def == null) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_unknown_work"), NomadUi.gray(), OPAD);
@@ -133,7 +134,8 @@ public final class NomadWorkHover {
     if (!desc.isEmpty()) {
       t.addPara(desc, OPAD);
     }
-    String says = WorkInfo.ownLine(workId, Math.max(1, NomadWorkHoverRows.builtSize(w)));
+    String says = WorkInfo.ownLine(workId,
+        def.size(Math.max(def.minSize(), NomadWorkHoverRows.builtSize(w))));
     if (says != null) {
       LabelAPI line = t.addPara(says, PAD);
       NomadTable.highlightNumbers(line, says, NomadUi.hl());
@@ -152,6 +154,7 @@ public final class NomadWorkHover {
           done ? NomadUi.good() : NomadUi.gray(), PAD);
     }
     stateLine(t, view, def, w);
+    NomadWorkFit.fittedLine(t, w);
     doingLines(t, view, def, w);
     lineList(t, view, def, w);
     marinesLine(t, view, w);
@@ -161,16 +164,18 @@ public final class NomadWorkHover {
   }
 
   static void sizes(TooltipMakerAPI t, NomadFlotillaView view, String workId) {
-    WorkDef def = view.catalog.work(workId);
+    WorkDef def = view.def(workId);
     if (def == null) {
       return;
     }
-    t.addSectionHeading(def.isSized() ? NomadStrings.get("nomad_flotilla", "hover_sizes")
+    t.addSectionHeading(NomadWorkHoverRows.headRow(def)
+        ? NomadStrings.get("nomad_flotilla", NomadWorkCardModel.sizeKey(def, "hover_sizes"))
         : NomadStrings.get("nomad_flotilla", "hover_size_one"),
         NomadUi.base(), NomadUi.dark(), Alignment.MID, OPAD);
     table(t, def, view.work(workId), width(def, view.work(workId)) - 10f,
         view.rules.needsTierRelief);
     needsLines(t, view, def);
+    pointsLine(t, view, def);
     if (Works.MINING_RIG.equals(def.id)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_mining_note"), NomadUi.gray(), PAD);
     }
@@ -192,6 +197,17 @@ public final class NomadWorkHover {
       brokerageLines(t, view, def, view.work(workId));
     }
     prereqLines(t, view, def.id);
+  }
+
+  // How far the pops are from a point's full worth (#54).
+  private static void pointsLine(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def) {
+    if (!def.isPoints() || !def.isProduction() || def.growth().ramp > 0.999f) {
+      return;
+    }
+    String part = NomadUi.pct(def.growth().ramp);
+    String full = NomadPanelFigures.heads(def.growth().points.fullPops);
+    NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_points_note", part, full),
+        NomadUi.hl(), part, full);
   }
 
   private static void prereqLines(TooltipMakerAPI t, NomadFlotillaView view, String workId) {
@@ -283,26 +299,18 @@ public final class NomadWorkHover {
         return NomadStrings.get("nomad_flotilla", "hover_desc_hydroponic_farm");
       case Works.HEART_OF_THE_FLEET:
         return NomadStrings.get("nomad_flotilla", "hover_desc_heart_of_the_fleet");
-      case Works.DOMESTIC_GOODS_PLANT:
-        return NomadStrings.get("nomad_flotilla", "hover_desc_domestic_goods_plant");
       case Works.SUPPLIES_FACTORY:
         return NomadStrings.get("nomad_flotilla", "hover_desc_supplies_factory");
-      case Works.LUXURY_GOODS_FACTORY:
-        return NomadStrings.get("nomad_flotilla", "hover_desc_luxury_goods_factory");
       case Works.FUEL_PLANT:
         return NomadStrings.get("nomad_flotilla", "hover_desc_fuel_plant");
       case Works.REFINERY:
         return NomadStrings.get("nomad_flotilla", "hover_desc_refinery");
-      case Works.MACHINERY_FACTORY:
-        return NomadStrings.get("nomad_flotilla", "hover_desc_machinery_factory");
       case Works.MINING_RIG:
         return NomadStrings.get("nomad_flotilla", "hover_desc_mining_rig");
       case Works.FOUNDRY:
         return NomadStrings.get("nomad_flotilla", "hover_desc_foundry");
       case Works.BROKERAGE:
         return NomadStrings.get("nomad_flotilla", "hover_desc_brokerage");
-      case Works.MILITARY_FABRICATOR:
-        return NomadStrings.get("nomad_flotilla", "hover_desc_military_fabricator");
       case Works.DRUG_LAB:
         return NomadStrings.get("nomad_flotilla", "hover_desc_drug_lab");
       case Works.ORGAN_HARVESTER:
@@ -397,7 +405,8 @@ public final class NomadWorkHover {
     String size = Integer.toString(shownSize);
     String hasText = NomadPanelFigures.heads(has);
     String needText = NomadPanelFigures.heads(need);
-    LabelAPI line = t.addPara(NomadStrings.get("nomad_flotilla", "ui2_tip_state", state, size,
+    LabelAPI line = t.addPara(NomadStrings.get("nomad_flotilla",
+        NomadWorkCardModel.sizeKey(def, "ui2_tip_state"), state, size,
         NomadFlotillaView.priorityName(w.priority()), hasText, needText), OPAD);
     line.setHighlight(state, size, hasText, needText);
     line.setHighlightColors(NomadWorkCardModel.someStopped(st) ? NomadUi.warn()
@@ -412,7 +421,8 @@ public final class NomadWorkHover {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_state_first_build"),
           PAD, NomadUi.hl(), daysLeft);
     } else if (building > 0) {
-      t.addPara(NomadStrings.get("nomad_flotilla", "hover_state_upgrading"), PAD, NomadUi.hl(),
+      t.addPara(NomadStrings.get("nomad_flotilla",
+          NomadWorkCardModel.sizeKey(def, "hover_state_upgrading")), PAD, NomadUi.hl(),
           Integer.toString(built), Integer.toString(building), daysLeft);
     }
   }
@@ -600,7 +610,8 @@ public final class NomadWorkHover {
     CustomPanelAPI head = Global.getSettings().createCustom(width, ROW_H, null);
     float x = labelW;
     x = nowCell(head, x, NomadWorkCardModel.NOW_SIZE_W,
-        NomadStrings.get("nomad_flotilla", "cards_size", Integer.toString(w.size)),
+        NomadStrings.get("nomad_flotilla", NomadWorkCardModel.sizeKey(def, "cards_size"),
+            Integer.toString(w.size)),
         NomadUi.gray());
     if (deposit) {
       x = nowCell(head, x, NomadWorkCardModel.NOW_DEPOSIT_W,
@@ -624,7 +635,7 @@ public final class NomadWorkHover {
           NomadUi.text());
       if (deposit) {
         x = nowCell(line, x, NomadWorkCardModel.NOW_DEPOSIT_W,
-            row.mined() ? NomadWorkCardModel.times(row.deposit) : "", NomadUi.text());
+            row.mined() ? NomadMining.points(row.deposit) : "", NomadUi.text());
       }
       x = nowCell(line, x, NomadWorkCardModel.NOW_EFFICIENCY_W, NomadUi.pct(row.efficiency),
           NomadUi.text());
@@ -645,7 +656,8 @@ public final class NomadWorkHover {
 
   private static void table(TooltipMakerAPI t, WorkDef def, WorkState w, float width,
       float relief) {
-    int n = NomadWorkHoverRows.shown(def);
+    int first = NomadWorkHoverRows.first(def);
+    int n = NomadWorkHoverRows.last(def);
     int built = NomadWorkHoverRows.builtSize(w);
     int building = NomadWorkHoverRows.buildingSize(w);
     float sizeW = sizeW(def, w);
@@ -654,12 +666,13 @@ public final class NomadWorkHover {
     float firstPad = PAD;
     if (NomadWorkHoverRows.headRow(def)) {
       CustomPanelAPI head = Global.getSettings().createCustom(width, ROW_H, null);
-      cell(head, 0f, labelW, NomadStrings.get("nomad_flotilla", "hover_col_size"),
+      cell(head, 0f, labelW, NomadStrings.get("nomad_flotilla",
+          NomadWorkCardModel.sizeKey(def, "hover_col_size")),
           NomadUi.gray(), Alignment.LMID);
-      for (int s = 1; s <= n; s++) {
+      for (int s = first; s <= n; s++) {
         String label = NomadWorkHoverRows.headCell(s, built, building, NomadFlotillaView.FLOTILLA);
         Color c = s == built ? NomadUi.hl() : s == building ? NomadUi.base() : NomadUi.gray();
-        cell(head, labelW + (s - 1) * sizeW, sizeW, label, c, Alignment.MID);
+        cell(head, labelW + (s - first) * sizeW, sizeW, label, c, Alignment.MID);
       }
       t.addCustom(head, PAD);
       firstPad = 0f;
@@ -688,9 +701,9 @@ public final class NomadWorkHover {
       group = row.kind;
       CustomPanelAPI line = Global.getSettings().createCustom(width, ROW_H, null);
       label(line, row, labelW);
-      for (int s = 1; s <= n; s++) {
+      for (int s = first; s <= n; s++) {
         Color c = s == built ? NomadUi.hl() : NomadUi.text();
-        cell(line, labelW + (s - 1) * sizeW, sizeW, figure(row, s, relief, sizeW), c,
+        cell(line, labelW + (s - first) * sizeW, sizeW, figure(row, s, relief, sizeW), c,
             Alignment.MID);
       }
       t.addCustom(line, firstPad);
@@ -766,7 +779,7 @@ public final class NomadWorkHover {
       return;
     }
     WorkState w = view.work(def.id);
-    int size = w == null ? 1 : Math.max(1, w.size);
+    int size = w == null ? def.minSize() : Math.max(1, w.size);
     if (w != null && w.isBuilt() && !Requirement.counts(w)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_needs_off"), NomadUi.gray(), PAD);
       return;
@@ -784,7 +797,8 @@ public final class NomadWorkHover {
     int next = NomadWorkHoverRows.nextSize(def, w);
     if (next == 0) {
       if (w != null && !w.isBuilding() && def.isSized()) {
-        t.addPara(NomadStrings.get("nomad_flotilla", "hover_next_largest"), NomadUi.gray(), OPAD);
+        t.addPara(NomadStrings.get("nomad_flotilla",
+            NomadWorkCardModel.sizeKey(def, "hover_next_largest")), NomadUi.gray(), OPAD);
       }
       return;
     }
@@ -797,7 +811,8 @@ public final class NomadWorkHover {
           NomadUi.credits(step.cost), days);
     } else {
       q = view.quoteUpgrade(def.id);
-      t.addPara(NomadStrings.get("nomad_flotilla", "hover_next_upgrade"), OPAD, NomadUi.hl(),
+      t.addPara(NomadStrings.get("nomad_flotilla",
+          NomadWorkCardModel.sizeKey(def, "hover_next_upgrade")), OPAD, NomadUi.hl(),
           Integer.toString(next), NomadUi.credits(step.cost), days);
     }
     if (!view.live) {

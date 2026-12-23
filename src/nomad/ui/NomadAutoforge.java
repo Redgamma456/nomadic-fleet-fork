@@ -135,14 +135,25 @@ public final class NomadAutoforge {
 
   public static int dModsFor(NomadFleetData data) {
     EconConstants k = NomadEcon.constants();
-    List<String> items = data.getInstalledItems();
-    if (items.contains(Work.PRISTINE_NANOFORGE)) {
+    if (hasNanoforge(data, Work.PRISTINE_NANOFORGE)) {
       return Math.round(k.autoforgeDmodPristine);
     }
-    if (items.contains(Work.CORRUPTED_NANOFORGE)) {
+    if (hasNanoforge(data, Work.CORRUPTED_NANOFORGE)) {
       return Math.round(k.autoforgeDmodCorrupted);
     }
     return Math.round(k.autoforgeDmodBase);
+  }
+
+  // Used by the whole fleet, or in the Foundry or a Drydock (#54).
+  static boolean hasNanoforge(NomadFleetData data, String id) {
+    WorkState foundry = data.getWorkState(Works.FOUNDRY);
+    boolean has = data.getInstalledItems().contains(id)
+        || foundry != null && id.equals(foundry.item);
+    for (NomadColony c : data.getColonies().values()) {
+      WorkState drydock = c.work(Works.DRYDOCK);
+      has |= drydock != null && id.equals(drydock.item);
+    }
+    return has;
   }
 
   private static float hullValue(float hullBaseValue, int sizeIndex, int dmods, EconConstants k) {
@@ -295,7 +306,7 @@ public final class NomadAutoforge {
     WorkState foundry = saved == null ? null : saved.copy();
     TickSheet.WorkRun run = sheet.run(workId);
     WorkSize row = foundry == null || !foundry.isBuilt() ? null
-        : run != null && run.def != null ? run.def : sheet.catalog.size(workId, foundry.size);
+        : run != null && run.def != null ? run.def : sheet.catalog.row(foundry);
     List<String> items = new ArrayList<String>(sheet.s.items);
     float rate = Foundry.pointsPerMonth(row, sheet.efficiency, items, sheet.s.normalOrStory, sheet.k,
         sheet.shared);

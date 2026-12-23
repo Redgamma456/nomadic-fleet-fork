@@ -212,6 +212,10 @@ public final class NomadPrereqText {
         }
         tries.add(flotillaStrings.get("prereq_card_work"));
         break;
+      case RESIDENTS:
+        // Marcus's words for an industry its ship has too few pops for (#54).
+        tries.add(flotillaStrings.get("prereq_card_residents"));
+        break;
       default:
         tries.add(fragment(p, names, flotillaStrings));
         tries.add(flotillaStrings.get("prereq_card_unmet"));

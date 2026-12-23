@@ -14,6 +14,7 @@ import nomad.campaign.econ.model.Prereq;
 import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.TickFeed;
 import nomad.campaign.econ.model.TickSheet;
+import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.works.WorkPrereqChecks;
 import nomad.campaign.works.WorkPrereqTable;
@@ -90,8 +91,8 @@ final class NomadTickLog {
       case BUILD_DONE: {
         int size = Math.round(e.amount);
         String name = workName(e.subject, sheet);
-        return size <= 1 ? NomadStrings.get("nomad_history", "hist_work_online", name)
-            : NomadStrings.get("nomad_history", "hist_work_upgraded", name,
+        return isNew(e.subject, size, sheet) ? NomadStrings.get("nomad_history", "hist_work_online", name)
+            : NomadStrings.get("nomad_history", upgradedKey(e.subject, sheet), name,
                 Integer.valueOf(size));
       }
       case REMOTE_SWITCHED:
@@ -182,8 +183,8 @@ final class NomadTickLog {
         post(l.count > 1
             ? NomadStrings.get("nomad_messages", "komsg_msg_builds_done",
                 Integer.valueOf(l.count), name, Integer.valueOf(l.count - 1))
-            : size <= 1 ? NomadStrings.get("nomad_history", "hist_work_online", name)
-            : NomadStrings.get("nomad_history", "hist_work_upgraded", name,
+            : isNew(l.subject, size, sheet) ? NomadStrings.get("nomad_history", "hist_work_online", name)
+            : NomadStrings.get("nomad_history", upgradedKey(l.subject, sheet), name,
                 Integer.valueOf(size)), Tone.GOOD);
         break;
       }
@@ -225,6 +226,18 @@ final class NomadTickLog {
 
   private static String units(float amount) {
     return Misc.getRoundedValueMaxOneAfterDecimal(amount);
+  }
+
+  // A Work is built at its lowest size (#54), so a finished build of that size is a new one.
+  private static boolean isNew(String workId, int size, TickSheet sheet) {
+    WorkDef def = sheet.catalog.work(workId);
+    return size <= (def == null ? 1 : def.minSize());
+  }
+
+  private static String upgradedKey(String workId, TickSheet sheet) {
+    WorkDef def = sheet.catalog.work(workId);
+    return def != null && def.isFlotillaOnly() ? "hist_work_upgraded_tier"
+        : "hist_work_upgraded";
   }
 
   private static String workName(String workId, TickSheet sheet) {

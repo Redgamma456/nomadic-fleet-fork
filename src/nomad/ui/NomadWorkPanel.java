@@ -38,7 +38,8 @@ public final class NomadWorkPanel {
   private static final Color GROUND = new Color(8, 10, 14);
 
   public static float height(NomadFlotillaView view, String workId) {
-    return NomadWorkCardModel.panelHeight(rows(view, workId));
+    return NomadWorkFit.isOpen(workId) ? NomadWorkFit.height(view, workId)
+        : NomadWorkCardModel.panelHeight(rows(view, workId));
   }
 
   public static void build(CustomPanelAPI panel, float w, float h, NomadFlotillaView view,
@@ -50,6 +51,10 @@ public final class NomadWorkPanel {
     CustomPanelAPI back = panel.createCustomPanel(w, h, new Plate(w, h));
     panel.addComponent(back).inTL(0f, 0f);
 
+    if (NomadWorkFit.isOpen(workId)) {
+      NomadWorkFit.list(panel, w, view, workId);
+      return;
+    }
     List<Row> rows = rows(view, workId);
     for (int i = 0; i < rows.size(); i++) {
       Row row = rows.get(i);
@@ -60,6 +65,9 @@ public final class NomadWorkPanel {
       switch (row) {
         case PRIORITY:
           priorityRow(panel, w, y, view, workId, state);
+          break;
+        case FIT:
+          NomadWorkFit.row(panel, w, y, view, workId, state);
           break;
         case CLOSE:
           closeRow(panel, w, y, workId);
@@ -562,18 +570,23 @@ public final class NomadWorkPanel {
   private static String tierWhat(NomadFlotillaView view, String workId, String target,
       WorkState state) {
     int size = state == null ? 1 : Math.max(1, state.size);
-    WorkSize now = view.catalog.size(workId, size);
-    WorkSize then = view.catalog.size(target, size);
+    WorkDef to = view.catalog.work(target);
+    WorkSize now = view.catalog.work(workId).row(size, state);
+    WorkSize then = to.row(Math.max(to.minSize(), size), state);
     return NomadStrings.get("nomad_flotilla", "cards_tip_tier", view.workName(target),
         makesText(now), makesText(then));
   }
 
   static String makesText(WorkSize row) {
-    if (row == null || row.makes.isEmpty()) {
+    return goodsText(row == null ? null : row.makes);
+  }
+
+  static String goodsText(java.util.Map<String, Float> goods) {
+    if (goods == null || goods.isEmpty()) {
       return NomadStrings.get("nomad_flotilla", "cards_tip_tier_nothing");
     }
     StringBuilder sb = new StringBuilder();
-    for (java.util.Map.Entry<String, Float> e : row.makes.entrySet()) {
+    for (java.util.Map.Entry<String, Float> e : goods.entrySet()) {
       if (sb.length() > 0) {
         sb.append(", ");
       }

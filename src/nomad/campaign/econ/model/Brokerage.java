@@ -34,7 +34,7 @@ public final class Brokerage {
       return 0f;
     }
     return Math.max(0f, def.makes(Works.CREDITS) * feeEfficiency(efficiency, k)
-        * Production.itemYield(Works.CREDITS, items, normalOrStory, shared) * k.productionMult);
+        * k.productionMult);
   }
 
   public static boolean runs(TickSheet t) {

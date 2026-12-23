@@ -13,6 +13,10 @@
     {
       "id": "aotd_vok",
       "name": "AoTD - Vaults of Knowledge"
+    },
+    {
+      "id": "aotd_theory_of_toolbox",
+      "name": "AoTD - Theory of Toolbox"
     }
   ],
   "modPlugin": "nomad.plugins.NomadForkModPlugin"

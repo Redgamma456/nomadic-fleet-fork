@@ -45,25 +45,14 @@ public class EconConstants {
 
   public float workBuildDays, workScrapRefund;
 
-  public float itemSoilNanitesFood;
-  public float itemCatalyticCoreOreInput;
-  public float itemSynchrotronFuelInput;
-  public float itemCorruptedNanoforgeSupplies;
-  public float itemPristineNanoforgeSupplies;
-  public float itemCorruptedNanoforgeAutoforge, itemPristineNanoforgeAutoforge;
   public float itemPristineNanoforgeEfficiency;
-  public float itemBiofactoryFood, itemBiofactoryLuxury;
-  public float itemBiofactoryHarvesterResidents, itemBiofactoryVats;
+  public float itemBiofactoryHarvesterResidents;
   public float itemFullereneSpoolEfficiency;
   public float itemOrbitalFusionLampBerths;
-  public float itemMantleBoreMining, itemPlasmaDynamoVolatiles;
-  public float itemCryoarithmeticAutoforgeSpeed, itemDealmakerAutoforgeCost;
+  public float itemDealmakerAutoforgeCost;
   public float itemCryoarithmeticEfficiency;
   public float itemCoronalPortalEfficiency;
-  public float itemDealmakerCredits;
   public float itemDroneReplicatorStaff;
-  public float itemDroneReplicatorArmaments;
-  public float itemCoreStaffAlpha, itemCoreStaffBeta, itemCoreStaffGamma;
   public float cqTallyBoardEfficiency;
 
   public static final String CQ_BOARD_KEY = "nomad_cq_tally_board_efficiency";
@@ -120,33 +109,15 @@ public class EconConstants {
     k.workBuildDays = src.get("nomad_work_build_days", 15f);
     k.workScrapRefund = src.get("nomad_work_scrap_refund", 0.25f);
 
-    k.itemSoilNanitesFood = src.get("nomad_item_soil_nanites_food", 0.50f);
-    k.itemCatalyticCoreOreInput = src.get("nomad_item_catalytic_core_ore_input", 0.20f);
-    k.itemSynchrotronFuelInput = src.get("nomad_item_synchrotron_fuel_input", 0.40f);
-    k.itemCorruptedNanoforgeSupplies = src.get("nomad_item_corrupted_nanoforge_supplies", 0.10f);
-    k.itemPristineNanoforgeSupplies = src.get("nomad_item_pristine_nanoforge_supplies", 0.45f);
-    k.itemCorruptedNanoforgeAutoforge = src.get("nomad_item_corrupted_nanoforge_autoforge", 0.10f);
-    k.itemPristineNanoforgeAutoforge = src.get("nomad_item_pristine_nanoforge_autoforge", 0.20f);
     k.itemPristineNanoforgeEfficiency = src.get("nomad_item_pristine_nanoforge_efficiency", 0.03f);
-    k.itemBiofactoryFood = src.get("nomad_item_biofactory_food", 0.15f);
-    k.itemBiofactoryLuxury = src.get("nomad_item_biofactory_luxury", 0.40f);
     k.itemBiofactoryHarvesterResidents =
         src.get("nomad_item_biofactory_harvester_residents", 1.0f);
-    k.itemBiofactoryVats = src.get("nomad_item_biofactory_vats", 0.25f);
     k.itemFullereneSpoolEfficiency = src.get("nomad_item_fullerene_spool_efficiency", 0.03f);
     k.itemOrbitalFusionLampBerths = src.get("nomad_item_orbital_fusion_lamp_berths", 0.10f);
-    k.itemMantleBoreMining = src.get("nomad_item_mantle_bore_mining", 0.40f);
-    k.itemPlasmaDynamoVolatiles = src.get("nomad_item_plasma_dynamo_volatiles", 0.50f);
-    k.itemCryoarithmeticAutoforgeSpeed = src.get("nomad_item_cryoarithmetic_autoforge_speed", 0.20f);
     k.itemCryoarithmeticEfficiency = src.get("nomad_item_cryoarithmetic_engine_efficiency", 0.02f);
     k.itemCoronalPortalEfficiency = src.get("nomad_item_coronal_portal_efficiency", 0.05f);
     k.itemDealmakerAutoforgeCost = src.get("nomad_item_dealmaker_autoforge_cost", 0.10f);
-    k.itemDealmakerCredits = src.get("nomad_item_dealmaker_credits", 0.20f);
     k.itemDroneReplicatorStaff = src.get("nomad_item_drone_replicator_staff", 0.50f);
-    k.itemDroneReplicatorArmaments = src.get("nomad_item_drone_replicator_armaments", 0.25f);
-    k.itemCoreStaffAlpha = src.get("nomad_item_core_staff_alpha", 0.07f);
-    k.itemCoreStaffBeta = src.get("nomad_item_core_staff_beta", 0.05f);
-    k.itemCoreStaffGamma = src.get("nomad_item_core_staff_gamma", 0.03f);
 
     if (itemRows != null) {
       for (ItemRow row : itemRows) {
@@ -294,33 +265,15 @@ public class EconConstants {
     m.put("nomad_work_dormitory_mult", dormitoryMult);
     m.put("nomad_work_build_days", workBuildDays);
     m.put("nomad_work_scrap_refund", workScrapRefund);
-    m.put("nomad_item_soil_nanites_food", itemSoilNanitesFood);
-    m.put("nomad_item_catalytic_core_ore_input", itemCatalyticCoreOreInput);
-    m.put("nomad_item_synchrotron_fuel_input", itemSynchrotronFuelInput);
-    m.put("nomad_item_corrupted_nanoforge_supplies", itemCorruptedNanoforgeSupplies);
-    m.put("nomad_item_pristine_nanoforge_supplies", itemPristineNanoforgeSupplies);
-    m.put("nomad_item_corrupted_nanoforge_autoforge", itemCorruptedNanoforgeAutoforge);
-    m.put("nomad_item_pristine_nanoforge_autoforge", itemPristineNanoforgeAutoforge);
     m.put("nomad_item_pristine_nanoforge_efficiency", itemPristineNanoforgeEfficiency);
-    m.put("nomad_item_biofactory_food", itemBiofactoryFood);
-    m.put("nomad_item_biofactory_luxury", itemBiofactoryLuxury);
     m.put("nomad_item_biofactory_harvester_residents", itemBiofactoryHarvesterResidents);
-    m.put("nomad_item_biofactory_vats", itemBiofactoryVats);
     m.put("nomad_item_fullerene_spool_efficiency", itemFullereneSpoolEfficiency);
     m.put("nomad_item_orbital_fusion_lamp_berths", itemOrbitalFusionLampBerths);
-    m.put("nomad_item_mantle_bore_mining", itemMantleBoreMining);
-    m.put("nomad_item_plasma_dynamo_volatiles", itemPlasmaDynamoVolatiles);
-    m.put("nomad_item_cryoarithmetic_autoforge_speed", itemCryoarithmeticAutoforgeSpeed);
     m.put("nomad_item_cryoarithmetic_engine_efficiency", itemCryoarithmeticEfficiency);
     m.put("nomad_item_coronal_portal_efficiency", itemCoronalPortalEfficiency);
     m.put(CQ_BOARD_KEY, cqTallyBoardEfficiency);
     m.put("nomad_item_dealmaker_autoforge_cost", itemDealmakerAutoforgeCost);
-    m.put("nomad_item_dealmaker_credits", itemDealmakerCredits);
     m.put("nomad_item_drone_replicator_staff", itemDroneReplicatorStaff);
-    m.put("nomad_item_drone_replicator_armaments", itemDroneReplicatorArmaments);
-    m.put("nomad_item_core_staff_alpha", itemCoreStaffAlpha);
-    m.put("nomad_item_core_staff_beta", itemCoreStaffBeta);
-    m.put("nomad_item_core_staff_gamma", itemCoreStaffGamma);
     m.put("nomad_founding_residents", foundingResidents);
     m.put("nomad_founding_berth_frac", foundingBerthFrac);
     m.put("nomad_founding_store_target", foundingStoreTarget);

@@ -93,31 +93,31 @@ public final class MiningSystem {
     return new Mining.Sources(false, asteroids, bodies);
   }
 
-  // Every deposit in the system, added up per good, for the Mining Rig industry (#53): each fully
-  // surveyed planet's tiers, an asteroid belt or field once, and a nebula once.
+  // The highest deposit of each good in the system (#53, Marcus: they don't add up): of every
+  // fully surveyed planet, an asteroid belt or field, and a nebula.
   public static Map<String, Float> whole(List<Planet> planets, float beltOre, float beltRareOre,
       float nebulaVolatiles) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();
-    add(out, Commod.ORE, beltOre);
-    add(out, Commod.RARE_ORE, beltRareOre);
-    add(out, Commod.VOLATILES, nebulaVolatiles);
+    highest(out, Commod.ORE, beltOre);
+    highest(out, Commod.RARE_ORE, beltRareOre);
+    highest(out, Commod.VOLATILES, nebulaVolatiles);
     if (planets != null) {
       for (Planet p : planets) {
         if (p == null || !p.surveyed) {
           continue;
         }
         for (Map.Entry<String, Float> tier : tiers(p.conditions).entrySet()) {
-          add(out, tier.getKey(), tier.getValue().floatValue());
+          highest(out, tier.getKey(), tier.getValue().floatValue());
         }
       }
     }
     return Collections.unmodifiableMap(out);
   }
 
-  private static void add(Map<String, Float> into, String good, float amount) {
-    if (amount > 0f) {
-      Float had = into.get(good);
-      into.put(good, Float.valueOf((had == null ? 0f : had.floatValue()) + amount));
+  private static void highest(Map<String, Float> into, String good, float tier) {
+    Float had = into.get(good);
+    if (tier > 0f && (had == null || had.floatValue() < tier)) {
+      into.put(good, Float.valueOf(tier));
     }
   }
 
@@ -141,6 +141,8 @@ public final class MiningSystem {
 
   public enum Kind {
     IN_RANGE,
+    // An alpha core runs the Rig: it mines the whole system (#54).
+    WHOLE_SYSTEM,
     REMOTE,
     REMOTE_ASTEROIDS,
     IDLE_HYPERSPACE,
@@ -166,12 +168,21 @@ public final class MiningSystem {
     }
   }
 
+  // The Rig's readout, with an alpha core or without.
+  public static Readout readout(FlotillaState s, WorkState rig, boolean hyperspace, Rules k) {
+    if (s == null || rig == null || hyperspace || !Cores.makesMore(rig.core)) {
+      return readout(s == null ? null : s.site, hyperspace, rig != null && rig.remote, k);
+    }
+    Map<String, Float> all = Mining.deposits(s, rig, k);
+    return new Readout(all.isEmpty() ? Kind.IDLE_EMPTY : Kind.WHOLE_SYSTEM, "", all);
+  }
+
   public static Readout readout(Mining.Site site, boolean hyperspace, boolean remoteOn,
       Rules k) {
     if (hyperspace) {
       return new Readout(Kind.IDLE_HYPERSPACE, "", null);
     }
-    Map<String, Float> shares = Mining.tiers(site, remoteOn, k);
+    Map<String, Float> shares = Mining.deposits(site, remoteOn, k);
     if (site != null && site.inRange != null && site.inRange.minable()) {
       return new Readout(Kind.IN_RANGE, site.inRange.name, shares);
     }

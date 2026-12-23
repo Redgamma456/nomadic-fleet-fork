@@ -126,7 +126,7 @@ public final class NomadWorkCard {
         break;
     }
     if (chrome.bar != null) {
-      barLabel(panel, chrome.bar, barText(state,
+      barLabel(panel, chrome.bar, barText(state, def,
           WorkOrders.orderDays(state, view.catalog, view.shared)));
     }
 
@@ -235,11 +235,12 @@ public final class NomadWorkCard {
     panel.addUIElement(el).inTL(bar.x, bar.y + 1f);
   }
 
-  private static String barText(WorkState state, float buildDays) {
+  private static String barText(WorkState state, WorkDef def, float buildDays) {
     int days = NomadWorkCardModel.daysLeft(buildDays - state.buildDays);
     int to = NomadWorkCardModel.upgradingTo(state);
     return to > 0
-        ? NomadStrings.get("nomad_flotilla", "cards_bar_upgrade", to, days)
+        ? NomadStrings.get("nomad_flotilla", NomadWorkCardModel.sizeKey(def, "cards_bar_upgrade"),
+            to, days)
         : NomadStrings.get("nomad_flotilla", "cards_bar_build", days);
   }
 
@@ -274,7 +275,7 @@ public final class NomadWorkCard {
 
   public static boolean line(CustomPanelAPI panel, float x, float y, float w,
       NomadFlotillaView view, String workId, int size) {
-    WorkDef def = view.catalog.work(workId);
+    WorkDef def = view.def(workId);
     WorkSize row = def == null ? null : def.size(size);
     if (row == null) {
       return false;
@@ -387,7 +388,7 @@ public final class NomadWorkCard {
     String key = NomadWorkCardModel.firstParam(row);
     if (key == null) {
       if (live) {
-        String text = NomadWorkCardModel.keylessText(WorkInfo.cardLabel(row.work, row.size), w,
+        String text = NomadWorkCardModel.keylessText(WorkInfo.cardLabel(row.work, row), w,
             NomadUi.PARA, NomadFlotillaView.FLOTILLA);
         LabelAPI l = NomadCell.box(panel, x, y, w, NomadWorkCardModel.LINE_H, text,
             NomadUi.text(), Alignment.TL, 0f);

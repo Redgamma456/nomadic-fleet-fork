@@ -18,70 +18,6 @@ public final class Production {
   private Production() {
   }
 
-  public static float itemYield(String good, List<String> items, boolean normalOrStory,
-      EconConstants shared) {
-    if (good == null || items == null || items.isEmpty()) {
-      return 1f;
-    }
-    float bonus = 0f;
-    if (Commod.FOOD.equals(good)) {
-      if (items.contains(Work.SOIL_NANITES)) {
-        bonus += shared.itemSoilNanitesFood;
-      }
-      if (items.contains(Work.BIOFACTORY_EMBRYO)) {
-        bonus += shared.itemBiofactoryFood;
-      }
-    } else if (Commod.LUXURY_GOODS.equals(good)) {
-      if (items.contains(Work.BIOFACTORY_EMBRYO)) {
-        bonus += shared.itemBiofactoryLuxury;
-      }
-    } else if (Commod.SUPPLIES.equals(good)) {
-      if (items.contains(Work.PRISTINE_NANOFORGE)) {
-        bonus += shared.itemPristineNanoforgeSupplies;
-      } else if (items.contains(Work.CORRUPTED_NANOFORGE)) {
-        bonus += shared.itemCorruptedNanoforgeSupplies;
-      }
-    } else if (Works.POINTS.equals(good)) {
-      if (items.contains(Work.CRYOARITHMETIC_ENGINE)) {
-        bonus += shared.itemCryoarithmeticAutoforgeSpeed;
-      }
-      if (items.contains(Work.PRISTINE_NANOFORGE)) {
-        bonus += shared.itemPristineNanoforgeAutoforge;
-      } else if (items.contains(Work.CORRUPTED_NANOFORGE)) {
-        bonus += shared.itemCorruptedNanoforgeAutoforge;
-      }
-    } else if (Works.CREDITS.equals(good)) {
-      if (items.contains(Work.DEALMAKER_HOLOSUITE)) {
-        bonus += shared.itemDealmakerCredits;
-      }
-    } else if (Works.RESIDENTS.equals(good)) {
-      if (items.contains(Work.BIOFACTORY_EMBRYO)) {
-        bonus += shared.itemBiofactoryVats;
-      }
-    } else if (Commod.HAND_WEAPONS.equals(good)) {
-      if (items.contains(Work.DRONE_REPLICATOR)) {
-        bonus += shared.itemDroneReplicatorArmaments;
-      }
-    }
-    return 1f + bonus * shared.itemEffectMult(normalOrStory);
-  }
-
-  public static float itemYield(String workId, String good, List<String> items,
-      boolean normalOrStory, EconConstants shared) {
-    float yield = itemYield(good, items, normalOrStory, shared);
-    if (!Works.mines(workId) || items == null || items.isEmpty()) {
-      return yield;
-    }
-    float scale = shared.itemEffectMult(normalOrStory);
-    if (items.contains(Work.MANTLE_BORE)) {
-      yield *= 1f + shared.itemMantleBoreMining * scale;
-    }
-    if (Commod.VOLATILES.equals(good) && items.contains(Work.PLASMA_DYNAMO)) {
-      yield *= 1f + shared.itemPlasmaDynamoVolatiles * scale;
-    }
-    return yield;
-  }
-
   public static float inputFactor(String workId, Collection<String> products, String input,
       List<String> items, boolean normalOrStory, Rules k, EconConstants shared) {
     if (input == null || products == null) {
@@ -90,18 +26,9 @@ public final class Production {
     float factor = 1f;
     float scale = shared.itemEffectMult(normalOrStory);
     if (Commod.VOLATILES.equals(input) && products.contains(Commod.FUEL)) {
-      if (Works.FUEL_PLANT.equals(workId) || Works.FUEL_PLANT_INDUSTRY.equals(workId)
-          || Works.FUEL_REFINERY_INDUSTRY.equals(workId)) {
+      if (Works.makesFuel(workId)) {
         factor *= k.survivalFuelInputMult;
       }
-      if (has(items, Work.SYNCHROTRON)) {
-        factor *= 1f - Math.min(1f, shared.itemSynchrotronFuelInput * scale);
-      }
-    }
-    boolean refines = (Commod.ORE.equals(input) && products.contains(Commod.METALS))
-        || (Commod.RARE_ORE.equals(input) && products.contains(Commod.RARE_METALS));
-    if (refines && has(items, Work.CATALYTIC_CORE)) {
-      factor *= 1f - Math.min(1f, shared.itemCatalyticCoreOreInput * scale);
     }
     if (Works.RESIDENTS.equals(input) && products.contains(Commod.ORGANS)
         && has(items, Work.BIOFACTORY_EMBRYO)) {
@@ -156,8 +83,7 @@ public final class Production {
       List<String> items, boolean normalOrStory, Rules k, EconConstants shared) {
     float scale = Works.BROKERAGE.equals(workId) ? Brokerage.feeEfficiency(efficiency, k)
         : efficiency;
-    return rowAmount * scale * itemYield(workId, good, items, normalOrStory, shared)
-        * k.productionMult;
+    return rowAmount * scale * k.productionMult;
   }
 
   public static Map<String, Float> usesPerMonth(WorkSize def, float efficiency,
@@ -202,19 +128,19 @@ public final class Production {
         efficiency(t, workId), t.s.items, t.s.normalOrStory, t.k, t.shared) * share);
   }
 
-  public static Map<String, Float> minedPerMonth(WorkSize def, Map<String, Float> tiers,
+  // `deposits` in points, as Mining.deposits gives them.
+  public static Map<String, Float> minedPerMonth(WorkSize def, Map<String, Float> deposits,
       float efficiency, List<String> items, boolean normalOrStory, Rules k, EconConstants shared) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();
-    if (def == null || tiers == null || efficiency <= 0f) {
+    if (def == null || deposits == null || efficiency <= 0f) {
       return out;
     }
-    for (Map.Entry<String, Float> raw : def.makes.entrySet()) {
-      Float tier = tiers.get(raw.getKey());
-      if (tier == null || tier.floatValue() <= 0f) {
-        continue;
+    for (Map.Entry<String, Float> raw : deposits.entrySet()) {
+      float amount = def.mined(raw.getKey(), raw.getValue().floatValue());
+      if (amount > 0f) {
+        out.put(raw.getKey(), Float.valueOf(output(def.work, raw.getKey(), amount, efficiency,
+            items, normalOrStory, k, shared)));
       }
-      out.put(raw.getKey(), Float.valueOf(tier.floatValue() * output(def.work, raw.getKey(),
-          raw.getValue().floatValue(), efficiency, items, normalOrStory, k, shared)));
     }
     return out;
   }
@@ -390,16 +316,12 @@ public final class Production {
     if (Works.mines(run.id)) {
       Map<String, Float> mined = mined(t, run);
       WorkStatus.Reason full = WorkStatus.Reason.NO_DEPOSIT;
-      for (Map.Entry<String, Float> tier : deposits(t, run).entrySet()) {
-        if (tier.getValue().floatValue() <= 0f || !run.def.makes.containsKey(tier.getKey())) {
-          continue;
-        }
-        Float perMonth = mined.get(tier.getKey());
-        if (!outputFull(t, tier.getKey(), perMonth == null ? 0f : perMonth.floatValue())) {
+      for (Map.Entry<String, Float> raw : mined.entrySet()) {
+        if (!outputFull(t, raw.getKey(), raw.getValue().floatValue())) {
           return WorkStatus.Reason.NONE;
         }
         if (full == WorkStatus.Reason.NO_DEPOSIT) {
-          full = fullWhy(t, tier.getKey());
+          full = fullWhy(t, raw.getKey());
         }
       }
       return full;
@@ -564,14 +486,7 @@ public final class Production {
 
   private static float lineDraw(String workId, WorkSize.Line line, float efficiency,
       List<String> items, boolean normalOrStory, Rules k, EconConstants shared) {
-    float yield = 1f;
-    boolean first = true;
-    for (String good : line.makes.keySet()) {
-      float one = itemYield(workId, good, items, normalOrStory, shared);
-      yield = first ? one : Math.max(yield, one);
-      first = false;
-    }
-    return inputScale(efficiency, shared) * yield * k.productionMult;
+    return inputScale(efficiency, shared) * k.productionMult;
   }
 
   private static float share(TickSheet t) {
@@ -706,12 +621,7 @@ public final class Production {
   }
 
   private static Map<String, Float> deposits(TickSheet t, TickSheet.WorkRun run) {
-    return Mining.deposits(t.s, run.id, remoteOn(t, run), t.k);
-  }
-
-  private static boolean remoteOn(TickSheet t, TickSheet.WorkRun run) {
-    WorkState w = t.work(run.id);
-    return w != null && w.remote;
+    return Mining.deposits(t.s, t.work(run.id), t.k);
   }
 
   private static boolean has(List<String> items, String id) {

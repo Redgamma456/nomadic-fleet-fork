@@ -54,6 +54,8 @@ public final class FlotillaState {
 
   public List<WorkState> works = new ArrayList<WorkState>();
   public List<String> items = new ArrayList<String>();
+  // The colony items the whole fleet uses: the Flotilla's own, on the ships too (#54). Not saved.
+  public List<String> fleetItems = new ArrayList<String>();
   public List<String> furnishings = new ArrayList<String>();
   public List<Prereqs.Reading> prereqs = new ArrayList<Prereqs.Reading>();
 
@@ -76,8 +78,8 @@ public final class FlotillaState {
   public float marinesPending;
 
   public Mining.Site site = Mining.Site.NONE;
-  // On a centralised ship: every deposit of the system the fleet is in, added up per good, which
-  // the Mining Rig industry works (#53). Not saved.
+  // The highest deposit of each good in the system the fleet is in, which the Mining Rig industry
+  // and a Mining Rig run by an alpha core work (#53, #54). Not saved.
   public Map<String, Float> deposits = java.util.Collections.emptyMap();
 
   // On a centralised ship: how many colonies in the system trade with the player and their sizes
@@ -194,6 +196,7 @@ public final class FlotillaState {
       c.works.add(w.copy());
     }
     c.items.addAll(items);
+    c.fleetItems.addAll(fleetItems);
     c.furnishings.addAll(furnishings);
     c.prereqs.addAll(prereqs);
     c.stock.putAll(stock);

@@ -234,9 +234,7 @@
 	"nomad_price_residents": 50,
 	"nomad_price_marines": 200,
 
-	# --- Mining. The Mining Rig's rates are its rows in data/config/nomad/nomad_work_sizes.csv:
-	# 360 credits of each raw a month for 100 Space at a 1.0x deposit, times the deposit's tier
-	# (0.5x sparse to 3.0x ultrarich), for every raw the body has. ---
+	# --- Mining. ---
 	# How close, in campaign map units, the fleet must be to a body to mine it.
 	"nomad_mining_radius": 333,
 
@@ -261,18 +259,38 @@
 	# params column wins over any of the effect numbers. ---
 	"nomad_work_build_days": 15,
 	"nomad_work_scrap_refund": 0.25,
-	# --- Tiers and sizes (#28). A tiered Work (params grows:1) has one row, its size 1, and grows
-	# with no cap: each size adds that row's Space and staff again. On the Flotilla what it makes
-	# grows in a straight line. On a centralised ship it grows this many times per doubling of
-	# size, and makes the bonus more for being centralised (upkeep and inputs not included).
-	"nomad_size_doubling_central": 2.1,
-	"nomad_central_output_bonus": 0.10,
+	# --- Tiers and sizes (#28). A tiered Work (params grows:1) has one row, its size 1: each size
+	# adds that row's Space and staff again.
 	# A centralised industry (params industry:1) has no size upgrade: its ship's pops set its
-	# size. Size n starts at the nth of these pops, its staff is the row's times the nth staff
-	# factor, and it makes this mult^(n-1) times its row. ---
+	# size. Size n starts at the nth of these pops, and its staff is the row's times the nth staff
+	# factor. ---
 	"nomad_industry_size_pops": [500, 1000, 2500, 5000, 10000, 25000, 50000],
 	"nomad_industry_size_staff": [1, 2.5, 5, 8, 12.5, 20, 31],
-	"nomad_industry_size_mult": 2,
+	# --- Points (#54). A row with params points:1 makes and uses points, as a colony's industry does:
+	# its size plus the number in the row. Theory of Toolbox says how many units a month a point is.
+	# With few pops a point is worth less: this share off at penalty_pops pops or fewer, nothing off
+	# from full_pops, in a straight line between.
+	"nomad_points_penalty": 0.95,
+	"nomad_points_penalty_pops": 500,
+	"nomad_points_full_pops": 25000,
+	# An ordinary Work's point is worth this share of a centralised industry's. Food made is worth
+	# all of it.
+	"nomad_points_work_share": 0.2,
+	# Points a colony item adds to each good, in the Work it is put in. Used by the whole fleet it
+	# adds fleet_item instead, to every line that makes the good.
+	"nomad_points_fleet_item": 1,
+	"nomad_points_items": {
+		"pristine_nanoforge": {"supplies": 3, "heavy_machinery": 3, "points": 3},
+		"corrupted_nanoforge": {"supplies": 1, "heavy_machinery": 1, "points": 1},
+		"catalytic_core": {"metals": 3, "rare_metals": 3},
+		"synchrotron": {"fuel": 3},
+		"mantle_bore": {"ore": 3, "rare_ore": 3, "organics": 3},
+		"plasma_dynamo": {"volatiles": 3},
+		"biofactory_embryo": {"domestic_goods": 2, "luxury_goods": 2, "drugs": 2, "residents": 2},
+		"soil_nanites": {"food": 2},
+		"cryoarithmetic_engine": {"points": 2},
+		"dealmaker_holosuite": {"credits": 2},
+	},
 	# Supercapitals, by hull id: [Space, Housing, centralised-industry slots]. Each is a colony of
 	# its own from the moment it joins the fleet. Space and Housing come on top of the ship's cargo
 	# and crew, which it keeps whole. <hull id>_default_D is the hull with d-mods: with a row of its
@@ -318,40 +336,15 @@
 	"nomad_work_watch_stations_ppt_pct": 25,      # +25% peak CR duration on nomad ships
 	"nomad_work_tinkering_facilities_stat_pct": 5,    # +5% each: turn rate, top speed, flux dissipation, flux capacity
 
-	# --- Colony-item effects. Magnitudes apply IDENTICALLY at every difficulty
-	# (nomad_item_effect_mult_normal_difficulty 1.0). Nanoforge
-	# supplies bonuses: pristine replaces corrupted (no stack). ---
-	"nomad_item_soil_nanites_food": 0.50,
-	# Both of these are input-ratio cuts, not yield bonuses. The Catalytic Core cuts the Refinery's two
-	# ratios (metals<-ore, rare_metals<-rare_ore) and the Synchrotron cuts the Fuel Plant's volatiles.
-	"nomad_item_catalytic_core_ore_input": 0.20,
-	"nomad_item_synchrotron_fuel_input": 0.40,
-	# The two nanoforges are SPREAD APART deliberately: the gap between corrupted and
-	# pristine is what spreads the late game from the mid game on the supplies line. Items read
-	# identically in both modes, so the gap works through the flat magnitudes alone.
-	"nomad_item_corrupted_nanoforge_supplies": 0.10,
-	# Pristine (+45%) is the dominant late-game supplies carrier, well above corrupted's +10%.
-	"nomad_item_pristine_nanoforge_supplies": 0.45,
-	# The nanoforges ALSO raise the AUTOFORGE yield (Corrupted +10%, Pristine +20%),
-	# additive with the Cryoarithmetic Engine's autoforge bonus (pristine wins over corrupted,
-	# no stack; mode-independent per the header above). The SUPPLY-yield bonuses above are separate
-	# effects: a Pristine supply bonus cut toward +20%
-	# would gut the late-game supplies carrier.
-	"nomad_item_corrupted_nanoforge_autoforge": 0.10,
-	"nomad_item_pristine_nanoforge_autoforge": 0.20,
+	# --- Colony-item effects besides points. Magnitudes apply IDENTICALLY at every difficulty
+	# (nomad_item_effect_mult_normal_difficulty 1.0). ---
 	# The Pristine Nanoforge also gives a +3% GLOBAL
 	# production-efficiency bonus, additive in the same one group as the Fullerene +3% and Cryoarithmetic +2%
 	# bonuses below (with the Hypershunt Tap, all four installed fold to +13%). FLAT / mode-independent like those two. Pristine-only;
 	# corrupted gets no efficiency effect (nothing to win over, so the one-nanoforge-slot rule is moot here).
 	"nomad_item_pristine_nanoforge_efficiency": 0.03,
-	# Biofactory: a food OUTPUT bonus (adds with soil nanites' bonus), alongside its luxury boost
-	# (food takes no input, so an input cut would be meaningless).
-	"nomad_item_biofactory_food": 0.15,
-	"nomad_item_biofactory_luxury": 0.40,
-	# Two more Biofactory lines: it removes the Organ Harvester's resident input (the share removed,
-	# 1 is all of it, an input cut like the Catalytic Core's) and adds to the Cloning Vats' yield.
+	# The Biofactory removes the Organ Harvester's resident input (the share removed, 1 is all of it).
 	"nomad_item_biofactory_harvester_residents": 1.0,
-	"nomad_item_biofactory_vats": 0.25,
 	# The Fullerene Spool adds 5% to the Flotilla's Space (nomad_item_fullerene_spool_space, on the
 	# ships' figure or the one frozen at a split) and +3% global efficiency, additive with the
 	# Cryoarithmetic +2% in one group.
@@ -361,29 +354,13 @@
 	# applied). Berths are a CAPACITY (housing)
 	# effect, not a production/yield effect, so the difficulty's multiplier does not scale them.
 	"nomad_item_orbital_fusion_lamp_berths": 0.10,
-	# Plasma Dynamo: a single-resource booster, pitched just above Mantle Bore's general mining lift
-	# because it covers volatiles alone.
-	"nomad_item_mantle_bore_mining": 0.40,
-	"nomad_item_plasma_dynamo_volatiles": 0.50,
-	# Cryoarithmetic: autoforge speed +20%, plus +2% global efficiency (above).
-	"nomad_item_cryoarithmetic_autoforge_speed": 0.20,
 	# The four global-efficiency keys are named nomad_item_<item id>_efficiency, because which items
 	# raise global efficiency comes from data/config/nomad/nomad_items.csv and each row's value is read
 	# under that key. These win over the row, so this file stays where the numbers are tuned.
 	"nomad_item_cryoarithmetic_engine_efficiency": 0.02,
 	"nomad_item_coronal_portal_efficiency": 0.05,
 	"nomad_item_dealmaker_autoforge_cost": 0.10,
-	# The Dealmaker Holosuite raises the credits the Brokerage pays (mode-independent, like every
-	# item magnitude), beside its discount on the Foundry's materials above.
-	"nomad_item_dealmaker_credits": 0.20,
 	"nomad_item_drone_replicator_staff": 0.50,
-	# The Combat Drone Replicator also lifts the Military Fabricator's heavy armaments yield, half
-	# the game's +50% on ground defences. A yield line: the Fabricator uses 25% more inputs too.
-	"nomad_item_drone_replicator_armaments": 0.25,
-	# The AI cores cut the staff every Work needs: the stronger the core, the bigger the cut.
-	"nomad_item_core_staff_alpha": 0.07,
-	"nomad_item_core_staff_beta": 0.05,
-	"nomad_item_core_staff_gamma": 0.03,
 
 	# ============================================================
 	# Content this mod adds to OTHER mods' tables. Both numbers are
@@ -473,17 +450,17 @@
 	"nomad_store_space_per_unit": 1.0,
 
 	# --- Remote mining. With the Mining Rig's toggle on, the Rig mines the best surveyed body in
-	# the system at tier_mult times its deposit tier, never above cap. A system with no such body
-	# and an asteroid belt or field counts as one ore deposit of asteroid_tier. Turning the toggle
-	# on takes on_days; turning it off is at once. ---
-	"nomad_mining_remote_tier_mult": 0.2,
-	"nomad_mining_remote_cap": 0.4,
+	# the system with this many points on top of its deposits' (sparse -1, moderate 0, abundant 1,
+	# rich 2, ultrarich 3). A system with no such body and an asteroid belt or field counts as one
+	# ore deposit of asteroid_tier (0.5 is sparse, 1 moderate). Turning the toggle on takes on_days;
+	# turning it off is at once. ---
+	"nomad_mining_remote_points": -2,
 	"nomad_mining_remote_asteroid_tier": 0.5,
 	"nomad_mining_remote_on_days": 10,
 
-	# --- The Mining Rig industry (#53) mines the whole system the fleet is in. Its deposits add up:
-	# every fully surveyed planet at its own tier (0.5 to 3), and these for an asteroid belt or
-	# field, and for a nebula, each counted once. ---
+	# --- The Mining Rig industry (#53) mines the whole system the fleet is in: the highest deposit
+	# of each good on its fully surveyed planets, and these for an asteroid belt or field, and for a
+	# nebula (0.5 is sparse, 1 moderate). ---
 	"nomad_mining_system_belt_ore": 1,
 	"nomad_mining_system_belt_rare_ore": 0.5,
 	"nomad_mining_system_nebula_volatiles": 1,

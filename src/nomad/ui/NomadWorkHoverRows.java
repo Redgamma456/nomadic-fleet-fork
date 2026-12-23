@@ -12,7 +12,6 @@ import java.util.Set;
 
 import nomad.campaign.econ.EconConstants;
 import nomad.campaign.econ.model.Brokerage;
-import nomad.campaign.econ.model.Production;
 import nomad.campaign.econ.model.Requirement;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.WorkDef;
@@ -42,7 +41,7 @@ public final class NomadWorkHoverRows {
   public static final float SIZE_W = 64f;
 
   public static boolean headRow(WorkDef def) {
-    return def != null && def.isSized();
+    return def != null && (def.isSized() || def.isIndustry());
   }
 
   public static String headCell(int s, int built, int building,
@@ -58,14 +57,14 @@ public final class NomadWorkHoverRows {
     if (def == null) {
       return SIZE_W;
     }
-    int n = shown(def);
+    int n = last(def);
     if (headRow(def)) {
-      for (int s = 1; s <= n; s++) {
+      for (int s = first(def); s <= n; s++) {
         widest = Math.max(widest, NomadText.need(headCell(s, built, building, flotillaStrings), m));
       }
     }
     for (Row row : rows(def, true)) {
-      for (int s = 1; s <= n; s++) {
+      for (int s = first(def); s <= n; s++) {
         widest = Math.max(widest, NomadText.need(cell(row, s, relief), m));
       }
     }
@@ -95,8 +94,10 @@ public final class NomadWorkHoverRows {
     }
   }
 
-  public static String tipHead(int size, NomadWorkCardModel.Strings flotillaStrings) {
-    return size < 1 ? "" : flotillaStrings.get("cards_size", Integer.toString(size));
+  public static String tipHead(WorkDef def, int size,
+      NomadWorkCardModel.Strings flotillaStrings) {
+    return size < 1 ? "" : flotillaStrings.get(NomadWorkCardModel.sizeKey(def, "cards_size"),
+        Integer.toString(size));
   }
 
   public static float tipSizeW(WorkDef def, float relief,
@@ -105,8 +106,8 @@ public final class NomadWorkHoverRows {
     if (def == null) {
       return TIP_SIZE_W;
     }
-    for (int s = 1; s <= shown(def); s++) {
-      widest = Math.max(widest, NomadText.need(tipHead(s, flotillaStrings), m));
+    for (int s = first(def); s <= last(def); s++) {
+      widest = Math.max(widest, NomadText.need(tipHead(def, s, flotillaStrings), m));
       for (Row row : rows(def)) {
         if (row.kind != Kind.COST && row.kind != Kind.NEEDS) {
           widest = Math.max(widest, NomadText.need(tipFigure(row, row.at(s), relief), m));
@@ -119,7 +120,7 @@ public final class NomadWorkHoverRows {
   public static float tipValueW(WorkDef def, String days, NomadText.Measure m) {
     float widest = NomadText.need(days, m);
     if (def != null) {
-      for (int s = 1; s <= shown(def); s++) {
+      for (int s = first(def); s <= last(def); s++) {
         widest = Math.max(widest, NomadText.need(credits(def.size(s).cost), m));
       }
     }
@@ -216,7 +217,9 @@ public final class NomadWorkHoverRows {
   // Params the table's own rules read, which say nothing to the player.
   private static final Set<String> BOOKKEEPING = Collections.unmodifiableSet(
       new LinkedHashSet<String>(Arrays.asList(WorkDef.PARAM_TIER, WorkDef.PARAM_GROWS,
-          WorkDef.PARAM_INDUSTRY, WorkDef.PARAM_STEP_PRICE, WorkDef.PARAM_DAYS)));
+          WorkDef.PARAM_INDUSTRY, WorkDef.PARAM_STEP_PRICE, WorkDef.PARAM_DAYS,
+          WorkDef.PARAM_POINTS, WorkDef.PARAM_MIN_SIZE, WorkDef.PARAM_MAX_SIZE,
+          WorkDef.PARAM_FIXED_STAFF, WorkDef.PARAM_FLOTILLA_ONLY, "min_points", "max_points")));
 
   public static List<Row> rows(WorkDef def) {
     return rows(def, false);
@@ -227,21 +230,30 @@ public final class NomadWorkHoverRows {
   public static final int GROWN_SHOWN = 5;
 
   public static int shown(WorkDef def) {
+    return def == null ? 0 : last(def) - first(def) + 1;
+  }
+
+  // The first and the last of them: a Work starts at the size it is built at (#54).
+  public static int first(WorkDef def) {
+    return def == null ? 1 : def.lowestSize();
+  }
+
+  public static int last(WorkDef def) {
     if (def == null) {
       return 0;
     }
-    return def.grows() ? Math.min(def.maxSize(), GROWN_SHOWN) : def.maxSize();
+    return def.grows() ? Math.min(def.maxSize(), first(def) + GROWN_SHOWN - 1) : def.maxSize();
   }
 
   // Rows that reach at least size upTo (a tiered Work's next size past the shown ones).
   public static List<Row> rows(WorkDef def, int upTo) {
-    return rows(def, false, Math.max(shown(def), def == null ? 0
+    return rows(def, false, Math.max(last(def), def == null ? 0
         : Math.min(def.maxSize(), upTo)));
   }
 
   // byLine groups makes and uses under their production line, for a Work with several.
   public static List<Row> rows(WorkDef def, boolean byLine) {
-    return rows(def, byLine, shown(def));
+    return rows(def, byLine, last(def));
   }
 
   private static List<Row> rows(WorkDef def, boolean byLine, int n) {
@@ -284,7 +296,8 @@ public final class NomadWorkHoverRows {
     for (String name : params) {
       if (NEEDS_PARAMS.contains(name) || WorkDef.PARAM_UNIQUE.equals(name)
           || WorkDef.PARAM_CENTRAL.equals(name) || WorkDef.PARAM_SHIP_ONLY.equals(name)
-          || Works.PARAM_MIN_EFFICIENCY.equals(name) || BOOKKEEPING.contains(name)) {
+          || Works.PARAM_MIN_EFFICIENCY.equals(name) || BOOKKEEPING.contains(name)
+          || name.startsWith("made_") || name.startsWith("used_") || name.startsWith("flat_")) {
         continue;
       }
       float[] v = new float[n];
@@ -302,7 +315,7 @@ public final class NomadWorkHoverRows {
     if (def == null) {
       return false;
     }
-    for (int i = 1; i <= shown(def); i++) {
+    for (int i = first(def); i <= last(def); i++) {
       if (def.size(i).lines.size() > 1) {
         return true;
       }
@@ -352,12 +365,13 @@ public final class NomadWorkHoverRows {
   // What line l uses of a good that other lines use too; null when no other line uses
   // it, or line l does not.
   private static float[] usesOn(WorkDef def, String good, int l, int n) {
-    List<WorkSize.Line> first = def.size(1).lines;
+    // The largest size has every line; a small one can lack some (#54).
+    List<WorkSize.Line> all = def.size(n).lines;
     int users = 0;
-    for (WorkSize.Line line : first) {
+    for (WorkSize.Line line : all) {
       users += line.uses.containsKey(good) ? 1 : 0;
     }
-    if (users < 2 || l > first.size() || !first.get(l - 1).uses.containsKey(good)) {
+    if (users < 2 || l > all.size() || !all.get(l - 1).uses.containsKey(good)) {
       return null;
     }
     float[] v = new float[n];
@@ -391,7 +405,7 @@ public final class NomadWorkHoverRows {
     if (def == null || buildingSize(w) > 0) {
       return 0;
     }
-    int next = builtSize(w) + 1;
+    int next = w == null ? def.minSize() : builtSize(w) + 1;
     return next > def.maxSize() ? 0 : next;
   }
 
@@ -476,7 +490,7 @@ public final class NomadWorkHoverRows {
   public static Fee fee(WorkSize def, float efficiency, List<String> items,
       boolean normalOrStory, Rules k, EconConstants shared) {
     return new Fee(def.makes(Works.CREDITS), Brokerage.feeEfficiency(efficiency, k),
-        Production.itemYield(Works.CREDITS, items, normalOrStory, shared) * k.productionMult,
+        k.productionMult,
         Brokerage.creditsPerMonth(def, efficiency, items, normalOrStory, k, shared),
         Brokerage.unitsPerMonth(def, efficiency));
   }

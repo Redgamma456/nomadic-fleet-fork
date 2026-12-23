@@ -48,6 +48,13 @@ public final class WorkSize {
   // empty on an ordinary Work.
   public final String line;
   public final String from;
+  // Points (#54), on a row turned into goods: what it makes and uses in points, for the mining
+  // rigs before their deposit is counted. Empty on any other row.
+  public final Map<String, Float> madePoints = new LinkedHashMap<String, Float>();
+  public final Map<String, Float> usedPoints = new LinkedHashMap<String, Float>();
+  // The mining rigs: points from items, cores and improving, and goods a point is worth.
+  private final Map<String, Float> bonusPoints = new LinkedHashMap<String, Float>();
+  private final Map<String, Float> worth = new LinkedHashMap<String, Float>();
 
   private WorkSize(String rowId, String work, int size, float space, float staff, float cost,
       Map<String, Float> makes, Map<String, Float> uses, List<Line> lines,
@@ -75,33 +82,167 @@ public final class WorkSize {
     this.from = from == null ? "" : from;
   }
 
-  // This row grown to another size (#28): Space, staff and cost as given, what it makes times
-  // out, what it uses times in, and its credit upkeep times upkeep.
-  WorkSize grown(int toSize, float toSpace, float toStaff, float toCost, float out, float in,
-      float upkeep) {
+  // This row without points grown to another size: Space, staff and cost as given, its goods and
+  // credit upkeep times the size.
+  WorkSize grown(int toSize, float toSpace, float toStaff, float toCost) {
     List<Line> scaledLines = new ArrayList<Line>();
     for (Line l : lines) {
-      scaledLines.add(new Line(times(l.makes, out), times(l.uses, in)));
+      scaledLines.add(new Line(times(l.makes, toSize), times(l.uses, toSize)));
     }
     Map<String, Float> scaledParams = new LinkedHashMap<String, Float>(params);
-    Float credits = params.get(Works.PARAM_UPKEEP_CREDITS);
-    if (credits != null) {
-      scaledParams.put(Works.PARAM_UPKEEP_CREDITS, Float.valueOf(credits.floatValue() * upkeep));
-    }
-    for (String name : STEPPED) {
-      Float step = params.get(name);
-      if (step != null) {
-        scaledParams.put(name, Float.valueOf(step.floatValue() * toSize));
-      }
-    }
-    return new WorkSize(rowId + "@" + toSize, work, toSize, toSpace, toStaff, toCost,
-        times(makes, out), times(uses, in), scaledLines, scaledParams, name, category, scope,
-        illustration, effect, plugin, sourceMod, ownRow, line, from);
+    scale(scaledParams, Works.PARAM_UPKEEP_CREDITS, toSize);
+    return with(toSize, toSpace, toStaff, toCost, times(makes, toSize), times(uses, toSize),
+        scaledLines, scaledParams);
   }
 
-  // Params that grow by their size 1 value at each size, not with the output (#53).
+  private WorkSize with(int toSize, float toSpace, float toStaff, float toCost,
+      Map<String, Float> toMakes, Map<String, Float> toUses, List<Line> toLines,
+      Map<String, Float> toParams) {
+    return new WorkSize(rowId + "@" + toSize, work, toSize, toSpace, toStaff, toCost, toMakes,
+        toUses, toLines, toParams, name, category, scope, illustration, effect, plugin, sourceMod,
+        ownRow, line, from);
+  }
+
+  WorkSize withStaff(float toStaff) {
+    return with(size, space, toStaff, cost, makes, uses, lines, params);
+  }
+
+  private static void scale(Map<String, Float> into, String name, float mult) {
+    Float v = into.get(name);
+    if (v != null) {
+      into.put(name, Float.valueOf(v.floatValue() * mult));
+    }
+  }
+
+  // Params worth this much a point (#53): whole things, so few pops don't make them smaller.
   private static final List<String> STEPPED =
       Collections.unmodifiableList(Arrays.asList("salvage_pct", "surveys", "dmods", "ground_raid_pct"));
+
+  // A points row can hold a good at this many points or more, whatever the size, or stop it at
+  // this many; and make a good at a fixed amount (flat_credits:5000).
+  private static final String PARAM_MIN_POINTS = "min_points";
+  private static final String PARAM_MAX_POINTS = "max_points";
+  private static final String PARAM_FLAT = "flat_";
+
+  // This row in goods at a size (#54). `out` and `in` are the points a core and improving add to
+  // each good made and take off each good used; `item` is the colony item put in this Work.
+  // A good below 1 point before those is not made (or used), and they don't change that. An
+  // input several lines name is one input: each line takes its share, by the points it makes.
+  WorkSize inGoods(int n, float toSpace, float toStaff, float toCost, Growth g, boolean central,
+      int out, int in, String item) {
+    boolean mines = Works.mines(work);
+    Map<String, Float> bonus = new LinkedHashMap<String, Float>();
+    Map<String, Float> rates = new LinkedHashMap<String, Float>();
+    Map<String, Float> madePts = new LinkedHashMap<String, Float>();
+    Map<String, Float> usedPts = new LinkedHashMap<String, Float>();
+    Map<String, Float> goods = new LinkedHashMap<String, Float>();
+    Map<String, Float> inputs = new LinkedHashMap<String, Float>();
+    float[] share = new float[lines.size()];
+    List<Map<String, Float>> lineMakes = new ArrayList<Map<String, Float>>();
+    for (int l = 0; l < share.length; l++) {
+      Map<String, Float> made = new LinkedHashMap<String, Float>();
+      for (Map.Entry<String, Float> e : lines.get(l).makes.entrySet()) {
+        String good = e.getKey();
+        Float flat = params.get(PARAM_FLAT + good);
+        if (flat != null) {
+          made.put(good, flat);
+          continue;
+        }
+        float base = points(n, e.getValue().floatValue());
+        float more = out + g.points.item(item, good) + g.points.fleetItems(g.fleetItems, good);
+        float rate = g.points.madeWorth(this, good, central, g.ramp);
+        if (mines) {
+          madePts.put(good, Float.valueOf(base));
+          bonus.put(good, Float.valueOf(more));
+          rates.put(good, Float.valueOf(rate));
+        }
+        if (base < 1f) {
+          continue;
+        }
+        if (!mines) {
+          madePts.put(good, Float.valueOf(base + more));
+        }
+        share[l] += base + more;
+        made.put(good, Float.valueOf((base + more) * rate));
+      }
+      goods.putAll(made);
+      lineMakes.add(made);
+    }
+    List<Line> toLines = new ArrayList<Line>();
+    for (int l = 0; l < share.length; l++) {
+      if (lineMakes.get(l).isEmpty() && !lines.get(l).makes.isEmpty()) {
+        continue;
+      }
+      Map<String, Float> used = new LinkedHashMap<String, Float>();
+      for (Map.Entry<String, Float> e : lines.get(l).uses.entrySet()) {
+        String good = e.getKey();
+        float base = points(n, e.getValue().floatValue());
+        if (base < 1f) {
+          continue;
+        }
+        float all = 0f;
+        for (int o = 0; o < share.length; o++) {
+          all += lines.get(o).uses.containsKey(good) ? share[o] : 0f;
+        }
+        float pts = Math.max(0f, base - in);
+        float amount = pts * g.points.usedWorth(this, good, central, g.ramp)
+            * (all > 0f ? share[l] / all : 1f);
+        usedPts.put(good, Float.valueOf(pts));
+        if (amount > 0f) {
+          used.put(good, Float.valueOf(amount));
+          Float had = inputs.get(good);
+          inputs.put(good, Float.valueOf((had == null ? 0f : had.floatValue()) + amount));
+        }
+      }
+      toLines.add(new Line(lineMakes.get(l), used));
+    }
+    Map<String, Float> toParams = new LinkedHashMap<String, Float>(params);
+    for (String name : STEPPED) {
+      scale(toParams, name, n + out);
+    }
+    float part = g.ramp * (central ? 1f : g.points.workShare);
+    scale(toParams, Works.PARAM_UPKEEP_CREDITS, Math.max(0, n - in) * part);
+    scale(toParams, Works.PARAM_SALE_UNITS, (n + out) * part);
+    WorkSize row = with(n, toSpace, toStaff, toCost, goods, inputs, toLines, toParams);
+    row.madePoints.putAll(madePts);
+    row.usedPoints.putAll(usedPts);
+    row.bonusPoints.putAll(bonus);
+    row.worth.putAll(rates);
+    return row;
+  }
+
+  private float points(int n, float offset) {
+    float p = Math.min(param(PARAM_MAX_POINTS, Float.POSITIVE_INFINITY), n + offset);
+    return Math.max(param(PARAM_MIN_POINTS, Float.NEGATIVE_INFINITY), p);
+  }
+
+  // A mining rig's month of one raw good from a deposit worth these points, in goods: 0 when the
+  // deposit leaves it below 1 point.
+  public float mined(String good, float deposit) {
+    Float base = madePoints.get(good);
+    if (base == null) {
+      return 0f;
+    }
+    float p = base.floatValue() + deposit;
+    return p < 1f ? 0f
+        : (p + bonusPoints.get(good).floatValue()) * worth.get(good).floatValue();
+  }
+
+  // One more step of what a sized support Work does (#54), for improving and an alpha core: the
+  // step from `before` to `after`, `times` times.
+  WorkSize stepped(WorkSize before, WorkSize after, int times) {
+    Map<String, Float> toParams = new LinkedHashMap<String, Float>(params);
+    for (Map.Entry<String, Float> e : params.entrySet()) {
+      if (e.getKey().startsWith("needs_") || !before.params.containsKey(e.getKey())
+          || !after.params.containsKey(e.getKey())) {
+        continue;
+      }
+      toParams.put(e.getKey(), Float.valueOf(e.getValue().floatValue() + times
+          * (after.params.get(e.getKey()).floatValue()
+              - before.params.get(e.getKey()).floatValue())));
+    }
+    return with(size, space, staff, cost, makes, uses, lines, toParams);
+  }
 
   private static Map<String, Float> times(Map<String, Float> base, float mult) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();
@@ -156,16 +297,18 @@ public final class WorkSize {
     Map<String, Float> uses = new LinkedHashMap<String, Float>();
     Map<String, String> feeds = new LinkedHashMap<String, String>();
     Map<String, Float> params = new LinkedHashMap<String, Float>();
+    pairs(str(cells, "params"), "params", where, params, null, problems);
+    // A points row's numbers are added to its size, so they can be below zero (#54).
+    boolean points = params.containsKey(WorkDef.PARAM_POINTS);
     String makesCell = str(cells, "makes");
     String usesCell = str(cells, "uses");
     List<Line> split = null;
     if (makesCell.indexOf('|') >= 0 || usesCell.indexOf('|') >= 0) {
-      split = split(makesCell, usesCell, where, makes, uses, problems);
+      split = split(makesCell, usesCell, where, makes, uses, points, problems);
     } else {
-      pairs(makesCell, "makes", where, makes, null, problems);
-      pairs(usesCell, "uses", where, uses, feeds, problems);
+      pairs(makesCell, "makes", where, makes, null, points, problems);
+      pairs(usesCell, "uses", where, uses, feeds, points, problems);
     }
-    pairs(str(cells, "params"), "params", where, params, null, problems);
     for (Map.Entry<String, String> feed : feeds.entrySet()) {
       if (!makes.containsKey(feed.getValue())) {
         problems.add(where + ": input " + feed.getKey() + " feeds '" + feed.getValue()
@@ -186,7 +329,8 @@ public final class WorkSize {
   // '|' splits makes and uses into production lines: the nth part of each column is line n, and
   // a part may be empty. A row without '|' is read the old way, with '>' routing inputs.
   private static List<Line> split(String makesCell, String usesCell, String where,
-      Map<String, Float> makes, Map<String, Float> uses, List<String> problems) {
+      Map<String, Float> makes, Map<String, Float> uses, boolean points,
+      List<String> problems) {
     List<Line> out = new ArrayList<Line>();
     if (usesCell.indexOf('>') >= 0) {
       problems.add(where + ": uses mixes '|' lines with the old '>' form; give each line's"
@@ -203,8 +347,8 @@ public final class WorkSize {
     for (int i = 0; i < made.length; i++) {
       Map<String, Float> lineMakes = new LinkedHashMap<String, Float>();
       Map<String, Float> lineUses = new LinkedHashMap<String, Float>();
-      pairs(made[i], "makes", where, lineMakes, null, problems);
-      pairs(used[i], "uses", where, lineUses, null, problems);
+      pairs(made[i], "makes", where, lineMakes, null, points, problems);
+      pairs(used[i], "uses", where, lineUses, null, points, problems);
       if (lineMakes.isEmpty() && lineUses.isEmpty()) {
         problems.add(where + ": line " + (i + 1) + " makes and uses nothing");
       }
@@ -264,6 +408,11 @@ public final class WorkSize {
 
   private static void pairs(String cell, String column, String where, Map<String, Float> into,
       Map<String, String> feeds, List<String> problems) {
+    pairs(cell, column, where, into, feeds, "params".equals(column), problems);
+  }
+
+  private static void pairs(String cell, String column, String where, Map<String, Float> into,
+      Map<String, String> feeds, boolean belowZero, List<String> problems) {
     if (cell.isEmpty()) {
       return;
     }
@@ -295,7 +444,7 @@ public final class WorkSize {
         problems.add(where + ": " + column + " pair '" + part.trim() + "' is not name:amount");
         continue;
       }
-      if (value < 0f && !"params".equals(column)) {
+      if (value < 0f && !belowZero) {
         problems.add(where + ": " + column + " amount for " + name + " is below zero");
         continue;
       }

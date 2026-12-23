@@ -13,6 +13,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import nomad.NomadStrings;
 import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.MiningSystem;
+import nomad.campaign.econ.model.Points;
 import nomad.campaign.econ.model.Residents;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.TickSheet;
@@ -323,7 +324,9 @@ public final class NomadTopBarTip {
     if (rig == null || v.miningSpace <= 0f) {
       return;
     }
-    if (v.mining != null && v.mining.active) {
+    boolean whole = v.miningReadout != null
+        && v.miningReadout.kind == MiningSystem.Kind.WHOLE_SYSTEM;
+    if (!whole && v.mining != null && v.mining.active) {
       String body = v.mining.bodyName == null ? "" : v.mining.bodyName;
       tip.addSectionHeading(NomadStrings.get("nomad_flotilla", "ui4_bar_mining", body),
           NomadUi.base(), NomadUi.dark(), Alignment.MID, OPAD);
@@ -336,7 +339,7 @@ public final class NomadTopBarTip {
         float mult = e.getValue().floatValue();
         tip.addToGrid(0, at++,
             NomadUi.commodityName(e.getKey()) + ", " + NomadMining.tierLabel(mult),
-            NomadWorkCardModel.times(mult), NomadMining.tierColor(mult));
+            NomadMining.points(Points.deposit(mult)), NomadMining.tierColor(mult));
       }
       tip.addGrid(UNDER_HEAD);
       return;
