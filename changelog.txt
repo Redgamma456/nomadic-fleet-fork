@@ -1,16 +1,18 @@
-Fork: commodities rework (not yet released)
+Fork: commodities rework and new text (not yet released)
 Save compatible. Old saves are converted when they load.
 
-- Added the Commodities tab: one line per commodity with what the fleet makes and uses a month, the stockpile, your cargo and what happens next; open a line to see each Work and ship that makes or uses it and to set its orders. The stores lists on the Decentralised and Centralised tabs are gone.
-- The Flotilla and its centralised ships now share one stockpile of each commodity, kept in the Flotilla's Space.
-  - A centralised ship keeps aboard only what its Works use in one tick and two ticks of its pops' upkeep, refilled from the stockpile. What it makes goes to the stockpile.
-  - Centralised ships no longer have their own targets or flags. Each commodity's orders apply to the whole fleet, and a ship's old targets are added to the stockpile's amounts.
-  - While the Flotilla is detached or paused, centralised ships with you trade with your cargo under the same orders.
-- Nothing is taken from your cargo unless Take from cargo (In) is on for that commodity. New games turn it on only for food, domestic goods and luxury goods.
+- Rewrote the mod's text to sound like Starsector: work descriptions, tooltips, status lines, history, the manual, hullmods and settings. "Pops" are now colonists or population, and "centralised" is spelled "centralized". Saved settings are kept.
+- The manual's pages on centralized ships are up to date: a centralized ship lends the Flotilla its free colonists, space and housing, and can build the same works.
+- Added the Commodities tab: one line per commodity with what the fleet makes and uses a month, the stockpile, your cargo and what happens next. Open a line to see each work and ship that makes or uses it, and to set its orders. The stores lists on the Decentralized and Centralized tabs are gone.
+- The Flotilla and its centralized ships now share one stockpile of each commodity, kept in the Flotilla's storage space.
+  - A centralized ship keeps aboard only a few days' worth of what its works and colonists use, refilled from the stockpile. What it makes goes to the stockpile.
+  - Centralized ships no longer keep their own amounts or orders. Each commodity's orders apply to the whole fleet, and a ship's old amounts are added to the stockpile's.
+  - While the Flotilla is detached or paused, centralized ships with you trade with your cargo under the same orders.
+- Nothing is taken from your cargo unless Take from cargo is on for that commodity. New games turn it on only for food, domestic goods and luxury goods.
 - Added Keep in cargo: it tops your cargo up to an amount you set, without taking the stockpile below what it needs.
-- While the Flotilla sails with you, a centralised ship's Brokerage sells from the stockpile together with the Flotilla's.
+- While the Flotilla sails with you, a centralized ship's Brokerage sells from the stockpile together with the Flotilla's.
 - Removed the Intership Logistics Office. Offices already built are refunded in full.
-- Fixed the Flotilla losing pops every few days while it lives in Housing a centralised ship lends.
+- Fixed the Flotilla losing colonists every few days while it lives in housing a centralized ship lends.
 
 v2.0.2
 Save compatible. Can be added to existing saves.

@@ -1,2 +1,2 @@
 command,class,tags,syntax,help
-NomadAddResidents,nomad.console.NomadAddResidents,"nomad,cheat,campaign",NomadAddResidents <amount>,"Adds <amount> pops to the Flotilla, or as many as it has free Housing for."
+NomadAddResidents,nomad.console.NomadAddResidents,"nomad,cheat,campaign",NomadAddResidents <amount>,"Adds <amount> colonists to the Flotilla, or as many as its free housing holds."
