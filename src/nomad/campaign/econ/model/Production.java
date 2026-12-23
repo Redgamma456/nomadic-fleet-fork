@@ -467,6 +467,9 @@ public final class Production {
     if (store == null) {
       return false;
     }
+    if (t.s.ship) {
+      return Stores.shipFull(t, store, perMonth * share(t));
+    }
     float stock = t.stock(good);
     int flags = t.s.flags(good);
     boolean act = t.s.flagsAct();
@@ -495,6 +498,11 @@ public final class Production {
   }
 
   private static WorkStatus.Reason fullWhy(TickSheet t, String good) {
+    if (t.s.ship) {
+      TickSheet.Store store = t.stores.get(good);
+      return store != null && Stores.shipHeldByRoom(t, store) ? WorkStatus.Reason.HOLD_FULL
+          : WorkStatus.Reason.OUTPUT_FULL;
+    }
     if (!t.s.flagsAct()) {
       return WorkStatus.Reason.OUTPUT_FULL;
     }
@@ -540,7 +548,8 @@ public final class Production {
 
   private static boolean brokerageRuns(TickSheet t) {
     TickSheet.WorkRun brokerage = t.runs.get(Works.BROKERAGE);
-    return brokerage != null && brokerage.def != null && brokerage.status == WorkStatus.RUNNING;
+    return brokerage != null && brokerage.def != null && brokerage.status == WorkStatus.RUNNING
+        || t.s.lentSaleUnits > 0f;
   }
 
   private static float lineDraw(String workId, WorkSize.Line line, float efficiency,

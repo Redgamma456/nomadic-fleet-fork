@@ -79,7 +79,9 @@ public final class Stores {
     Map<String, Float> out = new LinkedHashMap<String, Float>();
     for (String good : Commod.STORED) {
       float used = value(perMonth, good);
-      out.put(good, Float.valueOf(used > 0f ? (float) Math.ceil(used / ticks) : 0f));
+      // The stockpile also keeps a tick for every ship that draws from it.
+      out.put(good, Float.valueOf((used > 0f ? (float) Math.ceil(used / ticks) : 0f)
+          + s.shipsNeed(good)));
     }
     return out;
   }
@@ -167,7 +169,7 @@ public final class Stores {
 
   static void settle(TickSheet t) {
     writeNets(t);
-    if (t.preview || t.stepFrac <= 0f) {
+    if (t.preview || t.stepFrac <= 0f || t.s.ship) {
       return;
     }
     if (!t.s.flagsAct()) {
@@ -281,7 +283,7 @@ public final class Stores {
       return Outlet.BELOW;
     }
     int flags = t.s.flags(good);
-    boolean sells = StoreFlags.has(flags, StoreFlags.SELL) && Brokerage.runs(t);
+    boolean sells = StoreFlags.has(flags, StoreFlags.SELL) && Brokerage.sells(t);
     if (!t.s.flagsAct()) {
       return t.s.detached && sells ? Outlet.SELLS : Outlet.NOWHERE;
     }
@@ -299,6 +301,114 @@ public final class Stores {
         return room >= 1f ? Outlet.TO_CARGO : Outlet.CARGO_FULL;
       default:
         return Outlet.NOWHERE;
+    }
+  }
+
+  // ---------- centralised ships
+
+  // A ship tops each good up to its working stock (its minimum) from what it may draw: the
+  // stockpile, or in cargo mode your cargo, only for goods with Take from cargo on and only
+  // above the reserve. Draws made in cargo mode count as taken from cargo.
+  static void draw(TickSheet t) {
+    if (!t.s.ship) {
+      return;
+    }
+    for (TickSheet.Store store : t.stores.values()) {
+      float want = store.minTarget - t.stock(store.good);
+      float units = Math.min(want, supplyLeft(t, store.good));
+      if (units <= EPS) {
+        continue;
+      }
+      t.stock.put(store.good, Float.valueOf(t.stock(store.good) + units));
+      add(t.drawn, store.good, units);
+      if (!t.s.toStockpile) {
+        add(t.fromCargo, store.good, units);
+      }
+    }
+  }
+
+  private static float supplyLeft(TickSheet t, String good) {
+    if (!t.s.toStockpile) {
+      return StoreFlags.has(t.s.flags(good), StoreFlags.IN) ? spareLeft(t, good) : 0f;
+    }
+    return Math.max(0f, t.s.supply(good) - value(t.drawn, good));
+  }
+
+  // At the end of a ship's tick, what it holds above its working stock leaves it, as far as its
+  // outlet allows. In cargo mode it goes to cargo; what room holds back counts as cargo full.
+  static void deliver(TickSheet t) {
+    if (!t.s.ship || t.preview) {
+      return;
+    }
+    for (TickSheet.Store store : t.stores.values()) {
+      float over = t.stock(store.good) - store.minTarget;
+      if (over <= EPS) {
+        continue;
+      }
+      float units = Math.min(over, shipOutlet(t, store));
+      if (units > EPS) {
+        t.stock.put(store.good, Float.valueOf(t.stock(store.good) - units));
+        add(t.delivered, store.good, units);
+        if (!t.s.toStockpile) {
+          add(t.toCargo, store.good, units);
+        }
+      }
+      if (!t.s.toStockpile && over - Math.max(0f, units) > EPS && shipHeldByRoom(t, store)) {
+        t.outKept.put(store.good, Float.valueOf(over - Math.max(0f, units)));
+      }
+    }
+  }
+
+  // What a ship may hand over of a good now: unlimited while the stockpile is in reach and takes
+  // it; in cargo mode, room in cargo for Output to cargo, the Keep amount less cargo for Keep in
+  // cargo, nothing for Don't send.
+  static float shipOutlet(TickSheet t, TickSheet.Store store) {
+    if (t.s.toStockpile) {
+      return t.s.shut.containsKey(store.good) ? 0f : Float.POSITIVE_INFINITY;
+    }
+    float room = holdLeft(t, inTanks(store.good));
+    switch (StoreFlags.cargo(t.s.flags(store.good))) {
+      case OUTPUT:
+        return room;
+      case KEEP:
+        return Math.min(keepShort(t, store.good), room);
+      default:
+        return 0f;
+    }
+  }
+
+  // A ship's line stops when what it holds above working stock, and this step's output, is more
+  // than it may hand over.
+  static boolean shipFull(TickSheet t, TickSheet.Store store, float made) {
+    float above = Math.max(0f, t.stock(store.good) - store.minTarget);
+    return above + made > shipOutlet(t, store) + EPS;
+  }
+
+  // Why a ship's line stopped for this good: room in cargo, or the stockpile (or the Keep
+  // amount, or Don't send) taking no more.
+  static boolean shipHeldByRoom(TickSheet t, TickSheet.Store store) {
+    if (t.s.toStockpile) {
+      return t.s.shut.get(store.good) == Outlet.CARGO_FULL;
+    }
+    switch (StoreFlags.cargo(t.s.flags(store.good))) {
+      case OUTPUT:
+        return true;
+      case KEEP:
+        return holdLeft(t, inTanks(store.good)) < keepShort(t, store.good);
+      default:
+        return false;
+    }
+  }
+
+  // On the Flotilla: the ships' output arrives in the stockpile, after the Space fit, so goods
+  // that are sold or sent out this tick can't push a Work out of Space.
+  static void arrive(TickSheet t) {
+    for (Map.Entry<String, Float> e : t.s.arriving.entrySet()) {
+      if (e.getValue() == null || !(e.getValue().floatValue() > 0f)
+          || !t.stores.containsKey(e.getKey())) {
+        continue;
+      }
+      t.stock.put(e.getKey(), Float.valueOf(t.stock(e.getKey()) + e.getValue().floatValue()));
     }
   }
 

@@ -23,6 +23,25 @@ public final class FlotillaState {
   // Flotilla's upkeep may take when its own store runs short. Not saved.
   public Map<String, Float> shipSpare = new LinkedHashMap<String, Float>();
 
+  // The commodities rework (#22). None of these are saved; the state is rebuilt every tick.
+  // On a centralised ship: it keeps only its working stock (its minimums) aboard, draws that
+  // from supply and hands over what it makes above it.
+  public boolean ship;
+  // On a ship: the stockpile is in reach (the Flotilla sails with you). Otherwise the ship is in
+  // cargo mode: your cargo stands in for the stockpile, under the fleet's orders.
+  public boolean toStockpile;
+  // On a ship with the stockpile in reach: what the stockpile holds for it to draw.
+  public Map<String, Float> supply = new LinkedHashMap<String, Float>();
+  // On a ship with the stockpile in reach: goods the stockpile can't take more of, with the
+  // reading that shut them (CARGO_FULL or NOWHERE).
+  public Map<String, Stores.Outlet> shut = new LinkedHashMap<String, Stores.Outlet>();
+  // On the Flotilla: what the ships handed over this tick, arriving in the stockpile.
+  public Map<String, Float> arriving = new LinkedHashMap<String, Float>();
+  // On the Flotilla: the working stock of every ship that draws from the stockpile.
+  public Map<String, Float> shipsNeed = new LinkedHashMap<String, Float>();
+  // On the Flotilla: Brokerage units a month the ships' running Brokerages pool with it.
+  public float lentSaleUnits;
+
   public boolean normalOrStory;
   public boolean storyDifficulty;
   public boolean paused;
@@ -88,6 +107,16 @@ public final class FlotillaState {
     return v == null ? 0f : v.floatValue();
   }
 
+  public float supply(String good) {
+    Float v = supply.get(good);
+    return v == null ? 0f : Math.max(0f, v.floatValue());
+  }
+
+  public float shipsNeed(String good) {
+    Float v = shipsNeed.get(good);
+    return v == null ? 0f : Math.max(0f, v.floatValue());
+  }
+
   public float keep(String good) {
     Float v = keep.get(good);
     return v == null ? 0f : Math.max(0f, v.floatValue());
@@ -136,6 +165,13 @@ public final class FlotillaState {
     c.lentBerths = lentBerths;
     c.lentOut = lentOut;
     c.shipSpare.putAll(shipSpare);
+    c.ship = ship;
+    c.toStockpile = toStockpile;
+    c.supply.putAll(supply);
+    c.shut.putAll(shut);
+    c.arriving.putAll(arriving);
+    c.shipsNeed.putAll(shipsNeed);
+    c.lentSaleUnits = lentSaleUnits;
     c.normalOrStory = normalOrStory;
     c.storyDifficulty = storyDifficulty;
     c.paused = paused;

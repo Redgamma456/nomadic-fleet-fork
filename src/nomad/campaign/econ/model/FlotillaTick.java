@@ -95,7 +95,9 @@ public final class FlotillaTick {
     Prereqs.settle(t);
     Residents.enforceBerths(t);
     Stores.minTargets(t);
+    Stores.draw(t);
     Capacity.fit(t);
+    Stores.arrive(t);
     Roster.settle(t);
     t.requirement = Requirement.read(t.works, t.s.installedItems(), t.catalog, t.k);
     Upkeep.settle(t);
@@ -104,9 +106,11 @@ public final class FlotillaTick {
     Staffing.assign(t);
     for (float days : subTicks) {
       t.stepFrac = days / 30f;
+      Stores.draw(t);
       Production.run(t);
       Stores.settle(t);
     }
+    Stores.deliver(t);
     Stores.closeHold(t);
     Detached.upkeep(t);
     Residents.settle(t);
