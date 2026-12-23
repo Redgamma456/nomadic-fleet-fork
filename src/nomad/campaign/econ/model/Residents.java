@@ -79,8 +79,7 @@ public final class Residents {
       t.event(FlotillaEvent.Type.RESUMED, null, t.residents);
     }
     // Housing that centralised ships lend comes on top, untouched by the Flotilla's multipliers.
-    t.berths = effectiveBerths(t.s.berths, t.s.items, dormitory(t), t.s.normalOrStory, t.shared)
-        + Math.max(0f, t.s.lentBerths);
+    t.berths = ownBerths(t.s, t.catalog, t.shared) + Math.max(0f, t.s.lentBerths);
     if (t.preview || t.residents <= t.berths + Staffing.EPS) {
       return;
     }
@@ -90,14 +89,19 @@ public final class Residents {
     t.event(FlotillaEvent.Type.BERTHS_LOST, null, lost);
   }
 
-  private static WorkSize dormitory(TickSheet t) {
-    WorkState w = t.s.work(Works.DORMITORY);
-    Upkeep.Tier prior = t.s.priorTier;
+  // Housing of its own, with its items and Dormitory, before any Housing ships lend.
+  public static float ownBerths(FlotillaState s, WorkCatalog catalog, EconConstants shared) {
+    return effectiveBerths(s.berths, s.items, dormitory(s, catalog), s.normalOrStory, shared);
+  }
+
+  private static WorkSize dormitory(FlotillaState s, WorkCatalog catalog) {
+    WorkState w = s.work(Works.DORMITORY);
+    Upkeep.Tier prior = s.priorTier;
     if (w == null || !w.isBuilt() || !w.staffed || w.mothballed || w.suspended
         || (prior != null && !prior.fed())) {
       return null;
     }
-    return t.catalog.size(w.id, w.size);
+    return catalog.size(w.id, w.size);
   }
 
   static void settle(TickSheet t) {

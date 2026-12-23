@@ -35,7 +35,7 @@ public final class FleetRound {
     if (inReach && !ships.isEmpty()) {
       TickSheet p = FlotillaTick.preview(flotilla.copy(), catalog, k, shared);
       shut = shut(p);
-      housed = housed(p, ships);
+      housed = housed(p, ships, catalog, shared);
     }
     Map<String, Float> arriving = new LinkedHashMap<String, Float>();
     List<TickSheet> sheets = new ArrayList<TickSheet>();
@@ -85,12 +85,14 @@ public final class FleetRound {
   }
 
   // Each ship's Housing the Flotilla's pops live in: the Flotilla's pops past its own Housing,
-  // placed on the ships in order, each up to its free Housing.
-  public static float[] housed(TickSheet flotillaPreview, List<FlotillaState> ships) {
+  // placed on the ships in order, each up to its free Housing (with its Dormitory, as it lends).
+  public static float[] housed(TickSheet flotillaPreview, List<FlotillaState> ships,
+      WorkCatalog catalog, EconConstants shared) {
     float own = flotillaPreview.berths - Math.max(0f, flotillaPreview.s.lentBerths);
     float[] free = new float[ships.size()];
     for (int i = 0; i < free.length; i++) {
-      free[i] = ships.get(i).berths - ships.get(i).residents;
+      FlotillaState ship = ships.get(i);
+      free[i] = Residents.ownBerths(ship, catalog, shared) - ship.residents;
     }
     return Residents.housedOut(flotillaPreview.residents - own, free);
   }
