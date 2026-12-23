@@ -25,6 +25,7 @@ import com.fs.starfarer.api.loading.WeaponSpecAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadColonies;
 import nomad.campaign.NomadEcon;
 import nomad.campaign.NomadHistory;
 import nomad.campaign.NomadModel;
@@ -41,6 +42,7 @@ import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.WorkStatus;
 import nomad.campaign.econ.model.Works;
 import nomad.campaign.works.WorksEffects;
+import nomad.data.NomadColony;
 import nomad.data.NomadFleetData;
 
 public final class NomadAutoforge {
@@ -255,18 +257,45 @@ public final class NomadAutoforge {
     if (held != null && key.equals(cachedKey)) {
       return held;
     }
-    Line built = line(data, NomadModel.preview(data, null));
+    Line built = withDrydocks(data, line(data, NomadModel.preview(data, null)));
     cachedLine = built;
     cachedKey = key;
     return built;
   }
 
+  // A Drydock on a ship (#53) works the same queue. The line shown is the Flotilla's Foundry's,
+  // or a Drydock's when only that one works; the points of all that work add up.
+  private static Line withDrydocks(NomadFleetData data, Line own) {
+    Line out = own;
+    for (NomadColony c : data.getColonies().values()) {
+      FleetMemberAPI m = c.work(Works.DRYDOCK) == null ? null
+          : NomadColonies.member(NomadColonies.playerFleet(), c.getMemberId());
+      if (m == null) {
+        continue;
+      }
+      Line dock = line(NomadColonies.preview(c, m), Works.DRYDOCK);
+      boolean swap = out.foundry == null
+          || out.status != WorkStatus.RUNNING && dock.status == WorkStatus.RUNNING;
+      Line main = swap ? dock : out;
+      Line other = swap ? out : dock;
+      out = other.status == WorkStatus.RUNNING ? new Line(main.foundry, main.row, main.status,
+          main.reason, main.efficiency, main.noFlagship,
+          main.pointsPerMonth + other.pointsPerMonth, main.items, main.normalOrStory, main.k,
+          main.benchOn, main.residentsShort) : main;
+    }
+    return out;
+  }
+
   public static Line line(NomadFleetData data, TickSheet sheet) {
-    WorkState saved = sheet.work(Works.FOUNDRY);
+    return line(sheet, Works.FOUNDRY);
+  }
+
+  private static Line line(TickSheet sheet, String workId) {
+    WorkState saved = sheet.work(workId);
     WorkState foundry = saved == null ? null : saved.copy();
-    TickSheet.WorkRun run = sheet.run(Works.FOUNDRY);
+    TickSheet.WorkRun run = sheet.run(workId);
     WorkSize row = foundry == null || !foundry.isBuilt() ? null
-        : run != null && run.def != null ? run.def : sheet.catalog.size(Works.FOUNDRY, foundry.size);
+        : run != null && run.def != null ? run.def : sheet.catalog.size(workId, foundry.size);
     List<String> items = new ArrayList<String>(sheet.s.items);
     float rate = Foundry.pointsPerMonth(row, sheet.efficiency, items, sheet.s.normalOrStory, sheet.k,
         sheet.shared);
@@ -274,7 +303,7 @@ public final class NomadAutoforge {
         run == null ? null : run.reason, sheet.efficiency, sheet.s.paused, rate, items,
         sheet.s.normalOrStory, sheet.shared, Foundry.benchOn(sheet),
         run != null && run.status == WorkStatus.UNSTAFFED
-            ? Staffing.shortOf(sheet, Works.FOUNDRY) : 0f);
+            ? Staffing.shortOf(sheet, workId) : 0f);
   }
 
   private static String lineKey(NomadFleetData data) {
@@ -286,8 +315,16 @@ public final class NomadAutoforge {
     List<String> q = data.getAutoforgeQueue();
     sb.append(';').append(q.size()).append(';').append(q.isEmpty() ? "" : q.get(0));
     sb.append(';').append(data.getInstalledItems());
-    WorkState f = data.getWorkState(Works.FOUNDRY);
-    if (f != null) {
+    List<WorkState> forges = new ArrayList<WorkState>();
+    forges.add(data.getWorkState(Works.FOUNDRY));
+    for (NomadColony c : data.getColonies().values()) {
+      forges.add(c.work(Works.DRYDOCK));
+      sb.append(';').append(c.getPops());
+    }
+    for (WorkState f : forges) {
+      if (f == null) {
+        continue;
+      }
       sb.append(';').append(f.size).append(f.mothballed).append(f.suspended).append(f.staffed)
           .append(f.buildTo).append(f.prereqUnmet);
     }

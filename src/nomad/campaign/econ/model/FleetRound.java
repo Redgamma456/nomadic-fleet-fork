@@ -65,11 +65,22 @@ public final class FleetRound {
         add(arriving, t.delivered);
       }
       add(cargoMoved, GlueRules.cargoNet(t));
+      // The autoforge's queue is shared: what this ship's Drydock made, no one else needs to (#53).
+      if (t.foundryPoints > 0f) {
+        forged(flotilla, t);
+        for (FlotillaState later : ships.subList(i + 1, ships.size())) {
+          forged(later, t);
+        }
+      }
     }
     flotilla.arriving.clear();
     flotilla.arriving.putAll(arriving);
     afterCargo(flotilla, cargoMoved);
     return new FleetRound(FlotillaTick.tick(flotilla, catalog, k, shared), sheets);
+  }
+
+  private static void forged(FlotillaState s, TickSheet t) {
+    s.foundryPointsWanted = Math.max(0f, s.foundryPointsWanted - t.foundryPoints);
   }
 
   // The goods a stockpile can't take more of, read from a preview of the Flotilla.

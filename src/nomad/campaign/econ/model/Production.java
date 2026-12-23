@@ -289,7 +289,7 @@ public final class Production {
 
   // A Work idled before it runs keeps these line results for the tick.
   private static void stopLines(TickSheet t, TickSheet.WorkRun run, WorkStatus.Reason why) {
-    boolean ownCode = Works.mines(run.id) || Works.FOUNDRY.equals(run.id)
+    boolean ownCode = Works.mines(run.id) || Works.forges(run.id)
         || Works.BROKERAGE.equals(run.id);
     float share = share(t);
     for (TickSheet.LineRun line : run.lineRuns) {
@@ -327,8 +327,8 @@ public final class Production {
       }
       if (Works.mines(run.id)) {
         mine(t, run);
-      } else if (Works.FOUNDRY.equals(run.id)) {
-        Foundry.run(t);
+      } else if (Works.forges(run.id)) {
+        Foundry.run(t, run);
         ownLines(run, run.makesPerMonth.isEmpty() ? Foundry.cannotRun(t, run.def)
             : WorkStatus.Reason.NONE);
       } else if (Works.BROKERAGE.equals(run.id)) {
@@ -384,7 +384,7 @@ public final class Production {
     if (Works.BROKERAGE.equals(run.id)) {
       return WorkStatus.Reason.NONE;
     }
-    if (Works.FOUNDRY.equals(run.id)) {
+    if (Works.forges(run.id)) {
       return Foundry.cannotRun(t, run.def);
     }
     if (Works.mines(run.id)) {
@@ -422,6 +422,9 @@ public final class Production {
   // given, it notes the reason and the good behind it.
   private static WorkStatus.Reason blocked(TickSheet t, String workId, WorkSize.Line line,
       float share, TickSheet.LineRun into) {
+    if (Works.GRAND_EXCHANGE.equals(workId) && t.s.tradeSize <= 0f) {
+      return stop(into, WorkStatus.Reason.NO_TRADE, null);
+    }
     for (Map.Entry<String, Float> made : line.makes.entrySet()) {
       float perMonth = output(t, workId, made);
       if (Works.MARINES.equals(made.getKey())) {
@@ -549,7 +552,9 @@ public final class Production {
   }
 
   private static float output(TickSheet t, String workId, Map.Entry<String, Float> made) {
-    return output(workId, made.getKey(), made.getValue().floatValue(), efficiency(t, workId),
+    float row = made.getValue().floatValue()
+        * (Works.GRAND_EXCHANGE.equals(workId) ? t.s.tradeSize : 1f);
+    return output(workId, made.getKey(), row, efficiency(t, workId),
         t.s.items, t.s.normalOrStory, t.k, t.shared);
   }
 

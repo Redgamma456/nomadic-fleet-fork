@@ -121,6 +121,7 @@ public class NomadEconomyScript implements EconomyTickListener {
     }
     WorksCampaign.closeGateMonth(data);
     NomadColonies.monthEnd(data);
+    ShipIndustries.repairDmods(data);
     data.resetMonthMoves();
 
     if (data.isPaused() && data.getResidents() >= 1f) {

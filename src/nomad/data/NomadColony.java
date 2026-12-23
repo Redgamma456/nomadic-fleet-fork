@@ -39,6 +39,8 @@ public class NomadColony {
   private Map<String, Float> handedIn;
   // A supercapital that was found as a wreck: its last d-mod was repaired once (#50).
   private boolean repaired;
+  // The Survey Command's part-done survey (#53). Absent in older saves: 0.
+  private float surveyDone;
 
   public NomadColony(String memberId, String shipName) {
     this.memberId = memberId;
@@ -148,6 +150,14 @@ public class NomadColony {
 
   public void clearHandedIn() {
     handedIn = null;
+  }
+
+  public float getSurveyDone() {
+    return surveyDone;
+  }
+
+  public void setSurveyDone(float part) {
+    surveyDone = part;
   }
 
   public boolean isRepaired() {

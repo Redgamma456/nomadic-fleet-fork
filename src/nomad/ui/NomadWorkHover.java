@@ -179,6 +179,15 @@ public final class NomadWorkHover {
           PAD);
       NomadMining.addSystem(t, view.state.deposits, OPAD);
     }
+    if (Works.GRAND_EXCHANGE.equals(def.id)) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_exchange_note"), NomadUi.gray(), PAD);
+      if (view.work(def.id) != null) {
+        String worlds = Integer.toString(view.state.tradeWorlds);
+        String size = NomadUi.i(view.state.tradeSize);
+        NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_exchange_now", worlds,
+            size), NomadUi.hl(), worlds, size);
+      }
+    }
     if (Works.BROKERAGE.equals(def.id)) {
       brokerageLines(t, view, def, view.work(workId));
     }
@@ -518,7 +527,7 @@ public final class NomadWorkHover {
   }
 
   private static void marinesLine(TooltipMakerAPI t, NomadFlotillaView view, WorkState w) {
-    if (w == null || !Works.MARINE_BARRACKS.equals(w.id) || !w.isBuilt()
+    if (w == null || !Works.trainsMarines(w.id) || !w.isBuilt()
         || view.cardState(w.id).shown != NomadWorkCardModel.Shown.RUNNING) {
       return;
     }
@@ -872,6 +881,10 @@ public final class NomadWorkHover {
         return NomadStrings.get("nomad_flotilla", "hover_param_insure_frac");
       case "recover_mult":
         return NomadStrings.get("nomad_flotilla", "hover_param_recover_mult");
+      case "surveys":
+        return NomadStrings.get("nomad_flotilla", "hover_param_surveys");
+      case "dmods":
+        return NomadStrings.get("nomad_flotilla", "hover_param_dmods");
       case "salvage_pct":
         return NomadStrings.get("nomad_flotilla", "hover_param_salvage_pct");
       case "gate_credits":

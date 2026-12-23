@@ -431,7 +431,7 @@ public final class NomadWorkCardModel {
 
   public enum Why {
     NONE,
-    NO_DEPOSIT, EMPTY_QUEUE, QUEUE_PAUSED, QUEUE_WAITING, INPUT_EMPTY, OUTPUT_FULL, HOLD_FULL,
+    NO_DEPOSIT, NO_TRADE, EMPTY_QUEUE, QUEUE_PAUSED, QUEUE_WAITING, INPUT_EMPTY, OUTPUT_FULL, HOLD_FULL,
     NO_RESIDENTS_TO_SPARE,
     MARINES_DETACHED, MARINES_AT_TARGET, MARINES_NO_ROOM,
     NO_BERTHS_FOR_RESIDENTS,
@@ -451,6 +451,8 @@ public final class NomadWorkCardModel {
     switch (reason) {
       case NO_DEPOSIT:
         return Why.NO_DEPOSIT;
+      case NO_TRADE:
+        return Why.NO_TRADE;
       case EMPTY_QUEUE:
         return queuePaused ? Why.QUEUE_PAUSED : Why.EMPTY_QUEUE;
       case QUEUE_WAITING:
@@ -528,7 +530,7 @@ public final class NomadWorkCardModel {
     if (!input && reason != WorkStatus.Reason.OUTPUT_FULL || Works.mines(run.id)) {
       return null;
     }
-    if (Works.FOUNDRY.equals(run.id)) {
+    if (Works.forges(run.id)) {
       if (!input) {
         return null;
       }
@@ -729,6 +731,8 @@ public final class NomadWorkCardModel {
     switch (why) {
       case NO_DEPOSIT:
         return flotillaStrings.get("screen_reason_no_deposit");
+      case NO_TRADE:
+        return flotillaStrings.get("screen_reason_no_trade");
       case EMPTY_QUEUE:
         return flotillaStrings.get("screen_reason_empty_queue");
       case QUEUE_PAUSED:
@@ -1274,7 +1278,7 @@ public final class NomadWorkCardModel {
     if (w.isBuilt() && Works.MINING_RIG.equals(w.id)) {
       out.add(Row.REMOTE);
     }
-    if (w.isBuilt() && Works.MARINE_BARRACKS.equals(w.id)) {
+    if (w.isBuilt() && Works.trainsMarines(w.id)) {
       out.add(Row.MARINES);
     }
     if (w.isBuilt()) {

@@ -101,6 +101,7 @@ public final class WorksEffects {
       if (c != null) {
         SupportEffects.Levels l = SupportEffects.resolve(c.getWorks(), catalog, SETTINGS);
         out.salvagePct = Math.max(out.salvagePct, l.salvagePct);
+        out.groundRaidPct = Math.max(out.groundRaidPct, l.groundRaidPct);
       }
     }
     return out;
@@ -240,6 +241,10 @@ public final class WorksEffects {
       player.getStats().getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE).modifyFlat(
           Works.MINING_INDUSTRY, ships.salvagePct * 0.01f, rowName(Works.MINING_INDUSTRY));
     }
+    if (ships.groundRaidPct != 0f) {
+      player.getStats().getDynamic().getMod(Stats.PLANETARY_OPERATIONS_MOD).modifyPercent(
+          Works.MARINE_GARRISON, ships.groundRaidPct, rowName(Works.MARINE_GARRISON));
+    }
 
     resyncShips(fleet, l.shipDigest());
 
@@ -341,6 +346,7 @@ public final class WorksEffects {
     fs.getDetectedRangeMod().unmodify(Works.STEALTH_CONTROL_ROOM);
     fs.getSensorRangeMod().unmodify(Works.SENSOR_STATION);
     fs.getDynamic().getMod(Stats.PLANETARY_OPERATIONS_MOD).unmodify(Works.RAID_TRAINING_GROUND);
+    fs.getDynamic().getMod(Stats.PLANETARY_OPERATIONS_MOD).unmodify(Works.MARINE_GARRISON);
     fs.getFleetwideMaxBurnMod().unmodify(Works.TUG_BAY);
     fs.getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE)
         .unmodify(Works.MINING_INDUSTRY);

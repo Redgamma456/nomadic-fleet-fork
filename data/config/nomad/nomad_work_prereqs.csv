@@ -47,5 +47,9 @@ fuel_plant_industry_residents,fuel_plant_industry,1,residents,,500
 fuel_refinery_industry_research,fuel_refinery_industry,1,research,aotd_tech_fuel_production_increase,
 fuel_refinery_industry_residents,fuel_refinery_industry,1,residents,,500
 cloning_vats_industry_residents,cloning_vats_industry,1,residents,,500
+grand_exchange_industry_residents,grand_exchange_industry,1,residents,,500
+drydock_industry_residents,drydock_industry,1,residents,,500
+survey_command_industry_residents,survey_command_industry,1,residents,,500
+marine_garrison_industry_residents,marine_garrison_industry,1,residents,,500
 mining_rig_industry_residents,mining_rig_industry,1,residents,,500
 heirloom_gardens_industry_residents,heirloom_gardens_industry,1,residents,,500

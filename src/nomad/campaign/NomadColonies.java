@@ -276,6 +276,13 @@ public final class NomadColonies {
     s.site = NomadMiningResolver.site(data == null ? null : data.getMiningCache(), fleet,
         s.work(Works.MINING_RIG), catalog, shared.basePrice, NomadModel.rules());
     s.deposits = NomadMiningResolver.system(data == null ? null : data.getMiningCache(), fleet);
+    ShipIndustries.trade(s, fleet);
+    if (data != null && !data.isDetached()) {
+      NomadModel.foundryWants(data, s);
+      if (nomad.ui.NomadAutoforge.domainPartsWorkshopOn(data)) {
+        s.foundryPointsNeedBench = 0f;
+      }
+    }
     return s;
   }
 
@@ -448,6 +455,8 @@ public final class NomadColonies {
     c.setLastHoldFull(sheet.cargoFull, sheet.fuelFull);
     NomadModel.moveCargo(fleet.getCargo(), GlueRules.cargoNet(sheet));
     data.addMonthMoves(sheet.toCargo, sheet.fromCargo, sheet.sold, sheet.cargoSold);
+    data.addFoundryPoints(sheet.foundryPoints);
+    ShipIndustries.survey(c, sheet, fleet);
     for (Map.Entry<String, Float> e : GlueRules.creditUpkeep(sheet).entrySet()) {
       NomadModel.payUpkeep(UPKEEP_ROW_PREFIX + c.getMemberId() + "_" + e.getKey(),
           NomadStrings.get("nomad_central", "ct_income_row", c.getShipName(),

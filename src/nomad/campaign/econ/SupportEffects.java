@@ -45,6 +45,8 @@ public final class SupportEffects {
   public static final String INSURE_FRAC = "insure_frac";
   public static final String RECOVER_MULT = "recover_mult";
   public static final String SALVAGE_PCT = "salvage_pct";
+  public static final String SURVEYS = "surveys";
+  public static final String DMODS = "dmods";
   public static final String GROWTH_PER_YEAR = Works.PARAM_GROWTH_PER_YEAR;
 
   public static final class Levels {
@@ -165,6 +167,9 @@ public final class SupportEffects {
         break;
       case Works.MINING_INDUSTRY:
         l.salvagePct = row.param(SALVAGE_PCT, 0f);
+        break;
+      case Works.MARINE_GARRISON:
+        l.groundRaidPct = row.param(GROUND_RAID_PCT, 0f);
         break;
       case Works.STEALTH_CONTROL_ROOM:
         l.detectedMult = row.param(DETECTED_MULT, 1f);

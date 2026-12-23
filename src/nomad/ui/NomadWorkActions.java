@@ -327,7 +327,8 @@ public final class NomadWorkActions {
         break;
       }
       case TARGET:
-        if (Works.MARINES.equals(id) && view.work(Works.MARINE_BARRACKS) != null) {
+        if (Works.MARINES.equals(id) && (view.work(Works.MARINE_BARRACKS) != null
+            || view.work(Works.MARINE_GARRISON) != null)) {
           data.setMarinesTarget(marinesTargetAfter(view, p.arg(1)));
         }
         if (TYPED.equals(p.arg(1))) {

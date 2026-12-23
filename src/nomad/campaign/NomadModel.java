@@ -30,7 +30,6 @@ import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
-import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.Works;
 import nomad.campaign.works.WorkCatalogTable;
@@ -243,8 +242,8 @@ public final class NomadModel {
     return Math.max(1, (int) Global.getSettings().getFloat("economyIterPerMonth"));
   }
 
-  private static void foundryWants(NomadFleetData data, FlotillaState s) {
-    WorkState foundry = s.work(Works.FOUNDRY);
+  static void foundryWants(NomadFleetData data, FlotillaState s) {
+    WorkState foundry = s.work(s.ship ? Works.DRYDOCK : Works.FOUNDRY);
     if (foundry == null || !foundry.isBuilt() || data.getAutoforgeQueue().isEmpty()
         || NomadAutoforge.isPaused()) {
       return;
@@ -496,15 +495,7 @@ public final class NomadModel {
   }
 
   static String workName(String workId, WorkCatalog catalog) {
-    WorkDef def = workId == null ? null : catalog.work(workId);
-    if (def == null) {
-      return String.valueOf(workId);
-    }
-    if (def.ownRow) {
-      String key = "wk_name_" + workId;
-      return NomadStrings.get("nomad_works", key);
-    }
-    return def.name == null || def.name.isEmpty() ? workId : def.name;
+    return nomad.ui.NomadFlotillaView.workName(catalog, workId);
   }
 
   static String icon(String key) {

@@ -101,7 +101,7 @@ public final class WorkSize {
 
   // Params that grow by their size 1 value at each size, not with the output (#53).
   private static final List<String> STEPPED =
-      Collections.unmodifiableList(Arrays.asList("salvage_pct"));
+      Collections.unmodifiableList(Arrays.asList("salvage_pct", "surveys", "dmods", "ground_raid_pct"));
 
   private static Map<String, Float> times(Map<String, Float> base, float mult) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();

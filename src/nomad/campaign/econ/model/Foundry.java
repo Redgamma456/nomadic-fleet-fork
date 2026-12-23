@@ -106,9 +106,8 @@ public final class Foundry {
     return WorkStatus.Reason.NONE;
   }
 
-  static void run(TickSheet t) {
-    TickSheet.WorkRun run = t.run(Works.FOUNDRY);
-    if (run == null || run.def == null) {
+  static void run(TickSheet t, TickSheet.WorkRun run) {
+    if (run.def == null) {
       return;
     }
     WorkStatus.Reason why = cannotRun(t, run.def);

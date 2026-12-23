@@ -80,6 +80,11 @@ public final class FlotillaState {
   // the Mining Rig industry works (#53). Not saved.
   public Map<String, Float> deposits = java.util.Collections.emptyMap();
 
+  // On a centralised ship: how many colonies in the system trade with the player and their sizes
+  // added up, which the Grand Exchange earns by (#53). Not saved.
+  public int tradeWorlds;
+  public float tradeSize;
+
   public float foundryPointsWanted;
   public float foundryPointsNeedBench;
   public float suppliesOwed;
@@ -207,6 +212,8 @@ public final class FlotillaState {
     c.marinesPending = marinesPending;
     c.site = site;
     c.deposits = deposits;
+    c.tradeWorlds = tradeWorlds;
+    c.tradeSize = tradeSize;
     c.foundryPointsWanted = foundryPointsWanted;
     c.foundryPointsNeedBench = foundryPointsNeedBench;
     c.suppliesOwed = suppliesOwed;

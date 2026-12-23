@@ -71,6 +71,21 @@ public final class Works {
     return MINING_RIG.equals(workId) || MINING_INDUSTRY.equals(workId);
   }
 
+  public static final String GRAND_EXCHANGE = "grand_exchange_industry";
+  public static final String DRYDOCK = "drydock_industry";
+  public static final String SURVEY_COMMAND = "survey_command_industry";
+  public static final String MARINE_GARRISON = "marine_garrison_industry";
+
+  // The Works that make points for the autoforge's queue.
+  public static boolean forges(String workId) {
+    return FOUNDRY.equals(workId) || DRYDOCK.equals(workId);
+  }
+
+  // The Works that train marines toward the fleet's one marine target.
+  public static boolean trainsMarines(String workId) {
+    return MARINE_BARRACKS.equals(workId) || MARINE_GARRISON.equals(workId);
+  }
+
   public static final String FUEL_PLANT_INDUSTRY = "fuel_plant_industry";
   public static final String FUEL_REFINERY_INDUSTRY = "fuel_refinery_industry";
 

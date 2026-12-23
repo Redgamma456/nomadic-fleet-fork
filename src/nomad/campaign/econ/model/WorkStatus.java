@@ -13,6 +13,7 @@ public enum WorkStatus {
   public enum Reason {
     NONE,
     NO_DEPOSIT,
+    NO_TRADE,
     EMPTY_QUEUE,
     QUEUE_WAITING,
     INPUT_EMPTY,
