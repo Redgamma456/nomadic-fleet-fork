@@ -119,11 +119,9 @@ public final class WorkSize {
       Collections.unmodifiableList(Arrays.asList("salvage_pct", "surveys", "dmods", "ground_raid_pct"));
 
   // A points row can hold a good at this many points or more, whatever the size, or stop it at
-  // this many; and make a good at one point worth a fixed amount, whatever the size and the pops
-  // (flat_credits:5000). Cores, items and improving add points to that one.
+  // this many.
   private static final String PARAM_MIN_POINTS = "min_points";
   private static final String PARAM_MAX_POINTS = "max_points";
-  private static final String PARAM_FLAT = "flat_";
 
   // This row in goods at a size (#54). `out` and `in` are the points a core and improving add to
   // each good made and take off each good used; `item` is the colony item put in this Work.
@@ -145,12 +143,6 @@ public final class WorkSize {
       for (Map.Entry<String, Float> e : lines.get(l).makes.entrySet()) {
         String good = e.getKey();
         float more = out + g.points.item(item, good) + g.points.fleetItems(g.fleetItems, good);
-        Float flat = params.get(PARAM_FLAT + good);
-        if (flat != null) {
-          madePts.put(good, Float.valueOf(1f + more));
-          made.put(good, Float.valueOf(flat.floatValue() * (1f + more)));
-          continue;
-        }
         float base = points(n, e.getValue().floatValue());
         float rate = g.points.madeWorth(this, good, central, g);
         if (mines) {

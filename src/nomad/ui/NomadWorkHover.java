@@ -17,6 +17,7 @@ import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.Growth;
 import nomad.campaign.econ.model.Marines;
+import nomad.campaign.econ.model.Points;
 import nomad.campaign.econ.model.Prereq;
 import nomad.campaign.econ.model.Prereqs;
 import nomad.campaign.econ.model.Production;
@@ -208,15 +209,17 @@ public final class NomadWorkHover {
       return;
     }
     Growth g = def.growth();
-    Set<String> made = def.size(def.lowestSize()).madePoints.keySet();
+    WorkSize lowest = def.size(def.lowestSize());
+    float worth = lowest.param(Points.PARAM_WORTH, 1f);
+    Set<String> made = lowest.madePoints.keySet();
     boolean food = made.contains(Commod.FOOD);
     if (!food || made.size() > 1) {
-      pointsLine(t, "hover_points_note", "hover_points_top", g.ramp, g.points.top(),
-          g.points.fullPops);
+      pointsLine(t, "hover_points_note", "hover_points_top", g.ramp * worth,
+          g.points.top() * worth, g.points.fullPops);
     }
     if (food) {
-      pointsLine(t, "hover_points_food_note", "hover_points_food_top", g.foodRamp, 1f,
-          g.points.foodPops);
+      pointsLine(t, "hover_points_food_note", "hover_points_food_top", g.foodRamp * worth,
+          worth, g.points.foodPops);
     }
   }
 

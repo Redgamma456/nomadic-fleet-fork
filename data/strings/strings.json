@@ -592,7 +592,7 @@
     "ui2_tip_source_luxury": "Luxury goods",
     "ui4_upkeep_line": "%s: %s a month, %s",
     "ui4_short": "The colonists would be short of food, and global efficiency would fall to %s.",
-    "hover_desc_heart_of_the_fleet": "The reactor and fabrication core the Hearth was rebuilt around, found on no other ship. Its three lines make supplies and heavy machinery from ore and transplutonic ore, fuel from volatiles, and 5,000 credits a month from nothing. A line that runs short stops alone, and the others keep running. Cannot be built, upgraded or scrapped."
+    "hover_desc_heart_of_the_fleet": "The reactor and fabrication core the Hearth was rebuilt around, found on no other ship. Its three lines make supplies and heavy machinery from ore and transplutonic ore, fuel from volatiles, and credits from nothing. A line that runs short stops alone, and the others keep running. Cannot be built, upgraded or scrapped."
   },
   "nomad_stores": {
     "st_crew_out_all_tip": "Move as many colonists as possible to your crew, at %s each, keeping a reserve of %s.",

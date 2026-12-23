@@ -16,6 +16,7 @@ import nomad.campaign.econ.Work;
 //    from fullPops, in a straight line between. Food made has a line of its own, with nothing off
 //    from foodPops. The pops are those of the ship, or of the Flotilla.
 //  - Outside a centralised industry a point is worth `workShare` of that, food made excepted.
+//  - A row's own `worth` is the part of all that its points have: the Heart of the Fleet's 0.67.
 //  - A colony item gives its own points to the Work it is put in, or `fleetItem` to every line
 //    that makes the good when the whole fleet uses it.
 public final class Points {
@@ -113,14 +114,16 @@ public final class Points {
     return false;
   }
 
+  public static final String PARAM_WORTH = "worth";
+
   float madeWorth(WorkSize row, String good, boolean central, Growth g) {
-    float full = row.param("made_" + good, value(made, good));
+    float full = row.param("made_" + good, value(made, good)) * row.param(PARAM_WORTH, 1f);
     return Commod.FOOD.equals(good) ? full * g.foodRamp
         : full * g.ramp * (central ? 1f : workShare);
   }
 
   float usedWorth(WorkSize row, String good, boolean central, float ramp) {
-    float full = row.param("used_" + good, value(used, good));
+    float full = row.param("used_" + good, value(used, good)) * row.param(PARAM_WORTH, 1f);
     return full * ramp * (central ? 1f : workShare);
   }
 

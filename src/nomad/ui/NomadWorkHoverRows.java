@@ -12,6 +12,7 @@ import java.util.Set;
 
 import nomad.campaign.econ.EconConstants;
 import nomad.campaign.econ.model.Brokerage;
+import nomad.campaign.econ.model.Points;
 import nomad.campaign.econ.model.Requirement;
 import nomad.campaign.econ.model.Rules;
 import nomad.campaign.econ.model.WorkDef;
@@ -219,7 +220,8 @@ public final class NomadWorkHoverRows {
       new LinkedHashSet<String>(Arrays.asList(WorkDef.PARAM_TIER, WorkDef.PARAM_GROWS,
           WorkDef.PARAM_INDUSTRY, WorkDef.PARAM_STEP_PRICE, WorkDef.PARAM_DAYS,
           WorkDef.PARAM_POINTS, WorkDef.PARAM_MIN_SIZE, WorkDef.PARAM_MAX_SIZE,
-          WorkDef.PARAM_FIXED_STAFF, WorkDef.PARAM_FLOTILLA_ONLY, "min_points", "max_points")));
+          WorkDef.PARAM_FIXED_STAFF, WorkDef.PARAM_FLOTILLA_ONLY, "min_points", "max_points",
+          Points.PARAM_WORTH)));
 
   public static List<Row> rows(WorkDef def) {
     return rows(def, false);
@@ -297,7 +299,7 @@ public final class NomadWorkHoverRows {
       if (NEEDS_PARAMS.contains(name) || WorkDef.PARAM_UNIQUE.equals(name)
           || WorkDef.PARAM_CENTRAL.equals(name) || WorkDef.PARAM_SHIP_ONLY.equals(name)
           || Works.PARAM_MIN_EFFICIENCY.equals(name) || BOOKKEEPING.contains(name)
-          || name.startsWith("made_") || name.startsWith("used_") || name.startsWith("flat_")) {
+          || name.startsWith("made_") || name.startsWith("used_")) {
         continue;
       }
       float[] v = new float[n];
