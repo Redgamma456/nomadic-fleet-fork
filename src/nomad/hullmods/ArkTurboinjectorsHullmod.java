@@ -8,6 +8,7 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.TowCable;
@@ -16,6 +17,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import nomad.campaign.ark.ArkBoost;
 import nomad.campaign.ark.ArkDrive;
+import nomad.combat.ArkRings;
 
 // Built into the arks. Gives the player the two travel modes and applies whichever is on.
 public class ArkTurboinjectorsHullmod extends BaseHullMod {
@@ -27,6 +29,11 @@ public class ArkTurboinjectorsHullmod extends BaseHullMod {
     if (stats.getVariant() != null && stats.getVariant().hasHullMod(ArkDrive.DRIVE_FIELD_ID)) {
       stats.getFuelUseMod().modifyFlat(id, ArkDrive.DRIVE_FIELD_FUEL);
     }
+  }
+
+  @Override
+  public void advanceInCombat(ShipAPI ship, float amount) {
+    ArkRings.show(ship);
   }
 
   @Override

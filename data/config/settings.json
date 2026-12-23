@@ -27,9 +27,11 @@
 	"graphics": {
 		# The Management button's plate extension renders at RUNTIME from the game's own
 		# "ui"/"tripad_button_holder" sprite; no composed PNG ships.
-		# One key, for the icon on the LunaLib refit row.
 		"nomad": {
+			# For the icon on the LunaLib refit row.
 			"nomad_member": "graphics/nomad/hullmods/nomad_member.png",
+			# The arkship's rings laid flat, for ArkRings.
+			"nomad_arkship_rings": "graphics/nomad/ships/nomad_arkship_rings.png",
 		},
 		# Captain's Quarters' own sprite category, which settings.json deep-merges into rather than
 		# replaces. The key is cq_f_ plus the furnishing id: their lookup trims only a LEADING
