@@ -1,3 +1,16 @@
+Fork: commodities rework (not yet released)
+Save compatible. Old saves are converted when they load.
+
+- The Flotilla and its centralised ships now share one stockpile of each commodity, kept in the Flotilla's Space.
+  - A centralised ship keeps aboard only what its Works use in one tick and two ticks of its pops' upkeep, refilled from the stockpile. What it makes goes to the stockpile.
+  - Centralised ships no longer have their own targets or flags. Each commodity's orders apply to the whole fleet, and a ship's old targets are added to the stockpile's amounts.
+  - While the Flotilla is detached or paused, centralised ships with you trade with your cargo under the same orders.
+- Nothing is taken from your cargo unless Take from cargo (In) is on for that commodity. New games turn it on only for food, domestic goods and luxury goods.
+- Added Keep in cargo: it tops your cargo up to an amount you set, without taking the stockpile below what it needs.
+- While the Flotilla sails with you, a centralised ship's Brokerage sells from the stockpile together with the Flotilla's.
+- Removed the Intership Logistics Office. Offices already built are refunded in full.
+- Fixed the Flotilla losing pops every few days while it lives in Housing a centralised ship lends.
+
 v2.0.2
 Save compatible. Can be added to existing saves.
 

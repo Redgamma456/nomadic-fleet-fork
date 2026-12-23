@@ -717,7 +717,9 @@ public final class NomadColonies {
       FleetMemberAPI m = member(fleet, each.getMemberId());
       if (m != null) {
         order.add(each);
-        free.add(Float.valueOf(ownCapacity(m).berths - each.getPops()));
+        float berths = Residents.ownBerths(snapshot(each, m, fleet, 0f), NomadModel.catalog(),
+            NomadEcon.constants());
+        free.add(Float.valueOf(berths - each.getPops()));
       }
     }
     int at = order.indexOf(c);
