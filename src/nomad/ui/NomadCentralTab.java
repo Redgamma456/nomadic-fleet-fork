@@ -22,7 +22,7 @@ import nomad.data.NomadFleetData;
 import nomad.intel.NomadIntel;
 
 // The Centralised tab: laid out like the Decentralised tab, for the selected centralised ship.
-// Left, the Decentralised column over the ship's colony (Local pops, Local space, its stores).
+// Left, the Decentralised column over the ship's colony (Local pops, Local space).
 // Top right, a strip of the eligible ships to pick from. Below it, the ship's Works: its
 // centralised industry slots, then its normal Works, built and run with the same cards, panel
 // and build picker. The Work buttons act on the ship (NomadWorkActions via activeShip).
@@ -172,8 +172,7 @@ public final class NomadCentralTab {
       uiPicking = view.picking;
     }
 
-    NomadGrid.Screen at = NomadGrid.Screen.of(width, bodyHeight,
-        view == null ? NomadGrid.Screen.LEDGER_ROWS : NomadPanelFigures.listed(view.standing).size());
+    NomadGrid.Screen at = NomadGrid.Screen.of(width, bodyHeight);
     if (view != null) {
       NomadFlotillaTab.home(panel, at, top, view, HOME);
     } else {

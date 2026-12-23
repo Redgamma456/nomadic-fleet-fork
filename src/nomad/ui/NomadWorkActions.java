@@ -3,7 +3,6 @@ package nomad.ui;
 import java.awt.Color;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
@@ -17,9 +16,6 @@ import nomad.campaign.NomadHistory;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Priority;
-import nomad.campaign.econ.model.StoreFlags;
-import nomad.campaign.econ.model.Stores;
-import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
@@ -42,11 +38,6 @@ public final class NomadWorkActions {
   public static final String TYPED = "typed";
   public static final String MAX_IN = "max";
   public static final String MAX_OUT = "-max";
-  public static final String FLAG_IN = "IN";
-  public static final String FLAG_OUT = "OUT";
-  public static final String FLAG_SELL = "SELL";
-  public static final String FLAG_SELL_CARGO = "SELL_CARGO";
-  public static final String FLAG_DISTRIBUTE = "DISTRIBUTE";
 
   public enum Verb {
     SELECT,
@@ -62,11 +53,8 @@ public final class NomadWorkActions {
     PRIORITY,
     REMOTE,
     TARGET,
-    FLAG,
-    FILL,
     CREW,
     SPLIT,
-    STORE_OPEN,
     CREW_OPEN,
     MIGRANTS,
     CHECK;
@@ -140,10 +128,6 @@ public final class NomadWorkActions {
         return NomadStrings.get("nomad_flotilla", "screen_verb_remote");
       case TARGET:
         return NomadStrings.get("nomad_flotilla", "screen_verb_target");
-      case FLAG:
-        return NomadStrings.get("nomad_flotilla", "screen_verb_flag");
-      case FILL:
-        return NomadStrings.get("nomad_flotilla", "screen_verb_fill");
       case CREW:
         return NomadStrings.get("nomad_flotilla", "screen_verb_crew");
       case SPLIT:
@@ -153,29 +137,6 @@ public final class NomadWorkActions {
       default:
         return verb.wire;
     }
-  }
-
-  public static float targetAfter(NomadFlotillaView view, String good, String arg) {
-    if (Works.MARINES.equals(good)) {
-      return marinesTargetAfter(view, arg);
-    }
-    TickSheet.Store store = view.sheet.stores.get(good);
-    if (store == null) {
-      return 0f;
-    }
-    float now = view.state.target(good);
-    if (MIN.equals(arg)) {
-      return store.minTarget;
-    }
-    String a = TYPED.equals(arg) ? exactArg(NomadStoresPanel.typedTarget()) : arg;
-    if (a == null) {
-      return now;
-    }
-    float perUnit = Stores.spacePerUnit(view.state.storyDifficulty, view.rules, view.shared);
-    boolean exact = a.startsWith(EXACT);
-    float n = number(exact ? a.substring(EXACT.length()) : a);
-    return NomadPanelFigures.targetAfter(now, view.sheet.stock(good), store.minTarget,
-        view.sheet.spaceFree(), perUnit, exact, n);
   }
 
   static float marinesTargetAfter(NomadFlotillaView view, String arg) {
@@ -208,13 +169,6 @@ public final class NomadWorkActions {
     }
     int n = Math.round(number(arg));
     return n >= 0 ? Math.min(n, in) : -Math.min(-n, out);
-  }
-
-  public static Upkeep.Reading upkeepAfterTarget(NomadFlotillaView view, String good,
-      String arg) {
-    FlotillaState changed = view.state.copy();
-    changed.target.put(good, Float.valueOf(targetAfter(view, good, arg)));
-    return view.upkeepAfter(changed);
   }
 
   public static Upkeep.Reading upkeepAfterCrew(NomadFlotillaView view, String arg) {
@@ -264,9 +218,6 @@ public final class NomadWorkActions {
           NomadSplitter.split();
           data.markChanged();
         }
-        return true;
-      case STORE_OPEN:
-        NomadStoresPanel.pressStore(p.arg(0));
         return true;
       case CREW_OPEN:
         NomadStoresPanel.pressCrew();
@@ -362,27 +313,12 @@ public final class NomadWorkActions {
         break;
       }
       case TARGET:
-        if (Works.MARINES.equals(id)) {
-          if (view.work(Works.MARINE_BARRACKS) != null) {
-            data.setMarinesTarget(targetAfter(view, id, p.arg(1)));
-          }
-        } else if (view.sheet.stores.containsKey(id) && ship == null) {
-          data.setStoreTarget(id, targetAfter(view, id, p.arg(1)));
+        if (Works.MARINES.equals(id) && view.work(Works.MARINE_BARRACKS) != null) {
+          data.setMarinesTarget(marinesTargetAfter(view, p.arg(1)));
         }
         if (TYPED.equals(p.arg(1))) {
           NomadTargetRow.releaseAll();
         }
-        break;
-      case FLAG: {
-        int bit = flagBit(p.arg(1));
-        if (bit != 0 && view.sheet.stores.containsKey(id) && ship == null) {
-          int flags = data.getStoreFlags(id);
-          data.setStoreFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
-        }
-        break;
-      }
-      case FILL:
-        fill(view, data);
         break;
       case CREW: {
         int n = crewMoved(view, id);
@@ -419,24 +355,6 @@ public final class NomadWorkActions {
     return true;
   }
 
-  private static void fill(NomadFlotillaView view, NomadFleetData data) {
-    CampaignFleetAPI fleet = NomadFlotillaView.playerFleet();
-    CargoAPI yours = fleet == null ? null : fleet.getCargo();
-    // A ship has no store of its own to fill since the commodities rework (#22).
-    CargoAPI hold = view.isShip() ? null : data.getFlotillaCargo();
-    if (yours == null || hold == null) {
-      return;
-    }
-    Map<String, Float> take = Stores.fill(view.state, view.catalog, view.rules, view.shared);
-    for (Map.Entry<String, Float> e : take.entrySet()) {
-      float units = Math.min(e.getValue().floatValue(), yours.getCommodityQuantity(e.getKey()));
-      if (units > 0.001f) {
-        yours.removeCommodity(e.getKey(), units);
-        hold.addCommodity(e.getKey(), units);
-      }
-    }
-  }
-
   static boolean needsConfirm(Object buttonId) {
     Press p = parse(buttonId);
     if (p == null) {
@@ -445,7 +363,6 @@ public final class NomadWorkActions {
     switch (p.verb) {
       case SPLIT:
         return true;
-      case TARGET:
       case CREW:
         return NomadFleetData.exists() && shortAfter(p, NomadFleetData.getInstance()) != null;
       default:
@@ -458,21 +375,10 @@ public final class NomadWorkActions {
     if (!view.live) {
       return null;
     }
-    String id = p.arg(0);
-    Upkeep.Reading after;
-    switch (p.verb) {
-      case TARGET:
-        if (Works.MARINES.equals(id)) {
-          return null;
-        }
-        after = upkeepAfterTarget(view, id, p.arg(1));
-        break;
-      case CREW:
-        after = upkeepAfterCrew(view, id);
-        break;
-      default:
-        return null;
+    if (p.verb != Verb.CREW) {
+      return null;
     }
+    Upkeep.Reading after = upkeepAfterCrew(view, p.arg(0));
     return view.wouldGoShort(after) ? after : null;
   }
 
@@ -488,10 +394,6 @@ public final class NomadWorkActions {
     NomadFlotillaView view = NomadFlotillaView.forOrders(data);
     String id = p.arg(0);
     switch (p.verb) {
-      case TARGET:
-        flotillaPara(prompt, "confirm_target", NomadUi.hl(), NomadUi.commodityName(id),
-            NomadUi.i(targetAfter(view, id, p.arg(1))));
-        break;
       case CREW: {
         int n = crewMoved(view, id);
         flotillaPara(prompt, n >= 0 ? "confirm_crew_in" : "screen_confirm_crew_out",
@@ -544,7 +446,6 @@ public final class NomadWorkActions {
       case SPLIT:
         return NomadStrings.get("nomad_flotilla", "screen_split_accept");
       case CANCEL:
-      case TARGET:
       case CREW:
         return NomadStrings.get("nomad_flotilla", "screen_verb_confirm");
       default:
@@ -567,24 +468,5 @@ public final class NomadWorkActions {
       }
     }
     return null;
-  }
-
-  public static int flagBit(String name) {
-    if (FLAG_IN.equals(name)) {
-      return StoreFlags.IN;
-    }
-    if (FLAG_OUT.equals(name)) {
-      return StoreFlags.OUT;
-    }
-    if (FLAG_SELL.equals(name)) {
-      return StoreFlags.SELL;
-    }
-    if (FLAG_SELL_CARGO.equals(name)) {
-      return StoreFlags.SELL_CARGO;
-    }
-    if (FLAG_DISTRIBUTE.equals(name)) {
-      return StoreFlags.DISTRIBUTE;
-    }
-    return 0;
   }
 }

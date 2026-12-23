@@ -274,7 +274,7 @@ public final class NomadWorkPanel {
 
       @Override
       public float after(String arg) {
-        return NomadWorkActions.targetAfter(view, Works.MARINES, arg);
+        return NomadWorkActions.marinesTargetAfter(view, arg);
       }
 
       @Override

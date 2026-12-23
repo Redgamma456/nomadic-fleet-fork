@@ -46,7 +46,6 @@ public final class NomadHomeFigures {
   public static final float BAR_H = 8f;
   public static final float PARTS_DOWN = 29f;
   public static final float SPACE_H = 44f;
-  public static final float STORES_GAP = 7f;
   public static final float MARK = 16f;
   public static final float MARK_STEP = 20f;
   public static final float PARTS_GAP = 10f;
@@ -68,7 +67,6 @@ public final class NomadHomeFigures {
     public final NomadGrid.Box spaceParts;
     public final NomadGrid.Box spaceParts2;
     public final NomadGrid.Box space;
-    public final NomadGrid.Box stores;
 
     Layout(float w, float h, float heroH, float crewUsed, boolean spaceTwoRows) {
       this.w = w;
@@ -86,8 +84,6 @@ public final class NomadHomeFigures {
       spaceParts2 = new NomadGrid.Box(0f, top + PARTS_DOWN + LINE_H, w,
           spaceTwoRows ? LINE_H : 0f);
       space = new NomadGrid.Box(0f, top, w, SPACE_H + spaceParts2.h);
-      float storesY = space.bottom() + STORES_GAP;
-      stores = new NomadGrid.Box(0f, storesY, w, Math.max(0f, h - storesY));
     }
 
     public float captionY() {

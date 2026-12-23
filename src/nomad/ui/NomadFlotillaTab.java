@@ -42,7 +42,6 @@ public final class NomadFlotillaTab {
   private static boolean uiShowCounted;
   private static final Scroll GRID = new Scroll();
   private static final Scroll HOME = new Scroll();
-  private static final Scroll STORES = new Scroll();
   private static final Scroll PICKER = new Scroll();
 
   static final class Scroll {
@@ -86,7 +85,6 @@ public final class NomadFlotillaTab {
       uiShowCounted = false;
       GRID.forget();
       HOME.forget();
-      STORES.forget();
       PICKER.forget();
       NomadStoresPanel.forgetTypedTarget();
     }
@@ -128,18 +126,12 @@ public final class NomadFlotillaTab {
   public static void saveScroll() {
     GRID.save();
     HOME.save();
-    STORES.save();
     PICKER.save();
   }
 
-  // The stores list and the build picker are shared with the Centralised tab.
+  // The build picker is shared with the Centralised tab.
   static void saveSharedScroll() {
-    STORES.save();
     PICKER.save();
-  }
-
-  static void placeStoresScroll(TooltipMakerAPI list, float contentH, float viewH) {
-    STORES.place(list, STORES.offset, contentH, viewH);
   }
 
   static void placePickerScroll(TooltipMakerAPI list, float contentH, float viewH) {
@@ -151,7 +143,6 @@ public final class NomadFlotillaTab {
     claimUi(data);
     GRID.rest();
     HOME.rest();
-    STORES.rest();
     PICKER.rest();
     NomadTargetRow.releaseAll();
 
@@ -160,8 +151,7 @@ public final class NomadFlotillaTab {
     uiPicking = view.picking;
 
     float top = NomadTabbedPanels.BODY_TOP;
-    NomadGrid.Screen at = NomadGrid.Screen.of(width, bodyHeight,
-        NomadPanelFigures.listed(view.standing).size());
+    NomadGrid.Screen at = NomadGrid.Screen.of(width, bodyHeight);
     home(panel, at, top, view);
     if (view.picking) {
       NomadBuildPicker.build(place(panel, at.picker, top), at.picker.w, at.picker.h, view);
@@ -200,8 +190,7 @@ public final class NomadFlotillaTab {
     TooltipMakerAPI scroll = panel.createUIElement(box.w + SHIFT + NomadGrid.GUTTER, box.h, true);
     scroll.addCustom(content, 0f);
     panel.addUIElement(scroll).inTL(box.x - SHIFT, top + box.y);
-    homeScroll.place(scroll, at.homeFollowsOrders ? Math.max(0f, contentH - box.h) : homeScroll.offset,
-        contentH, box.h);
+    homeScroll.place(scroll, homeScroll.offset, contentH, box.h);
   }
 
   private static void toolbar(CustomPanelAPI panel, NomadGrid.Box box, float top,

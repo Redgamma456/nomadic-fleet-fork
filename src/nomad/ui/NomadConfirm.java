@@ -200,15 +200,6 @@ public final class NomadConfirm {
         a.split = true;
         return a;
       }
-      case TARGET: {
-        NomadFlotillaView view = NomadFlotillaView.forOrders(data);
-        String good = p.arg(0);
-        String name = NomadUi.commodityName(good);
-        String to = NomadUi.i(NomadWorkActions.targetAfter(view, good, p.arg(1)));
-        Ask a = new Ask(NomadStrings.get("nomad_flotilla", "confirm_target", name, to), name, to);
-        upkeepAfter(a, view, NomadWorkActions.upkeepAfterTarget(view, good, p.arg(1)));
-        return a;
-      }
       case CREW: {
         NomadFlotillaView view = NomadFlotillaView.forOrders(data);
         int n = NomadWorkActions.crewMoved(view, p.arg(0));
