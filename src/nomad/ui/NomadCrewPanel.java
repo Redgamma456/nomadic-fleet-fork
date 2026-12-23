@@ -374,6 +374,10 @@ public final class NomadCrewPanel {
 
     t.addPara(NomadStrings.get("nomad_flotilla", "panels_residents_total"), OPAD, NomadUi.hl(),
         NomadPanelFigures.heads(parts.residents));
+    if (!view.isShip() && view.sheet.s.lentBerths >= 0.5f) {
+      String lent = NomadPanelFigures.heads(view.sheet.s.lentBerths);
+      t.addPara(NomadCentralTab.text("ct_berths_tip_lent", lent), PAD, NomadUi.hl(), lent);
+    }
     t.beginGridFlipped(grid, 1, NomadUi.text(), 50f, OPAD);
     t.addToGrid(0, 0, NomadStrings.get("nomad_flotilla", "ui2_tip_row_working"),
         NomadPanelFigures.heads(parts.working), NomadHomeColumn.usedColor());

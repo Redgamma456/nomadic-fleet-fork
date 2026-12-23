@@ -137,6 +137,7 @@ public final class NomadModel {
       float[] lent = NomadColonies.lent(data, carrier);
       s.lentPops = lent[0];
       s.lentSpace = lent[1];
+      s.lentBerths = lent[2];
     }
     s.foundingSpace = nomad.campaign.econ.model.Capacity.foundingSpace(NomadEcon.constants());
     if (s.detached) {
@@ -502,7 +503,7 @@ public final class NomadModel {
 
     boolean seated = false;
     if (data.isFoundersPending() && fleet != null) {
-      seated = seatFounders(data, NomadCapacityUtil.forFlotilla(data, fleet).berths);
+      seated = seatFounders(data, foundingBerths(data, fleet));
     }
     if (data.isFoundingStoresSeeded()) {
       NomadCqFurnishing.markFounded();
@@ -527,12 +528,22 @@ public final class NomadModel {
     if (fleet == null || Global.getSector() == null) {
       return false;
     }
-    if (!seatFounders(data, NomadCapacityUtil.forFlotilla(data, fleet).berths)) {
+    if (!seatFounders(data, foundingBerths(data, fleet))) {
       return false;
     }
     data.setLastTickTimestamp(Global.getSector().getClock().getTimestamp());
     data.markChanged();
     return true;
+  }
+
+  // Housing the founders can take: the Flotilla's own, plus what centralised ships lend while
+  // the Flotilla sails in the player's fleet.
+  private static float foundingBerths(NomadFleetData data, CampaignFleetAPI fleet) {
+    float berths = NomadCapacityUtil.forFlotilla(data, fleet).berths;
+    if (fleet.isPlayerFleet()) {
+      berths += NomadColonies.lent(data, fleet)[2];
+    }
+    return berths;
   }
 
   public static boolean seatFounders(NomadFleetData data, float berths) {

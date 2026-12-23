@@ -66,7 +66,9 @@ public final class Residents {
     if (t.s.priorPaused) {
       t.event(FlotillaEvent.Type.RESUMED, null, t.residents);
     }
-    t.berths = effectiveBerths(t.s.berths, t.s.items, dormitory(t), t.s.normalOrStory, t.shared);
+    // Housing that centralised ships lend comes on top, untouched by the Flotilla's multipliers.
+    t.berths = effectiveBerths(t.s.berths, t.s.items, dormitory(t), t.s.normalOrStory, t.shared)
+        + Math.max(0f, t.s.lentBerths);
     if (t.preview || t.residents <= t.berths + Staffing.EPS) {
       return;
     }

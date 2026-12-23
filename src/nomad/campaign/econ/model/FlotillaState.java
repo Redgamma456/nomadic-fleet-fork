@@ -14,6 +14,8 @@ public final class FlotillaState {
   // Free pops and Space the centralised ships in the fleet lend this tick. Not saved.
   public float lentPops;
   public float lentSpace;
+  // Housing that centralised ships don't use themselves, lent to the Flotilla (not saved).
+  public float lentBerths;
 
   public boolean normalOrStory;
   public boolean storyDifficulty;
@@ -101,6 +103,7 @@ public final class FlotillaState {
     c.foundingSpace = foundingSpace;
     c.lentPops = lentPops;
     c.lentSpace = lentSpace;
+    c.lentBerths = lentBerths;
     c.normalOrStory = normalOrStory;
     c.storyDifficulty = storyDifficulty;
     c.paused = paused;

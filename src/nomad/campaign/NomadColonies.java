@@ -229,10 +229,11 @@ public final class NomadColonies {
   }
 
   // What the centralised ships in the fleet lend the Flotilla: their free pops (those not working
-  // the ship's own Works) and their free Space. Read from each ship's preview, before the
-  // Flotilla's tick; the ship's own Works always come first.
+  // the ship's own Works), their free Space and their free Housing (Housing past their own
+  // pops). Read from each ship's preview, before the Flotilla's tick; the ship's own Works and
+  // pops always come first.
   public static float[] lent(NomadFleetData data, CampaignFleetAPI fleet) {
-    float[] out = new float[2];
+    float[] out = new float[3];
     if (data == null || fleet == null || fleet.getFleetData() == null
         || data.getColonies().isEmpty()) {
       return out;
@@ -246,6 +247,7 @@ public final class NomadColonies {
           NomadModel.rules(), NomadEcon.constants());
       out[0] += Math.max(0f, t.residents - t.working);
       out[1] += t.spaceFree();
+      out[2] += Math.max(0f, t.berths - t.residents);
     }
     return out;
   }

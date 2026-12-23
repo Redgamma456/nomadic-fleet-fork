@@ -112,6 +112,7 @@ public final class SplitShortfall {
     // A Flotilla split off sails without the centralised ships, which lend it nothing then.
     s.lentPops = 0f;
     s.lentSpace = 0f;
+    s.lentBerths = 0f;
     s.site = siteAfter == null ? Mining.Site.NONE : siteAfter;
     s.cargoSpare.clear();
     s.elapsedDays = 0f;
