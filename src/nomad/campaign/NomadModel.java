@@ -219,15 +219,24 @@ public final class NomadModel {
     if (fleet == null || fleet.getCargo() == null) {
       return 0f;
     }
-    float reserve = 0f;
+    return GlueRules.spare(fleet.getCargo().getCommodityQuantity(good), cargoReserve(fleet, good));
+  }
+
+  // The fleet reserve nothing takes from cargo: 30 days of supplies, 10 light-years of fuel
+  // (settings nomad_autotransfer_reserve_*). 0 for every other good.
+  public static float cargoReserve(CampaignFleetAPI fleet, String good) {
+    if (fleet == null || fleet.getLogistics() == null) {
+      return 0f;
+    }
     if (Commod.SUPPLIES.equals(good)) {
-      reserve = fleet.getLogistics().getTotalSuppliesPerDay()
+      return fleet.getLogistics().getTotalSuppliesPerDay()
           * NomadSettings.getFloat("nomad_autotransfer_reserve_days_supplies", 30f);
-    } else if (Commod.FUEL.equals(good)) {
-      reserve = fleet.getLogistics().getFuelCostPerLightYear()
+    }
+    if (Commod.FUEL.equals(good)) {
+      return fleet.getLogistics().getFuelCostPerLightYear()
           * NomadSettings.getFloat("nomad_autotransfer_reserve_ly_fuel", 10f);
     }
-    return GlueRules.spare(fleet.getCargo().getCommodityQuantity(good), reserve);
+    return 0f;
   }
 
   static int ticksPerMonth() {
