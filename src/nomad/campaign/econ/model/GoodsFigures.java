@@ -182,8 +182,12 @@ public final class GoodsFigures {
     }
   }
 
-  // ships: in colony order, null for a ship that is not in your fleet.
-  public static Good of(String good, TickSheet flotilla, List<TickSheet> ships) {
+  // ships: in colony order, null for a ship that is not in your fleet. paused: the Flotilla is
+  // paused, given when flotilla is its standing sheet (which reads as if it ran). Paused, its
+  // stockpile stands still; paused or detached, no surplus leaves it, so the outlook doesn't
+  // read the outlet.
+  public static Good of(String good, TickSheet flotilla, List<TickSheet> ships, boolean paused) {
+    paused |= flotilla.s.paused;
     Good g = new Good(good);
     g.stockpile = flotilla.stock(good);
     TickSheet.Store store = flotilla.stores.get(good);
@@ -209,7 +213,7 @@ public final class GoodsFigures {
       g.used += g.bill;
     }
     idle(g, flotilla, FLOTILLA);
-    g.stockpileNet = g.made - g.used;
+    g.stockpileNet = paused ? 0f : g.made - g.used;
     for (int i = 0; i < ships.size(); i++) {
       TickSheet t = ships.get(i);
       if (t == null) {
@@ -227,18 +231,24 @@ public final class GoodsFigures {
       idle(g, t, i);
     }
     g.net = g.made - g.used;
-    g.outlook = outlook(g.stockpileNet, g.stockpile, g.amount, g.outlet, g.idleShort(),
-        g.idleFull(), g.made > EPS || g.used > EPS);
+    g.outlook = outlook(g.stockpileNet, g.stockpile, g.amount,
+        !paused && flotilla.s.flagsAct() ? g.outlet : null, g.idleShort(), g.idleFull(),
+        g.made > EPS || g.used > EPS);
     return g;
   }
 
   // Section 4's outlook. At the amount, the outlet reading tells where the surplus goes. That
   // holds while something makes more than is used, and also while a Work stands idle with no
-  // room for the good: it has stopped, so the net no longer shows it.
+  // room for the good: it has stopped, so the net no longer shows it. outlet is null while the
+  // Flotilla is detached or paused: then only a Work idle with no room says the Works stop.
+  // Past MAX_DAYS it reads steady.
   public static Outlook outlook(float net, float stock, float amount, Stores.Outlet outlet,
       int idleShort, int idleFull, boolean active) {
     if (idleShort > 0) {
       return new Outlook(Kind.SHORT, idleShort, Level.WARN);
+    }
+    if (outlet == null && idleFull > 0) {
+      return new Outlook(Kind.NOWHERE, 0, Level.WARN);
     }
     if (outlet != null && outlet != Stores.Outlet.BELOW && (net > EPS || idleFull > 0)) {
       switch (outlet) {
@@ -253,18 +263,24 @@ public final class GoodsFigures {
       }
     }
     if (net < -EPS) {
-      int days = days(Math.max(0f, stock) / -net);
-      return new Outlook(Kind.EMPTY, days,
-          days < 10 ? Level.BAD : days < 30 ? Level.WARN : Level.OK);
-    }
-    if (net > EPS) {
-      return new Outlook(Kind.FULL_IN, days(Math.max(0f, amount - stock) / net), Level.OK);
+      float days = days(Math.max(0f, stock) / -net);
+      if (days <= MAX_DAYS) {
+        return new Outlook(Kind.EMPTY, (int) days,
+            days < 10 ? Level.BAD : days < 30 ? Level.WARN : Level.OK);
+      }
+    } else if (net > EPS) {
+      float days = days(Math.max(0f, amount - stock) / net);
+      if (days <= MAX_DAYS) {
+        return new Outlook(Kind.FULL_IN, (int) days, Level.OK);
+      }
     }
     return new Outlook(active ? Kind.STEADY : Kind.NONE, 0, Level.OK);
   }
 
-  private static int days(float months) {
-    return (int) Math.floor(months * 30f);
+  public static final int MAX_DAYS = 999;
+
+  private static float days(float months) {
+    return (float) Math.floor(months * 30f);
   }
 
   // A ship's line: its Works and its own pops' upkeep. Null when neither has the good.
@@ -305,11 +321,16 @@ public final class GoodsFigures {
       work.status = run.status;
       work.reason = run.reason;
       if (!work.running) {
-        for (TickSheet.LineRun line : run.lineRuns) {
-          if (line.reason != WorkStatus.Reason.NONE && has(line.line, good)) {
-            work.reason = line.reason;
-            work.reasonGood = line.good;
-            break;
+        if (run.full.containsKey(good)) {
+          work.reason = run.full.get(good);
+          work.reasonGood = good;
+        } else {
+          for (TickSheet.LineRun line : run.lineRuns) {
+            if (line.reason != WorkStatus.Reason.NONE && has(line.line, good)) {
+              work.reason = line.reason;
+              work.reasonGood = line.good;
+              break;
+            }
           }
         }
         if (run.def != null) {
@@ -323,11 +344,16 @@ public final class GoodsFigures {
     }
   }
 
-  // Works with a line stopped short of the good or with no room for it, each Work once.
+  // Works with a line stopped short of the good or with no room for it (or a Mining Rig that
+  // skips it), each Work once.
   private static void idle(Good g, TickSheet t, int sheet) {
     for (WorkState w : t.works) {
       TickSheet.WorkRun run = w.id == null ? null : t.run(w.id);
       if (run == null) {
+        continue;
+      }
+      if (run.full.containsKey(g.good)) {
+        g.idle.add(new Idle(sheet, run.id, false, run.full.get(g.good)));
         continue;
       }
       for (TickSheet.LineRun line : run.lineRuns) {
