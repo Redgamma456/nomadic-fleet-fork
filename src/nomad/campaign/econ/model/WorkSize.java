@@ -119,7 +119,8 @@ public final class WorkSize {
       Collections.unmodifiableList(Arrays.asList("salvage_pct", "surveys", "dmods", "ground_raid_pct"));
 
   // A points row can hold a good at this many points or more, whatever the size, or stop it at
-  // this many; and make a good at a fixed amount (flat_credits:5000).
+  // this many; and make a good at one point worth a fixed amount, whatever the size and the pops
+  // (flat_credits:5000). Cores, items and improving add points to that one.
   private static final String PARAM_MIN_POINTS = "min_points";
   private static final String PARAM_MAX_POINTS = "max_points";
   private static final String PARAM_FLAT = "flat_";
@@ -143,13 +144,14 @@ public final class WorkSize {
       Map<String, Float> made = new LinkedHashMap<String, Float>();
       for (Map.Entry<String, Float> e : lines.get(l).makes.entrySet()) {
         String good = e.getKey();
+        float more = out + g.points.item(item, good) + g.points.fleetItems(g.fleetItems, good);
         Float flat = params.get(PARAM_FLAT + good);
         if (flat != null) {
-          made.put(good, flat);
+          madePts.put(good, Float.valueOf(1f + more));
+          made.put(good, Float.valueOf(flat.floatValue() * (1f + more)));
           continue;
         }
         float base = points(n, e.getValue().floatValue());
-        float more = out + g.points.item(item, good) + g.points.fleetItems(g.fleetItems, good);
         float rate = g.points.madeWorth(this, good, central, g);
         if (mines) {
           madePts.put(good, Float.valueOf(base));

@@ -517,7 +517,7 @@
     "card_reason_stops_domain_parts_workshop": "too few staff for both",
     "card_reason_marines_no_room": "no room for more marines",
     "card_reason_needs_resident_one": "Needs 1 more colonist",
-    "ui2_picker_note": "The Flotilla can have one of each work. Each takes %s days to build.",
+    "ui2_picker_note": "The Flotilla can have one of each work. Hover over a work to see how long it takes to build.",
     "ui2_picker_needs_fall": "Upkeep would fall to",
     "ui2_picker_needs_rise": "Upkeep would rise to",
     "ui2_picker_needs_fall_short": "Falls to",

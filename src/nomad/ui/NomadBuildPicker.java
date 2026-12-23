@@ -38,7 +38,7 @@ public final class NomadBuildPicker {
   private static final float SUM_ROW_H = 18f;
 
   public static void build(CustomPanelAPI panel, float w, float h, NomadFlotillaView view) {
-    String noteText = text("ui2_picker_note", NomadUi.i(view.shared.workBuildDays));
+    String noteText = text("ui2_picker_note");
     Upkeep.Tier now = view.sheet == null ? null : view.sheet.upkeep.tier;
     NomadNeedsTag.Common common = common(view, now);
     String once = common.sayOnce()
