@@ -467,14 +467,21 @@ public final class Production {
     if (store == null) {
       return false;
     }
+    if (t.s.ship) {
+      return Stores.shipFull(t, store, perMonth * share(t));
+    }
     float stock = t.stock(good);
     int flags = t.s.flags(good);
     boolean act = t.s.flagsAct();
-    if (act && StoreFlags.has(flags, StoreFlags.OUT)) {
+    StoreFlags.Cargo rule = StoreFlags.cargo(flags);
+    if (act && rule == StoreFlags.Cargo.OUTPUT) {
       return Stores.holdKeepsIn(t, store);
     }
     if (act && StoreFlags.has(flags, StoreFlags.SELL) && brokerageRuns(t)) {
       return wholeUnitOver(stock, store.target);
+    }
+    if (act && rule == StoreFlags.Cargo.KEEP) {
+      return Stores.keepFull(t, store);
     }
     if (act && StoreFlags.has(flags, StoreFlags.IN)) {
       return wholeUnitOver(stock, store.target);
@@ -491,8 +498,24 @@ public final class Production {
   }
 
   private static WorkStatus.Reason fullWhy(TickSheet t, String good) {
-    return t.s.flagsAct() && StoreFlags.has(t.s.flags(good), StoreFlags.OUT)
-        ? WorkStatus.Reason.HOLD_FULL : WorkStatus.Reason.OUTPUT_FULL;
+    if (t.s.ship) {
+      TickSheet.Store store = t.stores.get(good);
+      return store != null && Stores.shipHeldByRoom(t, store) ? WorkStatus.Reason.HOLD_FULL
+          : WorkStatus.Reason.OUTPUT_FULL;
+    }
+    if (!t.s.flagsAct()) {
+      return WorkStatus.Reason.OUTPUT_FULL;
+    }
+    switch (StoreFlags.cargo(t.s.flags(good))) {
+      case OUTPUT:
+        return WorkStatus.Reason.HOLD_FULL;
+      case KEEP:
+        TickSheet.Store store = t.stores.get(good);
+        return store != null && Stores.keepHeldByRoom(t, store) ? WorkStatus.Reason.HOLD_FULL
+            : WorkStatus.Reason.OUTPUT_FULL;
+      default:
+        return WorkStatus.Reason.OUTPUT_FULL;
+    }
   }
 
   private static final float ROOM_EPS = 1e-3f;
@@ -524,8 +547,7 @@ public final class Production {
   }
 
   private static boolean brokerageRuns(TickSheet t) {
-    TickSheet.WorkRun brokerage = t.runs.get(Works.BROKERAGE);
-    return brokerage != null && brokerage.def != null && brokerage.status == WorkStatus.RUNNING;
+    return Brokerage.sells(t);
   }
 
   private static float lineDraw(String workId, WorkSize.Line line, float efficiency,

@@ -100,6 +100,7 @@ public class NomadModPlugin extends BaseModPlugin {
     NomadSplitter.onGameLoad();
     nomad.campaign.NomadDedicationHeal.reconcileOnLoad();
     if (NomadFleetData.exists()) {
+      nomad.campaign.NomadGoodsMigration.run(NomadFleetData.getInstance());
       nomad.campaign.NomadManager manager = nomad.campaign.NomadManager.getInstance();
       if (manager != null) {
         manager.rescanForFlagship();

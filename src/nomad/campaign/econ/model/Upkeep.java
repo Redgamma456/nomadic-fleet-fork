@@ -56,9 +56,6 @@ public final class Upkeep {
     public float due;
     public float stock;
     public float taken;
-    // What centralised ships could give past their own needs, and what they gave this tick.
-    public float ships;
-    public float fromShips;
     public boolean off;
     public boolean covered = true;
 
@@ -155,9 +152,7 @@ public final class Upkeep {
       Float held = stock.get(line.good);
       line.stock = held == null ? 0f : Math.max(0f, held.floatValue());
       line.off = !handedOut(line.good, s.flags(line.good));
-      Float spare = s.shipSpare.get(line.good);
-      line.ships = spare == null ? 0f : Math.max(0f, spare.floatValue());
-      line.covered = !line.off && line.stock + line.ships + EPS >= line.due;
+      line.covered = !line.off && line.stock + EPS >= line.due;
     }
     r.tier = tierOf(r.food.covered, r.domestic.covered, r.luxury.covered);
     return r;
@@ -178,12 +173,6 @@ public final class Upkeep {
         }
         line.taken = Math.min(line.stock, line.due);
         t.stock.put(line.good, Float.valueOf(Math.max(0f, line.stock - line.taken)));
-        // What the store can't cover comes from the ships' spare; the glue takes it off them.
-        float rest = line.due - line.taken;
-        if (rest > EPS && line.ships > 0f) {
-          line.fromShips = Math.min(line.ships, rest);
-          t.fromShips.put(line.good, Float.valueOf(line.fromShips));
-        }
       }
     }
     t.upkeep = r;

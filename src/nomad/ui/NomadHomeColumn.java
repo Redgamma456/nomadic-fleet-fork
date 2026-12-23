@@ -63,6 +63,11 @@ public final class NomadHomeColumn {
     migrantsButton(panel, at, view);
     space(panel, at, view);
 
+    // A ship has no stores of its own since the commodities rework (#22): its rows are hidden
+    // until the Commodities tab replaces the stores panel.
+    if (view.isShip()) {
+      return at.stores.y;
+    }
     float storesUsed = NomadStoresPanel.build(sub(panel, at.stores), w, at.stores.h, view);
     return at.stores.y + storesUsed;
   }

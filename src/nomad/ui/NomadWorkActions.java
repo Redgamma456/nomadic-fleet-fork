@@ -366,12 +366,8 @@ public final class NomadWorkActions {
           if (view.work(Works.MARINE_BARRACKS) != null) {
             data.setMarinesTarget(targetAfter(view, id, p.arg(1)));
           }
-        } else if (view.sheet.stores.containsKey(id)) {
-          if (ship != null) {
-            ship.colony.setTarget(id, targetAfter(view, id, p.arg(1)));
-          } else {
-            data.setStoreTarget(id, targetAfter(view, id, p.arg(1)));
-          }
+        } else if (view.sheet.stores.containsKey(id) && ship == null) {
+          data.setStoreTarget(id, targetAfter(view, id, p.arg(1)));
         }
         if (TYPED.equals(p.arg(1))) {
           NomadTargetRow.releaseAll();
@@ -379,14 +375,9 @@ public final class NomadWorkActions {
         break;
       case FLAG: {
         int bit = flagBit(p.arg(1));
-        if (bit != 0 && view.sheet.stores.containsKey(id)) {
-          if (ship != null) {
-            int flags = ship.colony.flags(id);
-            ship.colony.setFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
-          } else {
-            int flags = data.getStoreFlags(id);
-            data.setStoreFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
-          }
+        if (bit != 0 && view.sheet.stores.containsKey(id) && ship == null) {
+          int flags = data.getStoreFlags(id);
+          data.setStoreFlags(id, StoreFlags.with(flags, bit, !StoreFlags.has(flags, bit)));
         }
         break;
       }
@@ -431,8 +422,9 @@ public final class NomadWorkActions {
   private static void fill(NomadFlotillaView view, NomadFleetData data) {
     CampaignFleetAPI fleet = NomadFlotillaView.playerFleet();
     CargoAPI yours = fleet == null ? null : fleet.getCargo();
+    // A ship has no store of its own to fill since the commodities rework (#22).
     CargoAPI hold = view.isShip() ? null : data.getFlotillaCargo();
-    if (yours == null || (hold == null && !view.isShip())) {
+    if (yours == null || hold == null) {
       return;
     }
     Map<String, Float> take = Stores.fill(view.state, view.catalog, view.rules, view.shared);
@@ -440,11 +432,7 @@ public final class NomadWorkActions {
       float units = Math.min(e.getValue().floatValue(), yours.getCommodityQuantity(e.getKey()));
       if (units > 0.001f) {
         yours.removeCommodity(e.getKey(), units);
-        if (view.isShip()) {
-          view.colony.addStock(e.getKey(), units);
-        } else {
-          hold.addCommodity(e.getKey(), units);
-        }
+        hold.addCommodity(e.getKey(), units);
       }
     }
   }

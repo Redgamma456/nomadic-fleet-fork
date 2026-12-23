@@ -1,0 +1,104 @@
+package nomad.campaign.econ.model;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import nomad.campaign.econ.Commod;
+import nomad.campaign.econ.EconConstants;
+
+// One economy tick for the whole fleet (the commodities rework, #22). The ships tick first, in
+// colony order: each draws its working stock, runs and hands over what it holds above it. The
+// stockpile in memory changes after each ship, so the next ship sees what is left. Then the
+// Flotilla ticks with the ships' output arriving in its stockpile.
+//
+// While the Flotilla sails with you, the ships draw from and hand over to the stockpile, and a
+// preview of the Flotilla first finds the goods its stockpile can't take more of (shut). While
+// it is detached or paused the ships are in cargo mode: your cargo stands in for the stockpile.
+public final class FleetRound {
+
+  public final TickSheet flotilla;
+  // The ships' sheets, in the order given.
+  public final List<TickSheet> ships;
+
+  private FleetRound(TickSheet flotilla, List<TickSheet> ships) {
+    this.flotilla = flotilla;
+    this.ships = ships;
+  }
+
+  public static FleetRound run(FlotillaState flotilla, List<FlotillaState> ships,
+      WorkCatalog catalog, Rules k, EconConstants shared) {
+    boolean inReach = flotilla.flagsAct();
+    Map<String, Stores.Outlet> shut = new LinkedHashMap<String, Stores.Outlet>();
+    if (inReach && !ships.isEmpty()) {
+      shut = shut(FlotillaTick.preview(flotilla.copy(), catalog, k, shared));
+    }
+    Map<String, Float> arriving = new LinkedHashMap<String, Float>();
+    List<TickSheet> sheets = new ArrayList<TickSheet>();
+    Map<String, Float> cargoMoved = new LinkedHashMap<String, Float>();
+    for (FlotillaState ship : ships) {
+      ship.ship = true;
+      ship.toStockpile = inReach;
+      ship.supply.clear();
+      ship.shut.clear();
+      if (inReach) {
+        ship.supply.putAll(flotilla.stock);
+        ship.shut.putAll(shut);
+      }
+      afterCargo(ship, cargoMoved);
+      TickSheet t = FlotillaTick.tick(ship, catalog, k, shared);
+      sheets.add(t);
+      if (inReach) {
+        for (Map.Entry<String, Float> e : t.drawn.entrySet()) {
+          flotilla.stock.put(e.getKey(),
+              Float.valueOf(Math.max(0f, flotilla.stock(e.getKey()) - e.getValue().floatValue())));
+        }
+        add(arriving, t.delivered);
+      }
+      add(cargoMoved, GlueRules.cargoNet(t));
+    }
+    flotilla.arriving.clear();
+    flotilla.arriving.putAll(arriving);
+    afterCargo(flotilla, cargoMoved);
+    return new FleetRound(FlotillaTick.tick(flotilla, catalog, k, shared), sheets);
+  }
+
+  // The goods a stockpile can't take more of, read from a preview of the Flotilla.
+  public static Map<String, Stores.Outlet> shut(TickSheet flotillaPreview) {
+    Map<String, Stores.Outlet> out = new LinkedHashMap<String, Stores.Outlet>();
+    for (String good : Commod.STORED) {
+      Stores.Outlet reading = Stores.outlet(flotillaPreview, good);
+      if (reading.shut()) {
+        out.put(good, reading);
+      }
+    }
+    return out;
+  }
+
+  // Cargo the ships before this one moved this tick (above 0 went to cargo).
+  private static void afterCargo(FlotillaState s, Map<String, Float> moved) {
+    for (Map.Entry<String, Float> e : moved.entrySet()) {
+      String good = e.getKey();
+      float units = e.getValue().floatValue();
+      s.cargoHeld.put(good, Float.valueOf(Math.max(0f, s.cargoHeld(good) + units)));
+      s.cargoSpare.put(good, Float.valueOf(Math.max(0f, s.cargoSpare(good) + units)));
+      if (Stores.inTanks(good)) {
+        s.fuelRoom -= units;
+      } else {
+        s.cargoRoom -= units;
+      }
+    }
+  }
+
+  private static void add(Map<String, Float> into, Map<String, Float> from) {
+    for (Map.Entry<String, Float> e : from.entrySet()) {
+      if (e.getValue() == null) {
+        continue;
+      }
+      Float had = into.get(e.getKey());
+      into.put(e.getKey(),
+          Float.valueOf((had == null ? 0f : had.floatValue()) + e.getValue().floatValue()));
+    }
+  }
+}

@@ -113,9 +113,12 @@ public final class SplitShortfall {
     s.lentPops = 0f;
     s.lentSpace = 0f;
     s.lentBerths = 0f;
-    s.shipSpare.clear();
+    s.shipsNeed.clear();
+    s.lentSaleUnits = 0f;
+    s.arriving.clear();
     s.site = siteAfter == null ? Mining.Site.NONE : siteAfter;
     s.cargoSpare.clear();
+    s.cargoHeld.clear();
     s.elapsedDays = 0f;
     return s;
   }

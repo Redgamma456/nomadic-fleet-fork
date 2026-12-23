@@ -1290,6 +1290,7 @@
     "gd_chosen": "Chosen.",
     "gd_choose": "Click to choose it.",
     "gd_orders_away": "The Flotilla is away: this order applies to the ships with you now, and to the stockpile when it is back.",
-    "gd_confirm_amount": "Set the stockpile amount for %s to %s?"
+    "gd_confirm_amount": "Set the stockpile amount for %s to %s?",
+    "gd_hist_office_retired": "The Intership Logistics Office aboard %s was retired; %s credits were refunded."
   }
 }

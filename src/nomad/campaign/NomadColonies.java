@@ -23,12 +23,14 @@ import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.EconConstants;
 import nomad.campaign.econ.NomadCapacity;
 import nomad.campaign.econ.ShellRules;
+import nomad.campaign.econ.model.Brokerage;
 import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.FlotillaState;
 import nomad.campaign.econ.model.FlotillaTick;
 import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Rules;
+import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkCatalog;
@@ -41,10 +43,13 @@ import nomad.data.NomadFleetData;
 
 // Centralised ships: a capital with room enough becomes a colony of its own, like a planet in
 // Stellaris. The hidden hullmod nomad_centralised marks the ship; its colony (NomadColony: pops,
-// stores, Works) is kept in NomadFleetData by fleet member id. A colony runs the Flotilla's own
-// tick (FlotillaTick) over a FlotillaState made from it, so upkeep, staffing, production and the
-// stores work exactly as for the Flotilla. It ticks only while its ship is in the player's fleet,
-// after the Flotilla's tick, whether the Flotilla is paused or detached or not.
+// working stock, Works) is kept in NomadFleetData by fleet member id. A colony runs the
+// Flotilla's own tick (FlotillaTick) over a FlotillaState made from it, so upkeep, staffing and
+// production work exactly as for the Flotilla. Since the commodities rework (#22) it keeps only
+// its working stock aboard: it draws that from the fleet's stockpile and hands over what it
+// makes (FleetRound), or trades with your cargo while the stockpile is out of reach. It ticks
+// only while its ship is in the player's fleet, before the Flotilla's tick, whether the Flotilla
+// is paused or detached or not.
 public final class NomadColonies {
 
   private NomadColonies() {
@@ -181,7 +186,9 @@ public final class NomadColonies {
       float elapsedDays) {
     WorkCatalog catalog = NomadModel.catalog();
     EconConstants shared = NomadEcon.constants();
+    NomadFleetData data = NomadFleetData.getOrNull();
     FlotillaState s = new FlotillaState();
+    s.ship = true;
     s.residents = c.getPops();
     s.normalOrStory = NomadSettings.isNormalOrStory();
     s.storyDifficulty = NomadSettings.isStoryDifficulty();
@@ -195,16 +202,17 @@ public final class NomadColonies {
     for (WorkState w : GlueRules.defined(c.getWorks(), catalog)) {
       s.works.add(w.copy());
     }
+    // No targets: a ship keeps its minimums. The fleet's orders apply: Hand out, and in cargo
+    // mode Take from cargo and the cargo choice.
     for (String good : Commod.STORED) {
       s.stock.put(good, Float.valueOf(c.stock(good)));
-      s.flags.put(good, Integer.valueOf(c.flags(good)));
-      float target = c.target(good);
-      if (target > 0f) {
-        s.target.put(good, Float.valueOf(target));
+      if (data != null) {
+        s.flags.put(good, Integer.valueOf(data.getStoreFlags(good)));
+        s.keep.put(good, Float.valueOf(data.getCargoKeep(good)));
       }
-      if (fleet != null) {
-        s.cargoSpare.put(good, Float.valueOf(NomadCargoShares.spareFor(NomadFleetData.getOrNull(),
-            c.getMemberId(), good, NomadModel.cargoSpare(fleet, good))));
+      if (fleet != null && fleet.getCargo() != null) {
+        s.cargoSpare.put(good, Float.valueOf(NomadModel.cargoSpare(fleet, good)));
+        s.cargoHeld.put(good, Float.valueOf(fleet.getCargo().getCommodityQuantity(good)));
       }
     }
     if (fleet != null && fleet.getCargo() != null) {
@@ -222,7 +230,6 @@ public final class NomadColonies {
           c.getWorks(), c.getPops()));
     }
     // The Flotilla's mining cache: same fleet and system, and the one the survey listener marks.
-    NomadFleetData data = NomadFleetData.getOrNull();
     // A ship's Marine Barracks trains toward the fleet's one marine target, as the Flotilla's does.
     s.marinesTarget = data == null ? Float.NaN : data.getMarinesTarget();
     s.marinesPending = c.getMarinesPending();
@@ -238,77 +245,61 @@ public final class NomadColonies {
     public float pops;
     public float space;
     public float berths;
-    // Upkeep goods past what each ship keeps for itself, which the Flotilla's upkeep may take.
-    public final Map<String, Float> spare = new LinkedHashMap<String, Float>();
+    // The ships' working stock, which the stockpile keeps for them (its minimum), and the units
+    // a month their running Brokerages sell for the Flotilla.
+    public final Map<String, Float> need = new LinkedHashMap<String, Float>();
+    public float saleUnits;
   }
 
   // Read from each ship's preview, before the Flotilla's tick; the ship's own Works and pops
-  // always come first.
+  // always come first. Called only while the Flotilla sails with the player.
   public static Lent lent(NomadFleetData data, CampaignFleetAPI fleet) {
     Lent out = new Lent();
     if (data == null || fleet == null || fleet.getFleetData() == null
         || data.getColonies().isEmpty()) {
       return out;
     }
+    WorkCatalog catalog = NomadModel.catalog();
+    Rules k = NomadModel.rules();
+    EconConstants shared = NomadEcon.constants();
     for (NomadColony c : data.getColonies().values()) {
       FleetMemberAPI m = member(fleet, c.getMemberId());
       if (m == null) {
         continue;
       }
-      TickSheet t = plainPreview(c, m, fleet);
+      FlotillaState s = reach(snapshot(c, m, fleet, 0f), data);
+      TickSheet t = FlotillaTick.preview(s.copy(), catalog, k, shared);
       float lentPops = Math.max(0f, t.residents - t.working);
       out.pops += lentPops;
       out.space += t.spaceFree();
       out.berths += Math.max(0f, t.berths - t.residents);
-      for (String good : Upkeep.GOODS) {
-        float spare = spare(c, t, lentPops, good);
-        if (spare > 0f) {
-          Float had = out.spare.get(good);
-          out.spare.put(good, Float.valueOf((had == null ? 0f : had.floatValue()) + spare));
+      s.lentOut = lentPops;
+      for (Map.Entry<String, Float> e : Stores.minTargets(s, catalog, k, shared).entrySet()) {
+        if (e.getValue().floatValue() > 0f) {
+          Float had = out.need.get(e.getKey());
+          out.need.put(e.getKey(),
+              Float.valueOf((had == null ? 0f : had.floatValue()) + e.getValue().floatValue()));
         }
+      }
+      if (Brokerage.runs(t)) {
+        out.saleUnits += Brokerage.unitsPerMonth(t.run(Works.BROKERAGE).def, t.efficiency);
       }
     }
     return out;
   }
 
-  // What a ship can give of an upkeep good: its stock past the larger of its store target and a
-  // month of its own pops' upkeep (Marcus: only above target, so a ship never starves itself).
-  private static float spare(NomadColony c, TickSheet t, float lentPops, String good) {
-    float own = Upkeep.perMonth(good, Math.max(0f, t.residents - lentPops),
-        t.requirementFactor(), t.k);
-    return Math.max(0f, c.stock(good) - Math.max(c.target(good), own));
-  }
-
-  // The Flotilla's upkeep took these goods from the ships' spare: take them off the ships'
-  // stores, ship by ship, each no further than its spare. Before the ships' own ticks.
-  public static void takeForFlotilla(NomadFleetData data, CampaignFleetAPI fleet,
-      Map<String, Float> taken) {
-    if (data == null || fleet == null || fleet.getFleetData() == null || taken.isEmpty()) {
-      return;
-    }
-    Map<String, Float> left = new LinkedHashMap<String, Float>(taken);
-    for (NomadColony c : data.getColonies().values()) {
-      FleetMemberAPI m = member(fleet, c.getMemberId());
-      if (m == null) {
-        continue;
-      }
-      TickSheet t = plainPreview(c, m, fleet);
-      float lentPops = Math.max(0f, t.residents - t.working);
-      for (Map.Entry<String, Float> e : left.entrySet()) {
-        float give = Math.min(e.getValue().floatValue(), spare(c, t, lentPops, e.getKey()));
-        if (give > 0f) {
-          c.addStock(e.getKey(), -give);
-          e.setValue(Float.valueOf(e.getValue().floatValue() - give));
-        }
+  // A ship's preview draws from the stockpile while the Flotilla sails with you; otherwise it
+  // is in cargo mode.
+  private static FlotillaState reach(FlotillaState s, NomadFleetData data) {
+    s.toStockpile = data != null && flotillaWithPlayer();
+    if (s.toStockpile) {
+      CargoAPI stockpile = data.getFlotillaCargo();
+      for (String good : Commod.STORED) {
+        s.supply.put(good, Float.valueOf(
+            stockpile.getCommodityQuantity(good) + data.getStorageRemainder(good)));
       }
     }
-    data.markChanged();
-  }
-
-  // A ship's preview as it stands, without its lending marked.
-  private static TickSheet plainPreview(NomadColony c, FleetMemberAPI m, CampaignFleetAPI fleet) {
-    return FlotillaTick.preview(snapshot(c, m, fleet, 0f), NomadModel.catalog(),
-        NomadModel.rules(), NomadEcon.constants());
+    return s;
   }
 
   // While the Flotilla sails with the player, a ship lends it its free pops and the Flotilla
@@ -323,35 +314,75 @@ public final class NomadColonies {
   }
 
   public static TickSheet preview(NomadColony c, FleetMemberAPI m) {
-    CampaignFleetAPI fleet = playerFleet();
-    return FlotillaTick.preview(lending(snapshot(c, m, fleet, 0f)), NomadModel.catalog(),
-        NomadModel.rules(), NomadEcon.constants());
+    return preview(c, m, null);
   }
 
-  // Called from the economy tick, after the Flotilla's own tick.
-  public static void tickAll(NomadFleetData data) {
+  // A ship's preview, given the goods the Flotilla's preview reads as shut (FleetRound.shut), so
+  // its lines stop as they would in the tick. Its lending is read without them, as lent() and the
+  // tick read it.
+  public static TickSheet preview(NomadColony c, FleetMemberAPI m,
+      Map<String, Stores.Outlet> shut) {
+    CampaignFleetAPI fleet = playerFleet();
+    FlotillaState s = lending(reach(snapshot(c, m, fleet, 0f), NomadFleetData.getOrNull()));
+    if (shut != null && s.toStockpile) {
+      s.shut.putAll(shut);
+    }
+    return FlotillaTick.preview(s, NomadModel.catalog(), NomadModel.rules(),
+        NomadEcon.constants());
+  }
+
+  // A ship that ticks in this round: its colony, its fleet member and its state.
+  public static final class Aboard {
+    public final NomadColony colony;
+    public final FleetMemberAPI member;
+    public final FlotillaState state;
+
+    Aboard(NomadColony colony, FleetMemberAPI member, FlotillaState state) {
+      this.colony = colony;
+      this.member = member;
+      this.state = state;
+    }
+  }
+
+  // Called from the economy tick, before the round: the hullmod marks, and the state of each
+  // centralised ship in the player's fleet, in colony order. FleetRound sets where it draws.
+  public static List<Aboard> forRound(NomadFleetData data) {
+    List<Aboard> out = new ArrayList<Aboard>();
     CampaignFleetAPI fleet = playerFleet();
     if (data == null || fleet == null || fleet.getFleetData() == null) {
-      return;
+      return out;
     }
     keepMarks(data, fleet);
-    if (data.getColonies().isEmpty()) {
-      return;
-    }
-    long now = Global.getSector().getClock().getTimestamp();
-    WorkCatalog catalog = NomadModel.catalog();
-    Rules k = NomadModel.rules();
-    EconConstants shared = NomadEcon.constants();
     for (NomadColony c : new ArrayList<NomadColony>(data.getColonies().values())) {
       FleetMemberAPI m = member(fleet, c.getMemberId());
       if (m == null) {
         continue;
       }
       c.setShipName(m.getShipName());
-      TickSheet sheet = FlotillaTick.tick(lending(snapshot(c, m, fleet, elapsedDays(c))), catalog,
-          k, shared);
-      apply(c, sheet, fleet);
-      c.setLastTickTimestamp(now);
+      out.add(new Aboard(c, m, lending(reach(snapshot(c, m, fleet, elapsedDays(c)), data))));
+    }
+    return out;
+  }
+
+  public static List<FlotillaState> states(List<Aboard> ships) {
+    List<FlotillaState> out = new ArrayList<FlotillaState>();
+    for (Aboard a : ships) {
+      out.add(a.state);
+    }
+    return out;
+  }
+
+  // After the round: each ship's sheet, in the order of forRound.
+  public static void applyRound(NomadFleetData data, List<Aboard> ships, List<TickSheet> sheets) {
+    if (ships.isEmpty()) {
+      return;
+    }
+    CampaignFleetAPI fleet = playerFleet();
+    long now = Global.getSector().getClock().getTimestamp();
+    for (int i = 0; i < ships.size() && i < sheets.size(); i++) {
+      Aboard a = ships.get(i);
+      apply(data, a.colony, sheets.get(i), fleet);
+      a.colony.setLastTickTimestamp(now);
     }
     data.markChanged();
   }
@@ -363,7 +394,10 @@ public final class NomadColonies {
         NomadModel.ticksPerMonth());
   }
 
-  private static void apply(NomadColony c, TickSheet sheet, CampaignFleetAPI fleet) {
+  // The stockpile's side (what the ship drew, what it handed over) is in the Flotilla's sheet.
+  // Cargo moves here are a ship's own: cargo mode draws and hand-overs, and Space spill.
+  private static void apply(NomadFleetData data, NomadColony c, TickSheet sheet,
+      CampaignFleetAPI fleet) {
     c.setPops(sheet.residents);
     c.setWorks(ShellRules.withDormant(sheet.works,
         ShellRules.dormant(c.getWorks(), sheet.catalog, WorkCatalogTable.named())));
@@ -371,8 +405,7 @@ public final class NomadColonies {
     c.setLastUpkeepTier(sheet.upkeep.tier.key);
     c.setLastHoldFull(sheet.cargoFull, sheet.fuelFull);
     NomadModel.moveCargo(fleet.getCargo(), GlueRules.cargoNet(sheet));
-    NomadCargoShares.record(NomadFleetData.getOrNull(), c.getMemberId(), sheet.toCargo,
-        sheet.fromCargo);
+    data.addMonthMoves(sheet.toCargo, sheet.fromCargo, sheet.sold, sheet.cargoSold);
     for (Map.Entry<String, Float> e : GlueRules.creditUpkeep(sheet).entrySet()) {
       NomadModel.payUpkeep(UPKEEP_ROW_PREFIX + c.getMemberId() + "_" + e.getKey(),
           NomadStrings.get("nomad_central", "ct_income_row", c.getShipName(),
@@ -412,9 +445,6 @@ public final class NomadColonies {
   public static void monthEnd(NomadFleetData data) {
     if (data == null || (data.getColonies().isEmpty() && data.getCarriedWorks().isEmpty())) {
       return;
-    }
-    for (NomadColony c : data.getColonies().values()) {
-      c.resetOfficeMoved();
     }
     Set<String> live = null;
     for (String memberId : new ArrayList<String>(data.getCarriedWorks().keySet())) {

@@ -48,8 +48,23 @@ public final class Brokerage {
     return run.status == WorkStatus.RUNNING;
   }
 
+  // Units a month the Flotilla's sell steps may sell: its own Brokerage while it runs, plus the
+  // units the ships' Brokerages pool with it.
+  public static float unitsPerMonth(TickSheet t) {
+    if (t.s.paused) {
+      return 0f;
+    }
+    float own = runs(t) ? unitsPerMonth(t.run(Works.BROKERAGE).def, t.efficiency) : 0f;
+    return own + (t.s.detached ? 0f : Math.max(0f, t.s.lentSaleUnits));
+  }
+
+  // A Brokerage, own or lent, sells for the Flotilla this tick.
+  public static boolean sells(TickSheet t) {
+    return unitsPerMonth(t) > 0f;
+  }
+
   public static float capacity(TickSheet t) {
-    return runs(t) ? unitsPerMonth(t.run(Works.BROKERAGE).def, t.efficiency) * t.stepFrac : 0f;
+    return unitsPerMonth(t) * t.stepFrac;
   }
 
   static void pay(TickSheet t) {
@@ -117,6 +132,7 @@ public final class Brokerage {
       if (taken > 0f) {
         Stores.add(t.soldFromCargo, good, taken);
       }
+      Stores.add(t.cargoSold, good, units);
       t.saleCredits += units * price;
       capacity -= units;
     }

@@ -34,9 +34,13 @@ public final class FlotillaTick {
     }
     n.stock.clear();
     n.stock.putAll(t.stock);
+    // The ships' output arrived this tick; the next round sets its own.
+    n.arriving.clear();
     for (Map.Entry<String, Float> e : GlueRules.cargoNet(t).entrySet()) {
       n.cargoSpare.put(e.getKey(),
           Float.valueOf(Math.max(0f, s.cargoSpare(e.getKey()) + e.getValue().floatValue())));
+      n.cargoHeld.put(e.getKey(),
+          Float.valueOf(Math.max(0f, s.cargoHeld(e.getKey()) + e.getValue().floatValue())));
       if (Stores.inTanks(e.getKey())) {
         n.fuelRoom -= e.getValue().floatValue();
       } else {
@@ -95,7 +99,9 @@ public final class FlotillaTick {
     Prereqs.settle(t);
     Residents.enforceBerths(t);
     Stores.minTargets(t);
+    Stores.draw(t);
     Capacity.fit(t);
+    Stores.arrive(t);
     Roster.settle(t);
     t.requirement = Requirement.read(t.works, t.s.installedItems(), t.catalog, t.k);
     Upkeep.settle(t);
@@ -104,9 +110,11 @@ public final class FlotillaTick {
     Staffing.assign(t);
     for (float days : subTicks) {
       t.stepFrac = days / 30f;
+      Stores.draw(t);
       Production.run(t);
       Stores.settle(t);
     }
+    Stores.deliver(t);
     Stores.closeHold(t);
     Detached.upkeep(t);
     Residents.settle(t);
