@@ -11,7 +11,7 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 
 import nomad.NomadStrings;
 import nomad.campaign.NomadColonies;
-import nomad.campaign.NomadSettings;
+import nomad.campaign.NomadModel;
 import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.model.Brokerage;
 import nomad.campaign.econ.model.FleetRound;
@@ -236,14 +236,7 @@ final class NomadGoodsView {
   }
 
   float reserve(String good) {
-    if (Commod.SUPPLIES.equals(good)) {
-      return suppliesPerMonth / 30f
-          * NomadSettings.getFloat("nomad_autotransfer_reserve_days_supplies", 30f);
-    }
-    if (Commod.FUEL.equals(good)) {
-      return fuelPerLightYear * NomadSettings.getFloat("nomad_autotransfer_reserve_ly_fuel", 10f);
-    }
-    return 0f;
+    return NomadModel.cargoReserve(NomadFlotillaView.playerFleet(), good);
   }
 
   private Row row(String good, CargoAPI cargo) {
