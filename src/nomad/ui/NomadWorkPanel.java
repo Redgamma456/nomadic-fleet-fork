@@ -138,9 +138,7 @@ public final class NomadWorkPanel {
     float buttonW = NomadWorkCardModel.orderButtonW(w);
     TooltipMakerAPI el = NomadCell.element(panel, buttonW, NomadWorkCardModel.BUTTON_H);
     boolean enabled = view.live && q.allowed();
-    String face = target != null
-        ? NomadText.fit(NomadStrings.get("nomad_flotilla", "screen_verb_tier",
-            view.workName(target)), NomadWorkCardModel.orderFaceBox(w), NomadUi.BUTTON)
+    String face = target != null ? tierFace(view.workName(target), w)
         : NomadStrings.get("nomad_flotilla", NomadWorkCardModel.orderFaceKey(row, remoteStop));
     ButtonAPI b = el.addButton(face, NomadWorkActions.id(verb, args),
         !enabled ? NomadUi.gray() : row == Row.SCRAP ? NomadUi.warn() : NomadUi.base(),
@@ -323,6 +321,17 @@ public final class NomadWorkPanel {
         NomadUi.gray(), NomadUi.dark(), Alignment.MID, CutStyle.C2_MENU, inner,
         NomadWorkCardModel.BUTTON_H, 0f);
     NomadCell.place(panel, el, PAD_X, y);
+  }
+
+  // "Upgrade to <tier>", or "To <tier>" when the long form doesn't fit the button.
+  private static String tierFace(String name, float w) {
+    float box = NomadWorkCardModel.orderFaceBox(w);
+    String full = NomadStrings.get("nomad_flotilla", "screen_verb_tier", name);
+    if (NomadText.need(full, NomadUi.BUTTON) <= box) {
+      return full;
+    }
+    return NomadText.fit(NomadStrings.get("nomad_flotilla", "screen_verb_tier_short", name), box,
+        NomadUi.BUTTON);
   }
 
   // The tier a tier row upgrades to (#28), or null on any other row.
