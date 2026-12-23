@@ -1120,6 +1120,7 @@
     "gd_word_hand_out": "Hand out",
     "gd_out_empty": "empty in %s days",
     "gd_out_full_in": "full in %s days",
+    "gd_out_full": "full",
     "gd_out_sold": "full, sold",
     "gd_out_to_cargo": "full, to cargo",
     "gd_out_cargo_full": "full, cargo full",

@@ -263,20 +263,14 @@ final class NomadGoodsView {
     r.cargo = cargo == null ? 0f
         : Commod.FUEL.equals(good) ? cargo.getFuel() : cargo.getCommodityQuantity(good);
 
-    GoodsFigures.Good g = GoodsFigures.of(good, f, sheets);
+    // The standing sheet while paused; the live state says whether the stockpile stands still.
+    GoodsFigures.Good g = GoodsFigures.of(good, f, sheets, flotilla.state.paused);
     r.made = g.made;
     r.used = g.used;
     r.net = g.net;
     r.outlet = g.outlet;
-    GoodsFigures.Outlook outlook = g.outlook;
-    if (flotilla.paused) {
-      // The standing sheet reads the orders as if they acted; while paused nothing leaves, so
-      // no word says where the surplus goes.
-      outlook = GoodsFigures.outlook(g.stockpileNet, g.stockpile, g.amount, null, g.idleShort(),
-          g.idleFull(), g.made > SMALL || g.used > SMALL);
-    }
-    r.outlook = outlookText(outlook, good);
-    r.outlookLevel = outlook.level;
+    r.outlook = outlookText(g.outlook, good);
+    r.outlookLevel = g.outlook.level;
 
     flotillaLines(r, g);
     boolean shipWorks = false;
@@ -304,7 +298,8 @@ final class NomadGoodsView {
       case EMPTY:
         return text("gd_out_empty", Integer.toString(o.n));
       case FULL_IN:
-        return text("gd_out_full_in", Integer.toString(o.n));
+        // n 0: at or past the amount while nothing takes the surplus (a detached farm runs on).
+        return o.n == 0 ? text("gd_out_full") : text("gd_out_full_in", Integer.toString(o.n));
       case SOLD:
         return text("gd_out_sold");
       case TO_CARGO:
