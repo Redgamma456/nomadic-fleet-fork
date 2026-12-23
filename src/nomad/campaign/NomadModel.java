@@ -181,7 +181,8 @@ public final class NomadModel {
         s.target.put(good, Float.valueOf(target));
       }
       if (attached) {
-        s.cargoSpare.put(good, Float.valueOf(cargoSpare(carrier, good)));
+        s.cargoSpare.put(good, Float.valueOf(NomadCargoShares.spareFor(data,
+            NomadCargoShares.FLOTILLA, good, cargoSpare(carrier, good))));
       }
     }
     if (attached) {
@@ -299,9 +300,14 @@ public final class NomadModel {
       boolean attached = !s.detached && carrier != null && carrier.isPlayerFleet();
       if (attached) {
         moveCargo(carrier.getCargo(), GlueRules.cargoNet(sheet));
+        NomadCargoShares.record(data, NomadCargoShares.FLOTILLA, sheet.toCargo, sheet.fromCargo);
         NomadColonies.takeForFlotilla(data, carrier, sheet.fromShips);
       }
       payCredits(sheet);
+      for (Map.Entry<String, Float> e : GlueRules.creditUpkeep(sheet).entrySet()) {
+        payUpkeep(WORK_NODE_PREFIX + "upkeep_" + e.getKey(), workName(e.getKey(), sheet.catalog),
+            e.getValue().floatValue());
+      }
       sendMarines(data, sheet, attached ? carrier.getCargo() : null);
       writeStores(data, sheet.stock);
       data.addFoundryPoints(sheet.foundryPoints);
@@ -390,6 +396,27 @@ public final class NomadModel {
     parent.custom = INCOME_NODE;
     parent.icon = icon("nomad_credits");
     return parent;
+  }
+
+  // A monthly cost, settled with the month's report like the income rows.
+  public static void payUpkeep(String rowId, String name, float credits) {
+    if (!(credits > 0f)) {
+      return;
+    }
+    MonthlyReport report = SharedData.getData().getCurrentReport();
+    MonthlyReport.FDNode row = report.getNode(incomeParent(report), rowId);
+    row.name = name;
+    row.custom = rowId;
+    row.icon = icon("nomad_credits");
+    row.upkeep += credits;
+  }
+
+  // Adds units (or takes them, below 0) to one good in the Flotilla's store.
+  public static void changeStore(NomadFleetData data, String good, float units) {
+    float now = data.getFlotillaCargo().getCommodityQuantity(good) + data.getStorageRemainder(good);
+    Map<String, Float> one = new LinkedHashMap<String, Float>();
+    one.put(good, Float.valueOf(Math.max(0f, now + units)));
+    writeStores(data, one);
   }
 
   public static void payIncome(String rowId, String name, float credits) {

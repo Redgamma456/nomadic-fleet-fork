@@ -14,6 +14,26 @@ public final class GlueRules {
 
   public static final float EPS = 1e-3f;
 
+  // Credits each Work with an upkeep_credits param costs this tick: its share of the month while
+  // built and not mothballed, running or idle.
+  public static Map<String, Float> creditUpkeep(TickSheet t) {
+    Map<String, Float> out = new LinkedHashMap<String, Float>();
+    if (t.preview || !(t.monthFrac > 0f)) {
+      return out;
+    }
+    for (WorkState w : t.works) {
+      if (w == null || w.id == null || !w.isBuilt() || w.mothballed) {
+        continue;
+      }
+      WorkSize row = t.catalog.size(w.id, w.size);
+      float perMonth = row == null ? 0f : row.param(Works.PARAM_UPKEEP_CREDITS, 0f);
+      if (perMonth > 0f) {
+        out.put(w.id, Float.valueOf(perMonth * t.monthFrac));
+      }
+    }
+    return out;
+  }
+
   public static float spare(float held, float reserve) {
     return Math.max(0f, held - Math.max(0f, reserve));
   }

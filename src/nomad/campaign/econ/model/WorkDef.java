@@ -74,6 +74,13 @@ public final class WorkDef {
 
   public static final String PARAM_CENTRAL = "central";
 
+  // Built only on a centralised ship (params ship_only:1); the Flotilla's build list leaves it out.
+  public boolean isShipOnly() {
+    return sizes.length > 0 && sizes[0].param(PARAM_SHIP_ONLY, 0f) > 0f;
+  }
+
+  public static final String PARAM_SHIP_ONLY = "ship_only";
+
   public boolean isProduction() {
     for (WorkSize s : sizes) {
       if (!s.makes.isEmpty() || !s.uses.isEmpty()) {

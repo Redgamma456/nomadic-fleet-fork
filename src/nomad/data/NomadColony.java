@@ -23,6 +23,8 @@ public class NomadColony {
   private Map<String, Integer> flags;
   // Marines in training on the ship's Barracks (part of a marine). Absent in older saves: 0.
   private float marinesPending;
+  // Units this ship's Logistics Office moved this month (reset at month end).
+  private float officeMoved;
   private List<WorkState> works;
   private int workOrderSeq;
   private String lastUpkeepTier;
@@ -106,6 +108,18 @@ public class NomadColony {
       flags = new LinkedHashMap<String, Integer>();
     }
     flags.put(good, Integer.valueOf(value));
+  }
+
+  public float getOfficeMoved() {
+    return officeMoved;
+  }
+
+  public void addOfficeMoved(float units) {
+    officeMoved = Math.max(0f, officeMoved + units);
+  }
+
+  public void resetOfficeMoved() {
+    officeMoved = 0f;
   }
 
   public float getMarinesPending() {

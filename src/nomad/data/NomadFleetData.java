@@ -254,6 +254,26 @@ public class NomadFleetData {
 
   private Map<String, Float> storageRemainder;
 
+  // Per store id ("flotilla" or a centralised ship's member id) and good: how much of the
+  // fleet's cargo that store sent Out (CargoShares). With the cargo seen after the last tick's
+  // moves, so the fleet's use since then can be counted against the shares first.
+  private Map<String, Map<String, Float>> cargoShares;
+  private Map<String, Float> lastCargo;
+
+  public Map<String, Map<String, Float>> getCargoShares() {
+    if (cargoShares == null) {
+      cargoShares = new LinkedHashMap<String, Map<String, Float>>();
+    }
+    return cargoShares;
+  }
+
+  public Map<String, Float> getLastCargo() {
+    if (lastCargo == null) {
+      lastCargo = new LinkedHashMap<String, Float>();
+    }
+    return lastCargo;
+  }
+
   public float getStorageRemainder(String c) {
     if (storageRemainder == null) {
       return 0f;

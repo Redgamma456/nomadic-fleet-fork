@@ -55,6 +55,7 @@ public final class NomadColonies {
   public static final float ELIGIBLE_AT = 2000f;
 
   private static final String INCOME_ROW_PREFIX = "node_id_nomad_colony_";
+  private static final String UPKEEP_ROW_PREFIX = "node_id_nomad_colony_upkeep_";
   // Hullmods left out of the eligibility figure: Nomad's own capacity changes.
   private static final String[] OWN_IDS = { NomadManager.FLAGSHIP_HULLMOD_ID,
       NomadManager.MEMBER_HULLMOD_ID, HULLMOD_ID };
@@ -202,7 +203,8 @@ public final class NomadColonies {
         s.target.put(good, Float.valueOf(target));
       }
       if (fleet != null) {
-        s.cargoSpare.put(good, Float.valueOf(NomadModel.cargoSpare(fleet, good)));
+        s.cargoSpare.put(good, Float.valueOf(NomadCargoShares.spareFor(NomadFleetData.getOrNull(),
+            c.getMemberId(), good, NomadModel.cargoSpare(fleet, good))));
       }
     }
     if (fleet != null && fleet.getCargo() != null) {
@@ -369,6 +371,14 @@ public final class NomadColonies {
     c.setLastUpkeepTier(sheet.upkeep.tier.key);
     c.setLastHoldFull(sheet.cargoFull, sheet.fuelFull);
     NomadModel.moveCargo(fleet.getCargo(), GlueRules.cargoNet(sheet));
+    NomadCargoShares.record(NomadFleetData.getOrNull(), c.getMemberId(), sheet.toCargo,
+        sheet.fromCargo);
+    for (Map.Entry<String, Float> e : GlueRules.creditUpkeep(sheet).entrySet()) {
+      NomadModel.payUpkeep(UPKEEP_ROW_PREFIX + c.getMemberId() + "_" + e.getKey(),
+          NomadStrings.get("nomad_central", "ct_income_row", c.getShipName(),
+              NomadModel.workName(e.getKey(), sheet.catalog)),
+          e.getValue().floatValue());
+    }
     int marines = Marines.finished(c.getMarinesPending(), sheet.marinesMade);
     c.setMarinesPending(Marines.stillTraining(c.getMarinesPending(), sheet.marinesMade));
     if (marines > 0) {
@@ -402,6 +412,9 @@ public final class NomadColonies {
   public static void monthEnd(NomadFleetData data) {
     if (data == null || (data.getColonies().isEmpty() && data.getCarriedWorks().isEmpty())) {
       return;
+    }
+    for (NomadColony c : data.getColonies().values()) {
+      c.resetOfficeMoved();
     }
     Set<String> live = null;
     for (String memberId : new ArrayList<String>(data.getCarriedWorks().keySet())) {

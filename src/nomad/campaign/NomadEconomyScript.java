@@ -37,9 +37,14 @@ public class NomadEconomyScript implements EconomyTickListener {
 
     NomadIntel.ensureExists(data);
 
+    // The fleet's use of cargo since the last tick comes off the stores' shares first; then the
+    // Logistics Offices move goods between stores, before any store ticks.
+    NomadCargoShares.beforeTick(data, NomadColonies.playerFleet());
+    NomadLogistics.run(data);
     TickSheet sheet = NomadModel.economyTick(data);
     afterTick(data, sheet, NomadModel.flotillaFleet());
     NomadColonies.tickAll(data);
+    NomadCargoShares.afterTick(data, NomadColonies.playerFleet());
   }
 
   private static void afterTick(NomadFleetData data, TickSheet sheet, CampaignFleetAPI fleet) {

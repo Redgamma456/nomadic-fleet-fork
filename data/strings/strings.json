@@ -283,6 +283,8 @@
     "hover_brokerage_now": "At %s global efficiency: %s x %s = %s a month, and it sells up to %s units.",
     "hover_brokerage_now_yield": "At %s global efficiency: %s x %s x %s yield = %s a month, and it sells up to %s units.",
     "hover_param_survey_mult": "Survey costs",
+    "hover_param_transfer_units": "Transfers a month",
+    "hover_param_upkeep_credits": "Upkeep a month",
     "hover_param_detected_mult": "Detected-at range",
     "hover_param_sensor_pct": "Sensor range",
     "hover_param_reveal_ly": "Reveal range (ly)",
@@ -314,6 +316,7 @@
     "hover_picker_col_needs": "Upkeep a month",
     "hover_picker_build_tip": "Build the %s at size 1: %s, %s.",
     "hover_desc_hydroponic_farm": "Grows Food. It needs no inputs. It works at no less than 100% efficiency, even in a shortage, so a food shortage can't cut the food that ends it.",
+    "hover_desc_intership_logistics_office": "Built only on a centralised ship. Moves goods between this ship's stores, the Flotilla's and other centralised ships', both ways, up to its monthly limit for all goods together: a store below its target with In takes from stores above their target with Out. Without an office, cargo no longer carries one store's goods to another. It costs credits each month while built and not mothballed.",
     "hover_desc_domestic_goods_plant": "Makes Domestic Goods from Organics.",
     "hover_desc_supplies_factory": "Makes Supplies from Metals and Transplutonics.",
     "hover_desc_luxury_goods_factory": "Makes Luxury Goods from Domestic Goods.",
@@ -582,6 +585,7 @@
   "nomad_works": {
     "wk_name_basic_needs": "Upkeep",
     "wk_name_hydroponic_farm": "Hydroponic Farm",
+    "wk_name_intership_logistics_office": "Intership Logistics Office",
     "wk_name_domestic_goods_plant": "Domestic Goods Plant",
     "wk_name_supplies_factory": "Supplies Factory",
     "wk_name_luxury_goods_factory": "Luxury Goods Factory",
@@ -1114,6 +1118,7 @@
     "ct_upkeep_tip_lent": "This counts the %s pops centralised ships lend: the Flotilla pays their upkeep, not their ship.",
     "ct_upkeep_tip_lent_out": "This leaves out the %s pops this ship lends the Flotilla: the Flotilla pays their upkeep.",
     "ct_upkeep_tip_ships": "%s: centralised ships can give %s more from their stores, past their targets and a month of their own upkeep.",
+    "ct_office_moved": "Moved %s of %s this month",
     "ct_berths_tip_lent": "Centralised ships lend %s of their free Housing, the Housing their own pops don't use. Flotilla pops living there are still the Flotilla's.",
     "ct_space_tip_carried": "Works carried by ships that are not centralised hold %s of the Space those ships give."
   }

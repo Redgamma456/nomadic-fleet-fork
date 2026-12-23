@@ -21,6 +21,7 @@ import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkSize;
+import nomad.campaign.econ.model.Works;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.WorkStatus;
 import nomad.campaign.works.WorkInfo;
@@ -281,6 +282,9 @@ public final class NomadWorkCard {
     boolean live = state != null && run != null && state.size == size
         && NomadWorkCardModel.works(view.cardState(workId).shown);
     if (!def.isProduction()) {
+      if (live && view.isShip() && Works.INTERSHIP_LOGISTICS_OFFICE.equals(workId)) {
+        return officeLine(panel, x, y, w, view, row);
+      }
       return effect(panel, x, y, w, row, live);
     }
 
@@ -378,6 +382,20 @@ public final class NomadWorkCard {
   }
 
   private static final float LINE_TIP_W = 360f;
+
+  // A running Logistics Office on a ship: what it moved this month against its limit.
+  private static boolean officeLine(CustomPanelAPI panel, float x, float y, float w,
+      NomadFlotillaView view, WorkSize row) {
+    String moved = NomadHomeFigures.whole(view.colony.getOfficeMoved());
+    String limit = NomadHomeFigures.whole(row.param(Works.PARAM_TRANSFER_UNITS, 0f));
+    String text = NomadText.fit(NomadCentralTab.text("ct_office_moved", moved, limit), w,
+        NomadUi.PARA);
+    LabelAPI l = NomadCell.box(panel, x, y, w, NomadWorkCardModel.LINE_H, text, NomadUi.text(),
+        Alignment.TL, 0f);
+    l.setHighlight(moved, limit);
+    l.setHighlightColor(NomadUi.hl());
+    return true;
+  }
 
   private static boolean effect(CustomPanelAPI panel, float x, float y, float w, WorkSize row,
       boolean live) {

@@ -113,7 +113,7 @@ public final class NomadFlotillaView {
     this.foundryQueuePaused = !data.getAutoforgeQueue().isEmpty() && NomadAutoforge.isPaused();
 
     this.works = inCardOrder(sheet);
-    this.unbuilt = unbuiltWorks(sheet);
+    this.unbuilt = unbuiltWorks(sheet, colony != null);
     this.selected = selected != null && sheet.work(selected) != null ? selected : null;
     this.picking = picking && !unbuilt.isEmpty();
   }
@@ -219,10 +219,11 @@ public final class NomadFlotillaView {
     return st.good == null ? null : NomadWorkHover.goodName(st.good);
   }
 
-  private static List<WorkDef> unbuiltWorks(TickSheet sheet) {
+  private static List<WorkDef> unbuiltWorks(TickSheet sheet, boolean ship) {
     List<WorkDef> out = new ArrayList<WorkDef>();
     for (WorkDef def : sheet.catalog.works()) {
-      if (sheet.work(def.id) == null && !def.isUnique() && !def.isCentralIndustry()) {
+      if (sheet.work(def.id) == null && !def.isUnique() && !def.isCentralIndustry()
+          && (ship || !def.isShipOnly())) {
         out.add(def);
       }
     }

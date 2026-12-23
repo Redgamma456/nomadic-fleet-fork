@@ -211,7 +211,7 @@ public final class NomadWorkHoverRows {
       new LinkedHashSet<String>(Arrays.asList("insure_frac")));
 
   private static final Set<String> CREDIT_PARAMS = Collections.unmodifiableSet(
-      new LinkedHashSet<String>(Arrays.asList("credits_per_month")));
+      new LinkedHashSet<String>(Arrays.asList("credits_per_month", Works.PARAM_UPKEEP_CREDITS)));
 
   public static List<Row> rows(WorkDef def) {
     return rows(def, false);
@@ -258,7 +258,8 @@ public final class NomadWorkHoverRows {
     }
     for (String name : params) {
       if (NEEDS_PARAMS.contains(name) || WorkDef.PARAM_UNIQUE.equals(name)
-          || WorkDef.PARAM_CENTRAL.equals(name)) {
+          || WorkDef.PARAM_CENTRAL.equals(name) || WorkDef.PARAM_SHIP_ONLY.equals(name)
+          || Works.PARAM_MIN_EFFICIENCY.equals(name)) {
         continue;
       }
       float[] v = new float[n];
