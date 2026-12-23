@@ -187,7 +187,7 @@
     "panels_source_normal_difficulty": "Normal",
     "panels_source_story_difficulty": "Story",
     "panels_eff_title": "Global efficiency",
-    "panels_stores_title": "Stores",
+    "panels_stores_title": "Stockpiles",
     "panels_stores_space": "Stores reserve %s Space",
     "panels_fill_tip_takes": "This would move from your cargo:",
     "panels_fill_tip_line": "%s %s",
