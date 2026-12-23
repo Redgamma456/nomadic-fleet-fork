@@ -249,6 +249,10 @@ public final class NomadGoodsTab {
           NomadPanelFigures.heads(view.cargoMax)) + "  \u00b7  "
           + NomadGoodsView.text("gd_fuel_line", NomadPanelFigures.heads(view.fuel),
               NomadPanelFigures.heads(view.fuelMax));
+      if (view.brokerUnits > 0f || view.brokerSold >= 0.5f) {
+        state += "  \u00b7  " + NomadGoodsView.text("gd_broker_line",
+            NomadPanelFigures.heads(view.brokerSold), NomadPanelFigures.heads(view.brokerUnits));
+      }
       stateColor = NomadUi.text();
       figures = true;
     }
@@ -489,7 +493,7 @@ public final class NomadGoodsTab {
 
     float box = Cols.STOCK_W - 2f * CELL_PAD;
     TooltipMakerAPI amounts = NomadCell.element(own, box, TEXT_H);
-    LabelAPI figures = amounts.addPara(NomadStrings.get("nomad_flotilla", "panels_store_amounts"),
+    LabelAPI figures = amounts.addPara(NomadGoodsView.text("gd_stock_amounts"),
         0f, new Color[] { r.unused ? NomadUi.gray() : NomadUi.hl(),
             r.cut ? NomadUi.warn() : r.unused ? NomadUi.gray() : NomadUi.hl() },
         NomadPanelFigures.heads(NomadPanelFigures.shownStock(r.stock, r.amount, r.min)),
@@ -536,8 +540,14 @@ public final class NomadGoodsTab {
 
   private static String cargoText(NomadGoodsView.Row r) {
     String held = NomadPanelFigures.heads(r.cargo);
-    return r.outputs() ? NomadGoodsView.text("gd_cargo_output", held)
-        : NomadGoodsView.text("gd_cargo_none", held);
+    switch (r.cargoRule()) {
+      case OUTPUT:
+        return NomadGoodsView.text("gd_cargo_output", held);
+      case KEEP:
+        return NomadGoodsView.text("gd_cargo_keep", held, NomadPanelFigures.heads(r.keep));
+      default:
+        return NomadGoodsView.text("gd_cargo_none", held);
+    }
   }
 
   private static String ordersText(NomadGoodsView.Row r) {
@@ -573,7 +583,18 @@ public final class NomadGoodsTab {
         NomadPanelFigures.heads(r.reserved));
     t.addPara(NomadGoodsView.text(Commod.FUEL.equals(r.good) ? "gd_row_tanks" : "gd_row_cargo"),
         PAD, NomadUi.hl(), NomadPanelFigures.heads(r.cargo));
-    t.addPara(NomadGoodsView.text(r.outputs() ? "gd_row_rule_output" : "gd_row_rule_none"), PAD);
+    switch (r.cargoRule()) {
+      case OUTPUT:
+        t.addPara(NomadGoodsView.text("gd_row_rule_output"), PAD);
+        break;
+      case KEEP:
+        t.addPara(NomadGoodsView.text("gd_row_rule_keep"), PAD, NomadUi.hl(),
+            NomadPanelFigures.heads(r.keep));
+        break;
+      default:
+        t.addPara(NomadGoodsView.text("gd_row_rule_none"), PAD);
+        break;
+    }
     t.addPara(NomadGoodsView.text(r.takes() ? "gd_row_take_on" : "gd_row_take_off"), PAD);
 
     int shown = 0;
@@ -628,19 +649,27 @@ public final class NomadGoodsTab {
       leftW = wide ? (float) Math.floor((inner - BLOCK_GAP) * LEFT_SHARE) : inner;
       rightX = wide ? leftX + leftW + BLOCK_GAP : DROP_PAD;
       rightW = wide ? inner - leftW - BLOCK_GAP : inner;
-      leftH = leftHeight(r);
+      leftH = leftHeight(r, view);
       rightH = rightHeight(r);
       rightY = wide ? DROP_PAD : DROP_PAD + leftH + BLOCK_GAP;
       height = (wide ? Math.max(leftH, rightH) : leftH + BLOCK_GAP + rightH) + 2f * DROP_PAD;
     }
   }
 
-  private static float leftHeight(NomadGoodsView.Row r) {
+  // Sold by the Brokerage: shown for a good it may sell, or sold this month. Not part of Net.
+  private static boolean brokerLine(NomadGoodsView.Row r, NomadGoodsView view) {
+    boolean sold = r.monthSold + r.monthSoldFromCargo >= 0.5f;
+    return sold || view.brokerUnits > 0f && (r.sells() || r.sellsCargo());
+  }
+
+  private static float leftHeight(NomadGoodsView.Row r, NomadGoodsView view) {
     // The lines, then a rule and the net line; or one line saying nothing makes or uses it.
     float h = CAPTION_H + (r.lines.isEmpty() ? LINE_H : (r.lines.size() + 1) * LINE_H + RULE_GAP);
-    if (fleetUse(r.good)) {
-      h += SECTION_GAP + CAPTION_H + LINE_H;
+    if (brokerLine(r, view)) {
+      h += LINE_H;
     }
+    // This month, and the fleet's own use of supplies and fuel.
+    h += SECTION_GAP + CAPTION_H + LINE_H + (fleetUse(r.good) ? LINE_H : 0f);
     return h + SECTION_GAP + CAPTION_H + r.places.size() * LINE_H;
   }
 
@@ -725,6 +754,21 @@ public final class NomadGoodsTab {
       }
       at += LINE_H;
     }
+    if (brokerLine(r, view)) {
+      float sold = r.monthSold + r.monthSoldFromCargo;
+      NomadCell.box(own, x, at, sourceW, TEXT_H, NomadText.fit(
+          NomadGoodsView.text("gd_line_broker"), sourceW, NomadUi.PARA), NomadUi.text(),
+          Alignment.LMID, 0f);
+      figure(own, madeX, at, "-", NomadUi.hl());
+      figure(own, usedX, at, sold < 0.05f ? "-" : NomadGoodsView.amount(sold), NomadUi.hl());
+      if (stateW > 0f) {
+        NomadCell.box(own, stateX + CELL_PAD, at, stateW - CELL_PAD, TEXT_H,
+            NomadText.fit(NomadGoodsView.text("gd_state_broker",
+                NomadPanelFigures.heads(view.brokerUnits)), stateW - CELL_PAD, NomadUi.PARA),
+            NomadUi.text(), Alignment.LMID, 0f);
+      }
+      at += LINE_H;
+    }
     if (!r.lines.isEmpty()) {
       paint.rect(x, at + 1f, w, 1f, NomadStoresPanel.openEdge(), 255);
       at += RULE_GAP;
@@ -739,10 +783,17 @@ public final class NomadGoodsTab {
       at += LINE_H;
     }
 
+    at += SECTION_GAP;
+    blockCaption(own, x, at, w, NomadGoodsView.text("gd_this_month"));
+    at += CAPTION_H;
+    String month = NomadGoodsView.text("gd_month_line",
+        NomadPanelFigures.heads(r.monthToCargo), NomadPanelFigures.heads(r.monthFromCargo),
+        NomadPanelFigures.heads(r.monthSold), NomadPanelFigures.heads(r.monthSoldFromCargo));
+    LabelAPI moved = NomadCell.box(own, x + INDENT, at, w - INDENT, TEXT_H,
+        NomadText.fit(month, w - INDENT, NomadUi.PARA), NomadUi.gray(), Alignment.LMID, 0f);
+    NomadTable.highlightNumbers(moved, month, NomadUi.hl());
+    at += LINE_H;
     if (fleetUse(r.good)) {
-      at += SECTION_GAP;
-      blockCaption(own, x, at, w, NomadGoodsView.text("gd_this_month"));
-      at += CAPTION_H;
       String use = Commod.SUPPLIES.equals(r.good)
           ? NomadGoodsView.text("gd_fleet_use_supplies", NomadUi.i(view.suppliesPerMonth))
           : NomadGoodsView.text("gd_fleet_use_fuel", NomadGoodsView.amount(view.fuelPerLightYear));
@@ -802,7 +853,7 @@ public final class NomadGoodsTab {
     float bx = cx;
     String[] rules = { NomadGoodsActions.NONE, NomadGoodsActions.KEEP, NomadGoodsActions.OUTPUT };
     String[] ruleKeys = { "gd_rule_none", "gd_rule_keep", "gd_rule_output" };
-    String chosen = r.outputs() ? NomadGoodsActions.OUTPUT : NomadGoodsActions.NONE;
+    String chosen = NomadGoodsActions.ruleArg(r.cargoRule());
     for (int i = 0; i < rules.length; i++) {
       String word = NomadGoodsView.text(ruleKeys[i]);
       float bw = checkWidth(word);
@@ -817,7 +868,7 @@ public final class NomadGoodsTab {
     label(own, x, at, NomadGoodsView.text("gd_label_keep"));
     String[] keepWords = NomadTargetRow.stepWords();
     keepWords[0] = "0";
-    stepper(own, KEEP, cx, at, keepTarget(r, NomadGoodsActions.KEEP.equals(chosen), 0f),
+    stepper(own, KEEP, cx, at, keepTarget(r, NomadGoodsActions.KEEP.equals(chosen), r.keep),
         keepWords);
     at += ORDER_ROW_H;
 

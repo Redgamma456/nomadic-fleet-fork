@@ -154,14 +154,18 @@ public final class NomadGoodsActions {
           NomadTargetRow.releaseAll();
         }
         break;
-      case RULE:
-        if (NONE.equals(p.arg(1))) {
-          data.setStoreFlags(good, StoreFlags.with(flags, StoreFlags.OUT, false));
-        } else if (OUTPUT.equals(p.arg(1))) {
-          data.setStoreFlags(good, StoreFlags.with(flags, StoreFlags.OUT, true));
+      case RULE: {
+        StoreFlags.Cargo rule = rule(p.arg(1));
+        if (rule != null) {
+          data.setStoreFlags(good, StoreFlags.withCargo(flags, rule));
         }
         break;
+      }
       case KEEP:
+        // The Keep amount only means something with Keep in cargo chosen.
+        if (StoreFlags.cargo(flags) == StoreFlags.Cargo.KEEP) {
+          data.setCargoKeep(good, keepAfter(data.getCargoKeep(good), p.arg(1)));
+        }
         if (NomadWorkActions.TYPED.equals(p.arg(1))) {
           NomadTargetRow.releaseAll();
         }
@@ -185,6 +189,15 @@ public final class NomadGoodsActions {
     }
     data.markChanged();
     return true;
+  }
+
+  static StoreFlags.Cargo rule(String arg) {
+    return NONE.equals(arg) ? StoreFlags.Cargo.NONE : KEEP.equals(arg) ? StoreFlags.Cargo.KEEP
+        : OUTPUT.equals(arg) ? StoreFlags.Cargo.OUTPUT : null;
+  }
+
+  static String ruleArg(StoreFlags.Cargo rule) {
+    return rule == StoreFlags.Cargo.KEEP ? KEEP : rule == StoreFlags.Cargo.OUTPUT ? OUTPUT : NONE;
   }
 
   private static int toggled(int flags, int bit) {

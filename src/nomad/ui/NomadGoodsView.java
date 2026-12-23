@@ -13,7 +13,10 @@ import nomad.NomadStrings;
 import nomad.campaign.NomadColonies;
 import nomad.campaign.NomadSettings;
 import nomad.campaign.econ.Commod;
+import nomad.campaign.econ.model.Brokerage;
+import nomad.campaign.econ.model.FleetRound;
 import nomad.campaign.econ.model.StoreFlags;
+import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.WorkSize;
@@ -116,6 +119,14 @@ final class NomadGoodsView {
     float cargo;
     float aboard;
     int flags;
+    float keep;
+    // Where the surplus goes once the stockpile is at its amount.
+    Stores.Outlet outlet = Stores.Outlet.BELOW;
+    // This month's moves (the ledger).
+    float monthToCargo;
+    float monthFromCargo;
+    float monthSold;
+    float monthSoldFromCargo;
     boolean unused;
     // Empty until the model's figures arrive.
     String outlook = "";
@@ -135,8 +146,8 @@ final class NomadGoodsView {
       return StoreFlags.has(flags, StoreFlags.IN);
     }
 
-    boolean outputs() {
-      return StoreFlags.has(flags, StoreFlags.OUT);
+    StoreFlags.Cargo cargoRule() {
+      return StoreFlags.cargo(flags);
     }
 
     boolean sells() {
@@ -162,6 +173,9 @@ final class NomadGoodsView {
   final List<Ship> ships = new ArrayList<Ship>();
   final Map<String, Row> rows = new LinkedHashMap<String, Row>();
   final boolean brokerage;
+  // Units a month the Brokerages may sell for the Flotilla, and units sold this month.
+  final float brokerUnits;
+  final float brokerSold;
 
   final float cargoUsed;
   final float cargoMax;
@@ -183,14 +197,23 @@ final class NomadGoodsView {
     this.suppliesPerMonth = logistics ? fleet.getLogistics().getTotalSuppliesPerDay() * 30f : 0f;
     this.fuelPerLightYear = logistics ? fleet.getLogistics().getFuelCostPerLightYear() : 0f;
 
+    // The ships' previews stop the lines whose output the stockpile can't take, as the tick does.
+    Map<String, Stores.Outlet> shut = flotilla.state.flagsAct() ? FleetRound.shut(flotilla.sheet)
+        : null;
     boolean broker = flotilla.work(Works.BROKERAGE) != null;
     for (NomadColony c : data.getColonies().values()) {
       FleetMemberAPI m = NomadColonies.member(fleet, c.getMemberId());
-      Ship ship = new Ship(c, m, m == null ? null : NomadColonies.preview(c, m));
+      Ship ship = new Ship(c, m, m == null ? null : NomadColonies.preview(c, m, shut));
       ships.add(ship);
       broker |= ship.sheet != null && ship.sheet.work(Works.BROKERAGE) != null;
     }
     this.brokerage = broker;
+    this.brokerUnits = Brokerage.unitsPerMonth(flotilla.sheet);
+    float sold = 0f;
+    for (String good : Commod.STORED) {
+      sold += data.getMonthSold(good) + data.getMonthSoldFromCargo(good);
+    }
+    this.brokerSold = sold;
 
     for (String[] group : GROUPS) {
       for (String good : group) {
@@ -227,6 +250,12 @@ final class NomadGoodsView {
     TickSheet f = sheet();
     Row r = new Row(good);
     r.flags = flotilla.state.flags(good);
+    r.keep = data.getCargoKeep(good);
+    r.outlet = Stores.outlet(flotilla.sheet, good);
+    r.monthToCargo = data.getMonthToCargo(good);
+    r.monthFromCargo = data.getMonthFromCargo(good);
+    r.monthSold = data.getMonthSold(good);
+    r.monthSoldFromCargo = data.getMonthSoldFromCargo(good);
     r.stock = flotilla.sheet.stock(good);
     r.asked = flotilla.state.target(good);
     TickSheet.Store store = f.stores.get(good);
@@ -405,6 +434,10 @@ final class NomadGoodsView {
     }
     if (r.cut) {
       r.warnings.add(text("gd_warn_cut", NomadPanelFigures.heads(r.amount)));
+    }
+    if (r.outlet == Stores.Outlet.CARGO_FULL) {
+      r.warnings.add(text(Commod.FUEL.equals(r.good) ? "gd_warn_tanks_full"
+          : "gd_warn_cargo_full"));
     }
   }
 

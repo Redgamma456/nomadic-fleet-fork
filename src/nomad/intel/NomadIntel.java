@@ -32,6 +32,7 @@ import nomad.ui.NomadItemsTab;
 import nomad.ui.NomadManualTab;
 import nomad.ui.NomadPanelFigures;
 import nomad.ui.NomadTabbedPanels;
+import nomad.ui.NomadTargetRow;
 import nomad.ui.NomadUi;
 
 public class NomadIntel extends BaseIntelPlugin {
@@ -286,6 +287,8 @@ public class NomadIntel extends BaseIntelPlugin {
     if (tab == null || !TAB_IDS.contains(tab)) {
       return;
     }
+    // A typed field on the tab being left must not keep the keyboard.
+    NomadTargetRow.releaseAll();
     if (!tab.equals(currentTab) && TAB_OVERVIEW.equals(currentTab)) {
       NomadFlotillaTab.resetUi();
     }
