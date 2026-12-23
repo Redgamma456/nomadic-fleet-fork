@@ -105,6 +105,9 @@ public final class Works {
 
   public static final String PARAM_SALE_UNITS = "sale_units";
   public static final String PARAM_EFFICIENCY = "efficiency";
+  // A floor on global efficiency for this Work alone: its output and input draw never fall
+  // below it, whatever the upkeep tier.
+  public static final String PARAM_MIN_EFFICIENCY = "min_efficiency";
   public static final String PARAM_BERTHS = "berths";
   public static final String PARAM_GROWTH_PER_YEAR = "growth_per_year";
 }

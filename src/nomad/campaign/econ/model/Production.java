@@ -120,9 +120,22 @@ public final class Production {
     return floor <= 0f ? 1f : Math.min(1f, efficiency / floor);
   }
 
+  // Global efficiency as it applies to one Work: never below its row's min_efficiency. The
+  // Hydroponic Farm has 1, so a food shortage can't cut the food that ends it (Marcus).
+  public static float efficiencyFor(WorkSize def, float efficiency) {
+    return def == null ? efficiency
+        : Math.max(efficiency, def.param(Works.PARAM_MIN_EFFICIENCY, 0f));
+  }
+
+  private static float efficiency(TickSheet t, String workId) {
+    TickSheet.WorkRun run = t.runs.get(workId);
+    return efficiencyFor(run == null ? null : run.def, t.efficiency);
+  }
+
   public static Map<String, Float> makesPerMonth(WorkSize def, float efficiency,
       List<String> items, boolean normalOrStory, Rules k, EconConstants shared) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();
+    efficiency = efficiencyFor(def, efficiency);
     if (def == null || efficiency <= 0f) {
       return out;
     }
@@ -149,6 +162,7 @@ public final class Production {
   public static Map<String, Float> usesPerMonth(WorkSize def, float efficiency,
       List<String> items, boolean normalOrStory, Rules k, EconConstants shared) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();
+    efficiency = efficiencyFor(def, efficiency);
     if (def == null || efficiency <= 0f) {
       return out;
     }
@@ -183,8 +197,8 @@ public final class Production {
     if (row == null) {
       return 1f;
     }
-    return Marines.part(t, output(workId, Works.MARINES, row.floatValue(), t.efficiency,
-        t.s.items, t.s.normalOrStory, t.k, t.shared) * share);
+    return Marines.part(t, output(workId, Works.MARINES, row.floatValue(),
+        efficiency(t, workId), t.s.items, t.s.normalOrStory, t.k, t.shared) * share);
   }
 
   public static Map<String, Float> minedPerMonth(WorkSize def, Map<String, Float> tiers,
@@ -286,7 +300,7 @@ public final class Production {
   }
 
   static void run(TickSheet t) {
-    if (t.efficiency <= 0f) {
+    if (t.efficiency <= 0f && !anyFloor(t)) {
       return;
     }
     for (TickSheet.WorkRun run : t.runs.values()) {
@@ -299,7 +313,7 @@ public final class Production {
       }
     }
     for (TickSheet.WorkRun run : inRunOrder(t)) {
-      if (!runsLines(run) || run.status != WorkStatus.RUNNING) {
+      if (!runsLines(run) || run.status != WorkStatus.RUNNING || efficiency(t, run.id) <= 0f) {
         continue;
       }
       if (Works.MINING_RIG.equals(run.id)) {
@@ -315,6 +329,15 @@ public final class Production {
         runLines(t, run);
       }
     }
+  }
+
+  private static boolean anyFloor(TickSheet t) {
+    for (TickSheet.WorkRun run : t.runs.values()) {
+      if (efficiency(t, run.id) > 0f) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // Works with their own code (Mining Rig, Foundry, Brokerage): every line runs while the Work
@@ -415,8 +438,8 @@ public final class Production {
     }
     float part = marinesPart(t, workId, line, share);
     for (Map.Entry<String, Float> used : line.uses.entrySet()) {
-      float need = need(workId, line, used, t.efficiency, t.s.items, t.s.normalOrStory, t.k,
-          t.shared) * share * part;
+      float need = need(workId, line, used, efficiency(t, workId), t.s.items, t.s.normalOrStory,
+          t.k, t.shared) * share * part;
       if (Works.RESIDENTS.equals(used.getKey())) {
         if (need > EPS && !Residents.canSpare(t, need)) {
           return stop(into, WorkStatus.Reason.NO_RESIDENTS_TO_SPARE, used.getKey());
@@ -496,8 +519,8 @@ public final class Production {
   }
 
   private static float output(TickSheet t, String workId, Map.Entry<String, Float> made) {
-    return output(workId, made.getKey(), made.getValue().floatValue(), t.efficiency, t.s.items,
-        t.s.normalOrStory, t.k, t.shared);
+    return output(workId, made.getKey(), made.getValue().floatValue(), efficiency(t, workId),
+        t.s.items, t.s.normalOrStory, t.k, t.shared);
   }
 
   private static boolean brokerageRuns(TickSheet t) {
@@ -542,7 +565,7 @@ public final class Production {
       result.running = true;
       float part = marinesPart(t, run.id, line, share);
       for (Map.Entry<String, Float> used : line.uses.entrySet()) {
-        use(t, run, used.getKey(), need(run.id, line, used, t.efficiency, t.s.items,
+        use(t, run, used.getKey(), need(run.id, line, used, efficiency(t, run.id), t.s.items,
             t.s.normalOrStory, t.k, t.shared), part);
       }
       for (Map.Entry<String, Float> made : line.makes.entrySet()) {

@@ -313,7 +313,7 @@
     "hover_picker_col_cost": "Cost",
     "hover_picker_col_needs": "Upkeep a month",
     "hover_picker_build_tip": "Build the %s at size 1: %s, %s.",
-    "hover_desc_hydroponic_farm": "Grows Food. It needs no inputs.",
+    "hover_desc_hydroponic_farm": "Grows Food. It needs no inputs. It works at no less than 100% efficiency, even in a shortage, so a food shortage can't cut the food that ends it.",
     "hover_desc_domestic_goods_plant": "Makes Domestic Goods from Organics.",
     "hover_desc_supplies_factory": "Makes Supplies from Metals and Transplutonics.",
     "hover_desc_luxury_goods_factory": "Makes Luxury Goods from Domestic Goods.",
