@@ -1,6 +1,7 @@
 Fork: commodities rework (not yet released)
 Save compatible. Old saves are converted when they load.
 
+- Added the Commodities tab: one line per commodity with what the fleet makes and uses a month, the stockpile, your cargo and what happens next; open a line to see each Work and ship that makes or uses it and to set its orders. The stores lists on the Decentralised and Centralised tabs are gone.
 - The Flotilla and its centralised ships now share one stockpile of each commodity, kept in the Flotilla's Space.
   - A centralised ship keeps aboard only what its Works use in one tick and two ticks of its pops' upkeep, refilled from the stockpile. What it makes goes to the stockpile.
   - Centralised ships no longer have their own targets or flags. Each commodity's orders apply to the whole fleet, and a ship's old targets are added to the stockpile's amounts.
