@@ -27,6 +27,9 @@ public final class GoodsFigures {
     public float net;
     public float made;
     public float used;
+    // What reaches the stockpile: net less the ships in cargo mode, whose output goes to cargo.
+    // The outlook reads this one.
+    public float stockpileNet;
     public float stockpile;
     // The amount the stockpile keeps (store.target), and where the surplus goes at it.
     public float amount;
@@ -206,6 +209,7 @@ public final class GoodsFigures {
       g.used += g.bill;
     }
     idle(g, flotilla, FLOTILLA);
+    g.stockpileNet = g.made - g.used;
     for (int i = 0; i < ships.size(); i++) {
       TickSheet t = ships.get(i);
       if (t == null) {
@@ -216,12 +220,15 @@ public final class GoodsFigures {
         g.ships.add(ship);
         g.made += ship.made;
         g.used += ship.used;
+        if (t.s.toStockpile) {
+          g.stockpileNet += ship.made - ship.used;
+        }
       }
       idle(g, t, i);
     }
     g.net = g.made - g.used;
-    g.outlook = outlook(g.net, g.stockpile, g.amount, g.outlet, g.idleShort(), g.idleFull(),
-        g.made > EPS || g.used > EPS);
+    g.outlook = outlook(g.stockpileNet, g.stockpile, g.amount, g.outlet, g.idleShort(),
+        g.idleFull(), g.made > EPS || g.used > EPS);
     return g;
   }
 
