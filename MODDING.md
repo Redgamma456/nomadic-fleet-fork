@@ -49,6 +49,8 @@ Every Work needs an illustration, so register one under the derived key in your 
 
 Goods in `makes` and `uses` are the fifteen commodities the Flotilla stores: `food`, `organics`, `domestic_goods`, `luxury_goods`, `supplies`, `fuel`, `metals`, `rare_metals`, `ore`, `rare_ore`, `volatiles`, `heavy_machinery`, `hand_weapons`, `drugs` and `organs`. `makes` can also name `credits`. `uses` can also name `residents`: the Work then consumes pops (residents), and stops only at the Flotilla's crew reserve or at the pops staffing its Works.
 
+Every production Work, on the Flotilla or on a centralised ship, works from the fleet's one stockpile of each good, kept in the Flotilla's Space. A centralised ship keeps aboard only what its Works use in one tick and two ticks of its pops' upkeep, refilled from the stockpile, and hands everything it makes to the stockpile. While the Flotilla is detached or paused, a centralised ship still with the player trades with the player's cargo instead, under the same orders.
+
 A Work with `makes` or `uses` on any of its rows is a production Work. It runs while global efficiency is above 0, and global efficiency scales what it makes. A Work with neither, like the example above, is a support Work. Its effect is on only while it has its staff and the pops have food (goods upkeep).
 
 A support Work whose `category` is `Fleet`, `Combat` or `Fortune` counts toward the Flotilla's support limit, and one in `Economy` or `Capacity` does not. The Flotilla runs 3 counted Works at once, one more at 200 residents and one more each time that number doubles, and the lowest in the staffing order past that are disabled. A disabled Work gets no effect calls, like a mothballed one: no `applyTick`, and `getEffectSize` returns 0.
@@ -57,7 +59,7 @@ A row Nomad Flotilla can't use is left out, and `starsector.log` names the row a
 
 ### Production lines
 
-A Work makes its goods on production lines. Each line has its own inputs and outputs and runs or stops on its own: when one line runs out of an input, the Work's other lines keep running. A line with several outputs stops when any of them has no room, so write outputs that should run apart as separate lines. Staff and global efficiency belong to the whole Work: all its lines share one staff figure, and efficiency scales every line.
+A Work makes its goods on production lines. Each line has its own inputs and outputs and runs or stops on its own: when one line runs out of an input, the Work's other lines keep running. A line with several outputs stops when any of them has no room, so write outputs that should run apart as separate lines. An output has no room when the stockpile is at its amount and the surplus has nowhere to go: the good's cargo order sends nothing more to cargo (Don't send, Keep in cargo with the Keep amount reached, or a full hold) and the Brokerage can't sell it. Staff and global efficiency belong to the whole Work: all its lines share one staff figure, and efficiency scales every line.
 
 `|` splits `makes` and `uses` into lines. The first part of `makes` pairs with the first part of `uses`, the second with the second, and so on, so both columns need the same number of parts. A part may be empty: a line with no inputs. Heart of the Fleet has three lines:
 
@@ -94,7 +96,7 @@ public class Choir extends BaseNomadWorkEffect {
 | `getProductionEfficiency()` | The Flotilla's global efficiency: its goods upkeep's figure (0.20 short of food, 1.00 with food, 1.22 with domestic goods too, 1.44 with luxury goods too), raised by colony items, the Guild Hall and the difficulty setting. 1.0 with food only in Survival difficulty, with no items and no Guild Hall. |
 | `areNeedsMet()` | True while the pops have food (the food upkeep is covered). A support Work only runs then, so this is for a production Work or a colony item. |
 | `addCredits(amount)` | Pays the player credits, on the monthly income report. |
-| `addCommodity(id, units)` | Adds units of one of the fifteen goods to the Flotilla's stores, up to that store's target. Units past the target go to the player's cargo if the good's Out flag is on, the Flotilla is not detached and the cargo has room. Otherwise they are not added. |
+| `addCommodity(id, units)` | Adds units of one of the fifteen goods to the fleet's stockpile, up to that good's stockpile amount. While the Flotilla sails with the player, units past the amount go to the player's cargo: under Output to cargo as far as the cargo has room, under Keep in cargo only while the cargo holds less than the Keep amount. Otherwise they are not added. |
 | `addFleetStat(stat, amount)` | Asks for a fleet-wide effect from `NomadFleetStat`, such as sensor range or burn. It lasts one tick, so ask every tick. |
 
 Your mod doesn't need Nomad Flotilla as a dependency. Only Nomad Flotilla loads your plugin class, so without it the class is never loaded.
@@ -143,6 +145,12 @@ A row this version cannot use is dropped with one line in `starsector.log`, and 
 `nomad_allocations.csv` is gone, and so are `NomadAllocationEffect`, `BaseNomadAllocationEffect` and `NomadAllocationTick`. To keep a custom allocation, make it a Work: give it a row per size, and move its `applyTick` to a class that extends `BaseNomadWorkEffect`. An allocation that only turned goods into goods needs no class: put them in `makes` and `uses`.
 
 A mod that still ships either file loads, and `starsector.log` names it, but what the file added is missing. A mod whose own code still names one of the removed types crashes the game when that code loads, and Nomad Flotilla can't catch that.
+
+## Removed in the commodities rework
+
+The Intership Logistics Office is gone, and with it the `transfer_units` param. A save that has one built gets its cost back when it loads.
+
+Centralised ships no longer have stores of their own, with targets and flags: the stockpile's orders (its amount, the cargo order, Take from cargo, the Brokerage's sales, Hand out) are set per good for the whole fleet. Code that read a centralised ship's targets, flags or office figures from Nomad Flotilla's own classes (none of them part of `nomad.api`) no longer compiles.
 
 ## Adding a colony item
 
