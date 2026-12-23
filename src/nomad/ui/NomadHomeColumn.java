@@ -50,7 +50,7 @@ public final class NomadHomeColumn {
   };
 
   public static float build(CustomPanelAPI panel, float w, float h, NomadFlotillaView view) {
-    float heroH = NomadGrid.Screen.heroH(w, h, NomadPanelFigures.listed(view.standing).size());
+    float heroH = NomadGrid.Screen.homeHeroH(w);
     NomadGrid.Box crewAt = NomadHomeFigures.layout(w, h, heroH, 0f).crew;
     float crewUsed = NomadCrewPanel.build(sub(panel, crewAt), w, view);
     SpaceText words = new SpaceText(view);
@@ -62,14 +62,7 @@ public final class NomadHomeColumn {
     hover(panel, at.heroHover, NomadNeedsTip.hero(view));
     migrantsButton(panel, at, view);
     space(panel, at, view);
-
-    // A ship has no stores of its own since the commodities rework (#22): its rows are hidden
-    // until the Commodities tab replaces the stores panel.
-    if (view.isShip()) {
-      return at.stores.y;
-    }
-    float storesUsed = NomadStoresPanel.build(sub(panel, at.stores), w, at.stores.h, view);
-    return at.stores.y + storesUsed;
+    return at.space.bottom();
   }
 
   private static CustomPanelAPI sub(CustomPanelAPI panel, NomadGrid.Box box) {

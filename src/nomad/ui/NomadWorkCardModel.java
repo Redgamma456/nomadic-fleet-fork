@@ -14,7 +14,7 @@ import nomad.campaign.econ.model.Prereqs;
 import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.Production;
 import nomad.campaign.econ.model.Staffing;
-import nomad.campaign.econ.model.StoreFlags;
+import nomad.campaign.econ.model.Stores;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkSize;
@@ -557,9 +557,7 @@ public final class NomadWorkCardModel {
       } else {
         for (String made : line.makes.keySet()) {
           TickSheet.Store store = sheet.stores.get(made);
-          boolean leaves = sheet.s.flagsAct()
-              && StoreFlags.has(sheet.s.flags(made), StoreFlags.OUT);
-          if (store == null || leaves) {
+          if (store == null || leaves(sheet, made)) {
             continue;
           }
           float over = sheet.stock(made) - store.target;
@@ -581,6 +579,20 @@ public final class NomadWorkCardModel {
       }
     }
     return best;
+  }
+
+  // Whether a good's surplus leaves the stockpile (sold or sent to cargo; a full cargo reads as
+  // cargo full instead), so it is not what holds a line at output full. A ship handing over to
+  // the stockpile is held only by a good the round found with nowhere to go.
+  private static boolean leaves(TickSheet sheet, String good) {
+    if (sheet.s.ship) {
+      return sheet.s.toStockpile && sheet.s.shut.get(good) != Stores.Outlet.NOWHERE;
+    }
+    if (!sheet.s.flagsAct()) {
+      return false;
+    }
+    Stores.Outlet out = Stores.outlet(sheet, good);
+    return out != Stores.Outlet.NOWHERE && out != Stores.Outlet.BELOW;
   }
 
   private static String leastStocked(TickSheet sheet, WorkSize.Line line) {

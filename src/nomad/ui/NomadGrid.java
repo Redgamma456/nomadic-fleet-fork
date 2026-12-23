@@ -58,12 +58,8 @@ public final class NomadGrid {
     public static final float HOME_WIDE_SPARE = 120f;
     public static final float HERO_ASPECT = 300f / 480f;
     public static final float HERO_SHORT_H = 135f;
-    public static final float HERO_MIN_H = 97f;
-    public static final float SHORT_LAYOUT_CLOSED_END = 595f;
-    public static final float SHORT_LAYOUT_END = 651f;
     public static final float LEDGER_ROW_H = 26f;
     public static final float LEDGER_ROW_SHORT_H = 21f;
-    public static final int LEDGER_ROWS = 12;
     public static final float HOME_FULL_H = 863f;
     public static final float HOME_SCROLL_BELOW = 612f;
     public static final float HOME_MIN_H = 652f;
@@ -75,13 +71,10 @@ public final class NomadGrid {
       return homeH >= HOME_FULL_H ? Math.round(homeW * HERO_ASPECT) : HERO_SHORT_H;
     }
 
-    public static float heroH(float homeW, float homeH, int ledgerRows) {
-      float extra = Math.max(0, ledgerRows - LEDGER_ROWS) * LEDGER_ROW_SHORT_H;
-      if (homeH >= HOME_FULL_H || extra <= 0f) {
-        return heroH(homeW, homeH);
-      }
-      float over = SHORT_LAYOUT_CLOSED_END + extra - HOME_MIN_H;
-      return over <= 0f ? HERO_SHORT_H : Math.max(HERO_MIN_H, HERO_SHORT_H - over);
+    // The Decentralised and Centralised left columns hold no goods since the Commodities tab
+    // (#22): pops, Space and efficiency fit under the picture at full size.
+    public static float homeHeroH(float homeW) {
+      return Math.round(homeW * HERO_ASPECT);
     }
 
     public static float ledgerRowH(float homeH) {
@@ -92,20 +85,15 @@ public final class NomadGrid {
     public final Box home;
     public final boolean homeScrolls;
     public final float homeLayoutH;
-    public final boolean homeFollowsOrders;
     public final Box toolbar;
     public final Box wall;
     public final Box picker;
 
     public static Screen of(float w, float h) {
-      return new Screen(w, h, LEDGER_ROWS);
+      return new Screen(w, h);
     }
 
-    public static Screen of(float w, float h, int ledgerRows) {
-      return new Screen(w, h, ledgerRows);
-    }
-
-    private Screen(float w, float h, int ledgerRows) {
+    private Screen(float w, float h) {
       float avail = Math.max(0f, w - 2f * INSET - HOME_W - GAP);
       this.columns = columnsFor(avail);
       float columnsW = widthOf(columns);
@@ -114,13 +102,8 @@ public final class NomadGrid {
       float wallX = INSET + homeW + GAP;
 
       this.home = new Box(INSET, 0f, homeW, h);
-      float extra = Math.max(0, ledgerRows - LEDGER_ROWS) * LEDGER_ROW_SHORT_H;
-      float openEnd = SHORT_LAYOUT_END + extra
-          - (HERO_SHORT_H - heroH(homeW, HOME_MIN_H, ledgerRows));
-      boolean forOrders = extra > 0f && h >= HOME_SCROLL_BELOW && h < HOME_FULL_H && h < openEnd;
-      this.homeScrolls = h < HOME_SCROLL_BELOW || forOrders;
-      this.homeLayoutH = homeScrolls ? openEnd + (HOME_MIN_H - SHORT_LAYOUT_END) : h;
-      this.homeFollowsOrders = forOrders;
+      this.homeScrolls = h < HOME_SCROLL_BELOW;
+      this.homeLayoutH = homeScrolls ? HOME_MIN_H : h;
       this.toolbar = new Box(wallX, 0f, columnsW, Toolbar.of(columnsW).h);
       float wallY = toolbar.bottom() + TOOLBAR_GAP;
       this.wall = new Box(wallX, wallY, wallW, Math.max(0f, h - wallY));
