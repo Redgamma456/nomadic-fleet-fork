@@ -1111,6 +1111,9 @@
     "ct_slot_empty": "Empty industry slot",
     "ct_slot_empty_why": "No centralised industry can be built yet.",
     "ct_space_tip_lent": "Centralised ships lend %s of their free Space.",
+    "ct_upkeep_tip_lent": "This counts the %s pops centralised ships lend: the Flotilla pays their upkeep, not their ship.",
+    "ct_upkeep_tip_lent_out": "This leaves out the %s pops this ship lends the Flotilla: the Flotilla pays their upkeep.",
+    "ct_upkeep_tip_ships": "%s: centralised ships can give %s more from their stores, past their targets and a month of their own upkeep.",
     "ct_berths_tip_lent": "Centralised ships lend %s of their free Housing, the Housing their own pops don't use. Flotilla pops living there are still the Flotilla's.",
     "ct_space_tip_carried": "Works carried by ships that are not centralised hold %s of the Space those ships give."
   }

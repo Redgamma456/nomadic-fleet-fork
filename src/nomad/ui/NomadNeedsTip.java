@@ -79,8 +79,9 @@ public final class NomadNeedsTip {
   private static void upkeepTable(TooltipMakerAPI t, NomadFlotillaView view) {
     TickSheet sheet = view.sheet;
     Upkeep.Reading r = sheet.upkeep;
+    // The pops whose upkeep this sheet pays: lent pops count where they are lent.
     heading(t, NomadStrings.get("nomad_flotilla", "ui2_tip_upkeep_head",
-        NomadHomeFigures.whole(sheet.residents)), OPAD);
+        NomadHomeFigures.whole(r.pops)), OPAD);
     float[] cols = NomadHomeFigures.UPKEEP_COLS;
     float width = NomadHomeFigures.TIP_W - 10f;
     CustomPanelAPI head = row(width);
@@ -99,6 +100,20 @@ public final class NomadNeedsTip {
           Alignment.RMID);
       cell(row, cols, 3, stateName(line), stateColor(line), Alignment.RMID);
       t.addCustom(row, 0f);
+    }
+    if (!view.isShip() && sheet.s.lentPops >= 0.5f) {
+      String lent = NomadHomeFigures.whole(sheet.s.lentPops);
+      para(t, NomadCentralTab.text("ct_upkeep_tip_lent", lent), PAD * 2f, NomadUi.hl(), lent);
+    } else if (view.isShip() && sheet.s.lentOut >= 0.5f) {
+      String lent = NomadHomeFigures.whole(sheet.s.lentOut);
+      para(t, NomadCentralTab.text("ct_upkeep_tip_lent_out", lent), PAD * 2f, NomadUi.hl(), lent);
+    }
+    for (Upkeep.Line line : r.lines()) {
+      if (!view.isShip() && !line.off && line.ships >= 0.5f) {
+        String ships = NomadHomeFigures.whole(line.ships);
+        para(t, NomadCentralTab.text("ct_upkeep_tip_ships", NomadUi.commodityName(line.good),
+            ships), PAD, NomadUi.hl(), ships);
+      }
     }
     t.addPara(NomadStrings.get("nomad_flotilla", "needs_tip_off"), NomadUi.gray(), PAD * 2f);
   }

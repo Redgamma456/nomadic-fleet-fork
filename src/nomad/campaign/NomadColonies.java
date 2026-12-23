@@ -2,6 +2,7 @@ package nomad.campaign;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -228,12 +229,21 @@ public final class NomadColonies {
     return s;
   }
 
-  // What the centralised ships in the fleet lend the Flotilla: their free pops (those not working
-  // the ship's own Works), their free Space and their free Housing (Housing past their own
-  // pops). Read from each ship's preview, before the Flotilla's tick; the ship's own Works and
-  // pops always come first.
-  public static float[] lent(NomadFleetData data, CampaignFleetAPI fleet) {
-    float[] out = new float[3];
+  // What the centralised ships in the fleet lend the Flotilla.
+  public static final class Lent {
+    // Free pops (those not working the ship's own Works), free Space, and free Housing (Housing
+    // past the ship's own pops).
+    public float pops;
+    public float space;
+    public float berths;
+    // Upkeep goods past what each ship keeps for itself, which the Flotilla's upkeep may take.
+    public final Map<String, Float> spare = new LinkedHashMap<String, Float>();
+  }
+
+  // Read from each ship's preview, before the Flotilla's tick; the ship's own Works and pops
+  // always come first.
+  public static Lent lent(NomadFleetData data, CampaignFleetAPI fleet) {
+    Lent out = new Lent();
     if (data == null || fleet == null || fleet.getFleetData() == null
         || data.getColonies().isEmpty()) {
       return out;
@@ -243,17 +253,76 @@ public final class NomadColonies {
       if (m == null) {
         continue;
       }
-      TickSheet t = FlotillaTick.preview(snapshot(c, m, fleet, 0f), NomadModel.catalog(),
-          NomadModel.rules(), NomadEcon.constants());
-      out[0] += Math.max(0f, t.residents - t.working);
-      out[1] += t.spaceFree();
-      out[2] += Math.max(0f, t.berths - t.residents);
+      TickSheet t = plainPreview(c, m, fleet);
+      float lentPops = Math.max(0f, t.residents - t.working);
+      out.pops += lentPops;
+      out.space += t.spaceFree();
+      out.berths += Math.max(0f, t.berths - t.residents);
+      for (String good : Upkeep.GOODS) {
+        float spare = spare(c, t, lentPops, good);
+        if (spare > 0f) {
+          Float had = out.spare.get(good);
+          out.spare.put(good, Float.valueOf((had == null ? 0f : had.floatValue()) + spare));
+        }
+      }
     }
     return out;
   }
 
+  // What a ship can give of an upkeep good: its stock past the larger of its store target and a
+  // month of its own pops' upkeep (Marcus: only above target, so a ship never starves itself).
+  private static float spare(NomadColony c, TickSheet t, float lentPops, String good) {
+    float own = Upkeep.perMonth(good, Math.max(0f, t.residents - lentPops),
+        t.requirementFactor(), t.k);
+    return Math.max(0f, c.stock(good) - Math.max(c.target(good), own));
+  }
+
+  // The Flotilla's upkeep took these goods from the ships' spare: take them off the ships'
+  // stores, ship by ship, each no further than its spare. Before the ships' own ticks.
+  public static void takeForFlotilla(NomadFleetData data, CampaignFleetAPI fleet,
+      Map<String, Float> taken) {
+    if (data == null || fleet == null || fleet.getFleetData() == null || taken.isEmpty()) {
+      return;
+    }
+    Map<String, Float> left = new LinkedHashMap<String, Float>(taken);
+    for (NomadColony c : data.getColonies().values()) {
+      FleetMemberAPI m = member(fleet, c.getMemberId());
+      if (m == null) {
+        continue;
+      }
+      TickSheet t = plainPreview(c, m, fleet);
+      float lentPops = Math.max(0f, t.residents - t.working);
+      for (Map.Entry<String, Float> e : left.entrySet()) {
+        float give = Math.min(e.getValue().floatValue(), spare(c, t, lentPops, e.getKey()));
+        if (give > 0f) {
+          c.addStock(e.getKey(), -give);
+          e.setValue(Float.valueOf(e.getValue().floatValue() - give));
+        }
+      }
+    }
+    data.markChanged();
+  }
+
+  // A ship's preview as it stands, without its lending marked.
+  private static TickSheet plainPreview(NomadColony c, FleetMemberAPI m, CampaignFleetAPI fleet) {
+    return FlotillaTick.preview(snapshot(c, m, fleet, 0f), NomadModel.catalog(),
+        NomadModel.rules(), NomadEcon.constants());
+  }
+
+  // While the Flotilla sails with the player, a ship lends it its free pops and the Flotilla
+  // pays their upkeep, so the ship's own upkeep leaves them out.
+  private static FlotillaState lending(FlotillaState s) {
+    if (flotillaWithPlayer()) {
+      TickSheet p = FlotillaTick.preview(s.copy(), NomadModel.catalog(), NomadModel.rules(),
+          NomadEcon.constants());
+      s.lentOut = Math.max(0f, p.residents - p.working);
+    }
+    return s;
+  }
+
   public static TickSheet preview(NomadColony c, FleetMemberAPI m) {
-    return FlotillaTick.preview(snapshot(c, m, playerFleet(), 0f), NomadModel.catalog(),
+    CampaignFleetAPI fleet = playerFleet();
+    return FlotillaTick.preview(lending(snapshot(c, m, fleet, 0f)), NomadModel.catalog(),
         NomadModel.rules(), NomadEcon.constants());
   }
 
@@ -277,8 +346,8 @@ public final class NomadColonies {
         continue;
       }
       c.setShipName(m.getShipName());
-      TickSheet sheet = FlotillaTick.tick(snapshot(c, m, fleet, elapsedDays(c)), catalog, k,
-          shared);
+      TickSheet sheet = FlotillaTick.tick(lending(snapshot(c, m, fleet, elapsedDays(c))), catalog,
+          k, shared);
       apply(c, sheet, fleet);
       c.setLastTickTimestamp(now);
     }

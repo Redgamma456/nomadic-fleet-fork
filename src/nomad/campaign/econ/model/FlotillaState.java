@@ -16,6 +16,12 @@ public final class FlotillaState {
   public float lentSpace;
   // Housing that centralised ships don't use themselves, lent to the Flotilla (not saved).
   public float lentBerths;
+  // On a centralised ship: the pops it lends the Flotilla this tick. The Flotilla pays their
+  // upkeep, so the ship's own upkeep leaves them out (Marcus). Not saved.
+  public float lentOut;
+  // On the Flotilla: upkeep goods the centralised ships hold past what they keep, which the
+  // Flotilla's upkeep may take when its own store runs short. Not saved.
+  public Map<String, Float> shipSpare = new LinkedHashMap<String, Float>();
 
   public boolean normalOrStory;
   public boolean storyDifficulty;
@@ -104,6 +110,8 @@ public final class FlotillaState {
     c.lentPops = lentPops;
     c.lentSpace = lentSpace;
     c.lentBerths = lentBerths;
+    c.lentOut = lentOut;
+    c.shipSpare.putAll(shipSpare);
     c.normalOrStory = normalOrStory;
     c.storyDifficulty = storyDifficulty;
     c.paused = paused;

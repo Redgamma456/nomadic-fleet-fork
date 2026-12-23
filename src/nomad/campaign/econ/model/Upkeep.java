@@ -56,6 +56,9 @@ public final class Upkeep {
     public float due;
     public float stock;
     public float taken;
+    // What centralised ships could give past their own needs, and what they gave this tick.
+    public float ships;
+    public float fromShips;
     public boolean off;
     public boolean covered = true;
 
@@ -93,6 +96,12 @@ public final class Upkeep {
       }
       return null;
     }
+  }
+
+  // The pops whose upkeep a sheet pays (Marcus: a lent pop's upkeep is paid where it is lent):
+  // its own, less those a ship lends the Flotilla, plus those the Flotilla borrows.
+  public static float pops(FlotillaState s, float residents) {
+    return Math.max(0f, residents - Math.max(0f, s.lentOut)) + Math.max(0f, s.lentPops);
   }
 
   public static float perMonth(String good, float pops, float factor, Rules k) {
@@ -146,7 +155,9 @@ public final class Upkeep {
       Float held = stock.get(line.good);
       line.stock = held == null ? 0f : Math.max(0f, held.floatValue());
       line.off = !handedOut(line.good, s.flags(line.good));
-      line.covered = !line.off && line.stock + EPS >= line.due;
+      Float spare = s.shipSpare.get(line.good);
+      line.ships = spare == null ? 0f : Math.max(0f, spare.floatValue());
+      line.covered = !line.off && line.stock + line.ships + EPS >= line.due;
     }
     r.tier = tierOf(r.food.covered, r.domestic.covered, r.luxury.covered);
     return r;
@@ -159,7 +170,7 @@ public final class Upkeep {
   static void settle(TickSheet t) {
     boolean moves = !t.preview && t.monthFrac > 0f;
     float share = moves ? t.monthFrac : 1f / Math.max(1, t.s.ticksPerMonth);
-    Reading r = read(t.residents, t.requirementFactor(), t.s, t.stock, share, t.k);
+    Reading r = read(pops(t.s, t.residents), t.requirementFactor(), t.s, t.stock, share, t.k);
     if (moves) {
       for (Line line : r.lines()) {
         if (line.off || line.due <= 0f) {
@@ -167,6 +178,12 @@ public final class Upkeep {
         }
         line.taken = Math.min(line.stock, line.due);
         t.stock.put(line.good, Float.valueOf(Math.max(0f, line.stock - line.taken)));
+        // What the store can't cover comes from the ships' spare; the glue takes it off them.
+        float rest = line.due - line.taken;
+        if (rest > EPS && line.ships > 0f) {
+          line.fromShips = Math.min(line.ships, rest);
+          t.fromShips.put(line.good, Float.valueOf(line.fromShips));
+        }
       }
     }
     t.upkeep = r;

@@ -134,10 +134,11 @@ public final class NomadModel {
       s.berths = cap.berths;
     }
     if (attached) {
-      float[] lent = NomadColonies.lent(data, carrier);
-      s.lentPops = lent[0];
-      s.lentSpace = lent[1];
-      s.lentBerths = lent[2];
+      NomadColonies.Lent lent = NomadColonies.lent(data, carrier);
+      s.lentPops = lent.pops;
+      s.lentSpace = lent.space;
+      s.lentBerths = lent.berths;
+      s.shipSpare.putAll(lent.spare);
     }
     s.foundingSpace = nomad.campaign.econ.model.Capacity.foundingSpace(NomadEcon.constants());
     if (s.detached) {
@@ -298,6 +299,7 @@ public final class NomadModel {
       boolean attached = !s.detached && carrier != null && carrier.isPlayerFleet();
       if (attached) {
         moveCargo(carrier.getCargo(), GlueRules.cargoNet(sheet));
+        NomadColonies.takeForFlotilla(data, carrier, sheet.fromShips);
       }
       payCredits(sheet);
       sendMarines(data, sheet, attached ? carrier.getCargo() : null);
@@ -541,7 +543,7 @@ public final class NomadModel {
   private static float foundingBerths(NomadFleetData data, CampaignFleetAPI fleet) {
     float berths = NomadCapacityUtil.forFlotilla(data, fleet).berths;
     if (fleet.isPlayerFleet()) {
-      berths += NomadColonies.lent(data, fleet)[2];
+      berths += NomadColonies.lent(data, fleet).berths;
     }
     return berths;
   }

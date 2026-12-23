@@ -35,12 +35,12 @@ public final class Stores {
 
   public static Map<String, Float> minTargets(FlotillaState s, WorkCatalog catalog, Rules k,
       EconConstants shared) {
-    return minTargets(s.works, s, s.residents, catalog, k, shared);
+    return minTargets(s.works, s, Upkeep.pops(s, s.residents), catalog, k, shared);
   }
 
   public static float minTarget(String good, FlotillaState s, WorkCatalog catalog, Rules k,
       EconConstants shared) {
-    return value(minTargets(s.works, s, s.residents, catalog, k, shared), good);
+    return value(minTargets(s.works, s, Upkeep.pops(s, s.residents), catalog, k, shared), good);
   }
 
   // A tick can run up to two intervals long (GlueRules.elapsedDays), and any shortfall in upkeep
@@ -96,7 +96,8 @@ public final class Stores {
   }
 
   static void minTargets(TickSheet t) {
-    Map<String, Float> mins = minTargets(t.works, t.s, t.residents, t.catalog, t.k, t.shared);
+    Map<String, Float> mins = minTargets(t.works, t.s, Upkeep.pops(t.s, t.residents), t.catalog,
+        t.k, t.shared);
     for (TickSheet.Store store : t.stores.values()) {
       store.minTarget = value(mins, store.good);
     }

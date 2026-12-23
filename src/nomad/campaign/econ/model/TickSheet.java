@@ -121,6 +121,8 @@ public final class TickSheet {
 
   public final Map<String, Float> fromCargo = new LinkedHashMap<String, Float>();
   public final Map<String, Float> toCargo = new LinkedHashMap<String, Float>();
+  // Upkeep goods the Flotilla took from centralised ships' spare this tick.
+  public final Map<String, Float> fromShips = new LinkedHashMap<String, Float>();
   public final Map<String, Float> sold = new LinkedHashMap<String, Float>();
   public final Map<String, Float> soldFromCargo = new LinkedHashMap<String, Float>();
   public final Map<String, Float> lost = new LinkedHashMap<String, Float>();
