@@ -15,13 +15,34 @@ public final class WorkCatalog {
 
   private final Map<String, WorkDef> byId;
   private final List<WorkDef> inOrder;
+  // The same Works as made on a centralised ship (#28): tiered Works grow by the centralised rule.
+  // A centralised catalog is its own.
+  private WorkCatalog central;
 
   private WorkCatalog(Map<String, WorkDef> byId) {
     this.byId = Collections.unmodifiableMap(byId);
     this.inOrder = Collections.unmodifiableList(new ArrayList<WorkDef>(byId.values()));
+    this.central = this;
+  }
+
+  public WorkCatalog central() {
+    return central;
+  }
+
+  // The Flotilla's catalog, with a centralised one beside it for the ships.
+  public static WorkCatalog build(List<WorkSize> rows, List<String> problems, Growth growth) {
+    Growth flotilla = growth == null ? Growth.FLOTILLA : growth;
+    WorkCatalog out = build(rows, problems, flotilla, true);
+    out.central = build(rows, new ArrayList<String>(), flotilla.asCentral(), false);
+    return out;
   }
 
   public static WorkCatalog build(List<WorkSize> rows, List<String> problems) {
+    return build(rows, problems, Growth.FLOTILLA);
+  }
+
+  private static WorkCatalog build(List<WorkSize> rows, List<String> problems, Growth growth,
+      boolean check) {
     Map<String, List<WorkSize>> grouped = new LinkedHashMap<String, List<WorkSize>>();
     if (rows != null) {
       for (WorkSize row : rows) {
@@ -35,15 +56,49 @@ public final class WorkCatalog {
     }
     Map<String, WorkDef> byId = new LinkedHashMap<String, WorkDef>();
     for (Map.Entry<String, List<WorkSize>> entry : grouped.entrySet()) {
-      WorkDef def = define(entry.getKey(), entry.getValue(), problems);
+      WorkDef def = define(entry.getKey(), entry.getValue(), problems, growth);
       if (def != null) {
         byId.put(def.id, def);
       }
     }
+    if (check) {
+      checkTiers(byId, problems);
+    }
     return new WorkCatalog(byId);
   }
 
-  private static WorkDef define(String work, List<WorkSize> rows, List<String> problems) {
+  // A tier names a line and, past the first tier, a tier it upgrades from in the same line.
+  private static void checkTiers(Map<String, WorkDef> byId, List<String> problems) {
+    for (WorkDef def : byId.values()) {
+      if (!def.isTiered()) {
+        continue;
+      }
+      String from = def.from();
+      if (def.tier() > 1 && (from.isEmpty() || byId.get(from) == null)) {
+        problems.add(def.id + ": tier " + def.tier() + " upgrades from '" + from
+            + "', which is not a Work");
+      } else if (!from.isEmpty() && byId.get(from) != null
+          && !byId.get(from).line().equals(def.line())) {
+        problems.add(def.id + ": it upgrades from " + from + ", which is in another line");
+      }
+    }
+  }
+
+  private static WorkDef define(String work, List<WorkSize> rows, List<String> problems,
+      Growth growth) {
+    // A Work that grows by formula (#28) has only its size 1 row; other sizes from add-on
+    // tables would break the formula, so they are left out.
+    WorkSize formula = null;
+    for (WorkSize row : rows) {
+      if (row.size == 1 && (row.param(WorkDef.PARAM_GROWS, 0f) > 0f
+          || row.param(WorkDef.PARAM_INDUSTRY, 0f) > 0f)) {
+        formula = row;
+      }
+    }
+    if (formula != null && rows.size() > 1) {
+      problems.add(work + ": it grows by formula, so its rows past size 1 are ignored");
+      rows = java.util.Collections.singletonList(formula);
+    }
     WorkSize[] sizes = new WorkSize[rows.size()];
     for (WorkSize row : rows) {
       if (row.size > sizes.length) {
@@ -70,7 +125,36 @@ public final class WorkCatalog {
           + WorkDef.SCOPE_FLOTILLA);
       return null;
     }
-    return new WorkDef(first, first.category, scope, sizes);
+    return new WorkDef(first, first.category, scope, sizes, growth);
+  }
+
+  // The tiers a Work can upgrade to next (#28): one, or two at a branch.
+  public List<WorkDef> nextTiers(String id) {
+    List<WorkDef> out = new ArrayList<WorkDef>();
+    if (id == null) {
+      return out;
+    }
+    for (WorkDef def : inOrder) {
+      if (id.equals(def.from())) {
+        out.add(def);
+      }
+    }
+    return out;
+  }
+
+  // The other tiers that upgrade from the same tier as this one (its branch siblings).
+  public List<WorkDef> siblings(String id) {
+    List<WorkDef> out = new ArrayList<WorkDef>();
+    WorkDef def = work(id);
+    if (def == null || def.from().isEmpty()) {
+      return out;
+    }
+    for (WorkDef other : nextTiers(def.from())) {
+      if (!other.id.equals(id)) {
+        out.add(other);
+      }
+    }
+    return out;
   }
 
   public WorkDef work(String id) {

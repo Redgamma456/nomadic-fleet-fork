@@ -5,7 +5,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
+import nomad.campaign.NomadSettings;
 import nomad.campaign.econ.ModTables;
+import nomad.campaign.econ.model.Growth;
 import nomad.campaign.econ.model.WorkCatalog;
 import nomad.campaign.econ.model.WorkRows;
 import nomad.campaign.econ.model.WorkSize;
@@ -65,7 +67,7 @@ public final class WorkCatalogTable {
       WorkRows.Result settled = WorkRows.read(rows, problems);
       warnUnreadColumns(rows);
       warnRetired();
-      WorkCatalog catalog = WorkCatalog.build(settled.rows, problems);
+      WorkCatalog catalog = WorkCatalog.build(settled.rows, problems, growth());
       if (catalog.isEmpty()) {
         warnOnce("could not read any Works table, so no Work can be built this session. Works"
             + " already built are kept in the save", problems);
@@ -79,6 +81,16 @@ public final class WorkCatalogTable {
           + " already built are kept in the save", problems);
       return new Loaded(WorkCatalog.EMPTY, Collections.<String>emptySet());
     }
+  }
+
+  // How tiered Works and centralised industries grow (#28), from settings.json.
+  private static Growth growth() {
+    return new Growth(false,
+        NomadSettings.getFloat("nomad_size_doubling_central", 2.1f),
+        NomadSettings.getFloat("nomad_central_output_bonus", 0.10f),
+        NomadSettings.getFloats("nomad_industry_size_pops", Growth.INDUSTRY_POPS),
+        NomadSettings.getFloats("nomad_industry_size_staff", Growth.INDUSTRY_STAFF),
+        NomadSettings.getFloat("nomad_industry_size_mult", 2f));
   }
 
   private static void warnUnreadColumns(List<ModTables.Row> rows) {

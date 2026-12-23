@@ -52,15 +52,15 @@ public class HearthGrant implements EveryFrameScript {
   static final float SUPPLIES = 100f;
   static final float FUEL = 500f;
 
-  // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm size 2
-  // and Mining Rig size 2. 1,200 pops staff the Heart (1,000), the farm (96) and the Rig (81);
-  // the other 23 are free and work for the Flotilla (104 while the Rig has no deposit). The three
-  // take 1,100 Space. Centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew as
+  // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm (tier
+  // 2) size 1 (#28: 28.7 food on the centralised Hearth) and Mining Rig size 2. 1,200 pops staff
+  // the Heart (1,000), the farm (100) and the Rig (81); the other 19 are free and work for the
+  // Flotilla (100 while the Rig has no deposit). The three take 900 Space. Centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew as
   // Space and Housing, and keeps 600 cargo and 400 crew for the fleet.
   static final float POPS = 1200f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
-  static final int FARM_SIZE = 2;
+  static final int FARM_SIZE = 1;
   static final int RIG_SIZE = 2;
 
   private boolean done;

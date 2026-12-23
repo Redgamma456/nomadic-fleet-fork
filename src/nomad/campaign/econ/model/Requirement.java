@@ -63,7 +63,9 @@ public final class Requirement {
     if (row.params.containsKey(PARAM_AMENITY) || row.params.containsKey(PARAM_RAISE)) {
       return 0;
     }
-    return row.size;
+    // A tiered Work or industry counts its tier, since its size has no cap (#28).
+    int tier = Math.round(row.param(WorkDef.PARAM_TIER, 0f));
+    return tier > 0 ? tier : row.size;
   }
 
   public static float share(WorkSize row, Rules k) {

@@ -12,7 +12,7 @@ public final class WorkSize {
 
   public static final List<String> COLUMNS = Collections.unmodifiableList(Arrays.asList(
       "id", "work", "size", "name", "category", "scope", "space", "staff", "cost", "makes", "uses",
-      "params", "illustration", "effect", "plugin"));
+      "params", "illustration", "effect", "plugin", "line", "from"));
 
   public static final class Line {
 
@@ -44,11 +44,15 @@ public final class WorkSize {
   public final String plugin;
   public final String sourceMod;
   public final boolean ownRow;
+  // Tiers (#28): the tier tree this row's Work belongs to, and the tier it upgrades from. Both
+  // empty on an ordinary Work.
+  public final String line;
+  public final String from;
 
   private WorkSize(String rowId, String work, int size, float space, float staff, float cost,
       Map<String, Float> makes, Map<String, Float> uses, List<Line> lines,
       Map<String, Float> params, String name, String category, String scope, String illustration,
-      String effect, String plugin, String sourceMod, boolean ownRow) {
+      String effect, String plugin, String sourceMod, boolean ownRow, String line, String from) {
     this.rowId = rowId;
     this.work = work;
     this.size = size;
@@ -67,6 +71,34 @@ public final class WorkSize {
     this.plugin = plugin;
     this.sourceMod = sourceMod;
     this.ownRow = ownRow;
+    this.line = line == null ? "" : line;
+    this.from = from == null ? "" : from;
+  }
+
+  // This row grown to another size (#28): Space, staff and cost as given, what it makes times
+  // out, what it uses times in, and its credit upkeep times upkeep.
+  WorkSize grown(int toSize, float toSpace, float toStaff, float toCost, float out, float in,
+      float upkeep) {
+    List<Line> scaledLines = new ArrayList<Line>();
+    for (Line l : lines) {
+      scaledLines.add(new Line(times(l.makes, out), times(l.uses, in)));
+    }
+    Map<String, Float> scaledParams = new LinkedHashMap<String, Float>(params);
+    Float credits = params.get(Works.PARAM_UPKEEP_CREDITS);
+    if (credits != null) {
+      scaledParams.put(Works.PARAM_UPKEEP_CREDITS, Float.valueOf(credits.floatValue() * upkeep));
+    }
+    return new WorkSize(rowId + "@" + toSize, work, toSize, toSpace, toStaff, toCost,
+        times(makes, out), times(uses, in), scaledLines, scaledParams, name, category, scope,
+        illustration, effect, plugin, sourceMod, ownRow, line, from);
+  }
+
+  private static Map<String, Float> times(Map<String, Float> base, float mult) {
+    Map<String, Float> out = new LinkedHashMap<String, Float>();
+    for (Map.Entry<String, Float> e : base.entrySet()) {
+      out.put(e.getKey(), Float.valueOf(e.getValue().floatValue() * mult));
+    }
+    return out;
   }
 
   public float makes(String good) {
@@ -138,7 +170,7 @@ public final class WorkSize {
         split != null ? split : lines(makes, uses, feeds), params, str(cells, "name"),
         str(cells, "category"), scope,
         str(cells, "illustration"), str(cells, "effect"), str(cells, "plugin"),
-        sourceMod == null ? "" : sourceMod, ownRow);
+        sourceMod == null ? "" : sourceMod, ownRow, str(cells, "line"), str(cells, "from"));
   }
 
   // '|' splits makes and uses into production lines: the nth part of each column is line n, and

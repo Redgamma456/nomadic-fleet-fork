@@ -121,7 +121,7 @@ public final class NomadSizeTip {
         NomadWorkHoverRows.tipHead(to, NomadFlotillaView.FLOTILLA), NomadUi.gray());
     t.addCustom(head, OPAD);
 
-    for (NomadWorkHoverRows.Row row : NomadWorkHoverRows.rows(def)) {
+    for (NomadWorkHoverRows.Row row : NomadWorkHoverRows.rows(def, Math.max(from, to))) {
       if (row.kind == NomadWorkHoverRows.Kind.COST || row.kind == NomadWorkHoverRows.Kind.NEEDS) {
         continue;
       }

@@ -206,7 +206,7 @@ public final class NomadFlotillaView {
     }
     WorkState w = work(workId);
     int days = w == null ? 0
-        : NomadWorkCardModel.daysLeft(shared.workBuildDays - w.buildDays);
+        : NomadWorkCardModel.daysLeft(WorkOrders.orderDays(w, catalog, shared) - w.buildDays);
     return NomadWorkCardModel.stateText(st.shown, st.why, reasonName(st, Float.MAX_VALUE), days,
         FLOTILLA);
   }
@@ -221,13 +221,42 @@ public final class NomadFlotillaView {
 
   private static List<WorkDef> unbuiltWorks(TickSheet sheet, boolean ship) {
     List<WorkDef> out = new ArrayList<WorkDef>();
+    // A centralised ship with a free industry slot can build an industry's first tier (#28).
+    boolean slotFree = ship && !hasIndustry(sheet);
     for (WorkDef def : sheet.catalog.works()) {
-      if (sheet.work(def.id) == null && !def.isUnique() && !def.isCentralIndustry()
-          && (ship || !def.isShipOnly())) {
-        out.add(def);
+      if (sheet.work(def.id) != null || def.isUnique() || (!ship && def.isShipOnly())) {
+        continue;
       }
+      // Later tiers come by upgrading, and a tier tree is built once.
+      if (def.isTiered() && (!def.from().isEmpty() || lineBuilt(sheet, def))) {
+        continue;
+      }
+      if (def.isCentralIndustry() && !(def.isIndustry() && slotFree)) {
+        continue;
+      }
+      out.add(def);
     }
     return Collections.unmodifiableList(out);
+  }
+
+  private static boolean hasIndustry(TickSheet sheet) {
+    for (WorkState w : sheet.works) {
+      WorkDef def = sheet.catalog.work(w.id);
+      if (def != null && def.isCentralIndustry()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean lineBuilt(TickSheet sheet, WorkDef def) {
+    for (WorkState w : sheet.works) {
+      WorkDef other = sheet.catalog.work(w.id);
+      if (other != null && other.isTiered() && other.line().equals(def.line())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public WorkOrders.Quote quoteBuild(String workId) {
@@ -245,6 +274,16 @@ public final class NomadFlotillaView {
     WorkOrders.Quote q = quotes.get(key);
     if (q == null) {
       q = WorkOrders.quoteUpgrade(state, workId, credits, catalog, rules, shared);
+      quotes.put(key, q);
+    }
+    return q;
+  }
+
+  public WorkOrders.Quote quoteTier(String workId, String targetId) {
+    String key = "tier*" + workId + "*" + targetId;
+    WorkOrders.Quote q = quotes.get(key);
+    if (q == null) {
+      q = WorkOrders.quoteTier(state, workId, targetId, credits, catalog, rules, shared);
       quotes.put(key, q);
     }
     return q;
@@ -412,6 +451,12 @@ public final class NomadFlotillaView {
         return NomadStrings.get("nomad_flotilla", "prereq_card_unmet");
       case UNIQUE:
         return NomadStrings.get("nomad_flotilla", "screen_refusal_unique");
+      case NOT_BUILDABLE:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_not_buildable");
+      case NO_SLOT:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_no_slot");
+      case NO_TIER:
+        return NomadStrings.get("nomad_flotilla", "screen_refusal_no_tier");
       default:
         return "";
     }

@@ -104,8 +104,8 @@ public final class Prereqs {
     Prereq.Kind kind = Prereq.Kind.of(cell(raw, "kind"));
     if (kind == null) {
       problems.add(where + ": kind '" + cell(raw, "kind") + "' is not one of item, ship, hullmod, level,"
-          + " officers, standing, mission, commission, colonies, contacts, work, residents or"
-          + " none, so the row is ignored");
+          + " officers, standing, mission, commission, colonies, contacts, work, residents,"
+          + " research or none, so the row is ignored");
       return null;
     }
     if (kind == Prereq.Kind.NONE) {
@@ -178,6 +178,15 @@ public final class Prereqs {
         }
         break;
       }
+      case RESEARCH:
+        // AotD research ids, as in its aotd_tech_options.csv; any one of them meets the row.
+        for (String part : cell(raw, "value").split("\\|")) {
+          String v = part.trim();
+          if (!v.isEmpty() && !values.contains(v)) {
+            values.add(v);
+          }
+        }
+        break;
       case ITEM:
       case SHIP:
       case HULLMOD:
@@ -226,6 +235,7 @@ public final class Prereqs {
       case STANDING:
       case MISSION:
       case WORK:
+      case RESEARCH:
         return true;
       default:
         return false;
@@ -384,11 +394,22 @@ public final class Prereqs {
     return null;
   }
 
+  // The first unmet prerequisite that stops a built Work (research gates orders only, #28).
+  public static Prereq firstStopping(List<Reading> readings, String workId, int size) {
+    for (Reading r : readings) {
+      if (!r.met && !r.row.kind.ordersOnly() && r.row.covers(size)
+          && r.row.work.equals(workId)) {
+        return r.row;
+      }
+    }
+    return null;
+  }
+
   static void settle(TickSheet t) {
     List<Reading> readings = t.s.prereqs;
     for (WorkState w : t.works) {
       Prereq first = w.isBuilt() && !readings.isEmpty()
-          ? firstUnmet(readings, w.id, w.size) : null;
+          ? firstStopping(readings, w.id, w.size) : null;
       WorkState before = t.s.work(w.id);
       boolean was = before != null && before.prereqUnmet;
       boolean running = !w.mothballed && !w.suspended
@@ -410,6 +431,9 @@ public final class Prereqs {
   static float returnsAt(List<Reading> readings, String workId, int size) {
     float at = 0f;
     for (Prereq row : unmetAt(readings, workId, size)) {
+      if (row.kind.ordersOnly()) {
+        continue;
+      }
       if (row.kind != Prereq.Kind.RESIDENTS) {
         return Float.POSITIVE_INFINITY;
       }

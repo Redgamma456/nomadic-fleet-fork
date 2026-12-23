@@ -45,6 +45,8 @@ public final class NomadWorkActions {
     PICK_CLOSE,
     BUILD,
     UPGRADE,
+    // A tier upgrade (#28): fl_tier*<work id>*<tier id>.
+    TIER,
     DOWNGRADE,
     SCRAP,
     CANCEL,
@@ -112,6 +114,8 @@ public final class NomadWorkActions {
         return NomadStrings.get("nomad_flotilla", "screen_verb_build");
       case UPGRADE:
         return NomadStrings.get("nomad_flotilla", "screen_verb_upgrade");
+      case TIER:
+        return NomadStrings.get("nomad_flotilla", "screen_verb_tier_confirm");
       case DOWNGRADE:
         return NomadStrings.get("nomad_flotilla", "screen_verb_downgrade");
       case SCRAP:
@@ -260,11 +264,21 @@ public final class NomadWorkActions {
         }
         break;
       }
+      case TIER: {
+        String target = p.arg(1);
+        WorkOrders.Quote q = view.quoteTier(id, target);
+        if (q.allowed() && settle(q)) {
+          WorkOrders.tier(works, id, target, view.catalog);
+          NomadHistory.add(data, NomadStrings.get("nomad_history", "hist_work_tier",
+              view.workName(id), view.workName(target)));
+        }
+        break;
+      }
       case DOWNGRADE: {
         WorkOrders.Quote q = view.quoteDowngrade(id);
         if (q.allowed() && settle(q)) {
           int to = sizeOf(view, id) - 1;
-          WorkOrders.downgrade(works, id);
+          WorkOrders.downgrade(works, id, view.catalog);
           NomadHistory.add(data, NomadStrings.get("nomad_history", "hist_work_downgraded",
               view.workName(id), "" + to));
         }

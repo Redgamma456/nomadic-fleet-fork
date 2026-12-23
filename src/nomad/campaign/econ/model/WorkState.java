@@ -19,6 +19,11 @@ public final class WorkState {
   public boolean effectOn;
   public boolean standingDown;
   public boolean prereqUnmet;
+  // Tiers (#28): the tier this Work is being upgraded to (null when none), credits paid into it
+  // so far (scrap refunds a share), and the price of the order in progress.
+  public String tierTo;
+  public float paid;
+  public float pendingPaid;
 
   public WorkState() {
   }
@@ -42,7 +47,7 @@ public final class WorkState {
   }
 
   public boolean isBuilding() {
-    return buildTo > 0;
+    return buildTo > 0 || tierTo != null;
   }
 
   public WorkState copy() {
@@ -64,6 +69,9 @@ public final class WorkState {
     c.effectOn = effectOn;
     c.standingDown = standingDown;
     c.prereqUnmet = prereqUnmet;
+    c.tierTo = tierTo;
+    c.paid = paid;
+    c.pendingPaid = pendingPaid;
     return c;
   }
 }

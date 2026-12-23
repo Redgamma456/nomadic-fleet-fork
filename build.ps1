@@ -61,7 +61,8 @@ $coreJars = Get-ChildItem (Join-Path $Starsector "starsector-core") -Filter *.ja
 $classpath = ($coreJars + @(
   (Find-ModJar "lunalib" "LunaLib.jar"),
   (Find-ModJar "lw_lazylib" "LazyLib.jar"),
-  (Find-ModJar "nexerelin" "ExerelinCore.jar")
+  (Find-ModJar "nexerelin" "ExerelinCore.jar"),
+  (Find-ModJar "aotd_vok" "Vok.jar")
 ) + $libJars) -join ";"
 
 if (Test-Path $classes) { Remove-Item $classes -Recurse -Force }

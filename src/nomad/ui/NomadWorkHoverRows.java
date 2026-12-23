@@ -58,7 +58,7 @@ public final class NomadWorkHoverRows {
     if (def == null) {
       return SIZE_W;
     }
-    int n = def.maxSize();
+    int n = shown(def);
     if (headRow(def)) {
       for (int s = 1; s <= n; s++) {
         widest = Math.max(widest, NomadText.need(headCell(s, built, building, flotillaStrings), m));
@@ -105,7 +105,7 @@ public final class NomadWorkHoverRows {
     if (def == null) {
       return TIP_SIZE_W;
     }
-    for (int s = 1; s <= def.maxSize(); s++) {
+    for (int s = 1; s <= shown(def); s++) {
       widest = Math.max(widest, NomadText.need(tipHead(s, flotillaStrings), m));
       for (Row row : rows(def)) {
         if (row.kind != Kind.COST && row.kind != Kind.NEEDS) {
@@ -119,7 +119,7 @@ public final class NomadWorkHoverRows {
   public static float tipValueW(WorkDef def, String days, NomadText.Measure m) {
     float widest = NomadText.need(days, m);
     if (def != null) {
-      for (int s = 1; s <= def.maxSize(); s++) {
+      for (int s = 1; s <= shown(def); s++) {
         widest = Math.max(widest, NomadText.need(credits(def.size(s).cost), m));
       }
     }
@@ -217,13 +217,33 @@ public final class NomadWorkHoverRows {
     return rows(def, false);
   }
 
+  // The sizes a hover shows (#28): every size, or the first few of a tiered Work, whose sizes
+  // have no cap.
+  public static final int GROWN_SHOWN = 5;
+
+  public static int shown(WorkDef def) {
+    if (def == null) {
+      return 0;
+    }
+    return def.grows() ? Math.min(def.maxSize(), GROWN_SHOWN) : def.maxSize();
+  }
+
+  // Rows that reach at least size upTo (a tiered Work's next size past the shown ones).
+  public static List<Row> rows(WorkDef def, int upTo) {
+    return rows(def, false, Math.max(shown(def), def == null ? 0
+        : Math.min(def.maxSize(), upTo)));
+  }
+
   // byLine groups makes and uses under their production line, for a Work with several.
   public static List<Row> rows(WorkDef def, boolean byLine) {
+    return rows(def, byLine, shown(def));
+  }
+
+  private static List<Row> rows(WorkDef def, boolean byLine, int n) {
     List<Row> out = new ArrayList<Row>();
     if (def == null) {
       return out;
     }
-    int n = def.maxSize();
     float[] space = new float[n];
     float[] staff = new float[n];
     float[] cost = new float[n];
@@ -247,13 +267,13 @@ public final class NomadWorkHoverRows {
     out.add(new Row(Kind.COST, null, cost));
     out.add(new Row(Kind.NEEDS, null, needs));
     if (byLine && lined(def)) {
-      goodsByLine(out, def);
+      goodsByLine(out, def, n);
     } else {
       for (String good : makes) {
-        out.add(new Row(Kind.MAKES, good, figures(def, good, true)));
+        out.add(new Row(Kind.MAKES, good, figures(def, good, true, n)));
       }
       for (String good : uses) {
-        out.add(new Row(Kind.USES, good, figures(def, good, false)));
+        out.add(new Row(Kind.USES, good, figures(def, good, false, n)));
       }
     }
     for (String name : params) {
@@ -277,7 +297,7 @@ public final class NomadWorkHoverRows {
     if (def == null) {
       return false;
     }
-    for (int i = 1; i <= def.maxSize(); i++) {
+    for (int i = 1; i <= shown(def); i++) {
       if (def.size(i).lines.size() > 1) {
         return true;
       }
@@ -287,11 +307,11 @@ public final class NomadWorkHoverRows {
 
   // Each line's makes, then its uses, line by line. A good sits on the line it has at the first
   // size that names it.
-  private static void goodsByLine(List<Row> out, WorkDef def) {
+  private static void goodsByLine(List<Row> out, WorkDef def, int n) {
     Map<String, Integer> makesLine = new LinkedHashMap<String, Integer>();
     Map<String, Integer> usesLine = new LinkedHashMap<String, Integer>();
     int lines = 0;
-    for (int i = 1; i <= def.maxSize(); i++) {
+    for (int i = 1; i <= n; i++) {
       List<WorkSize.Line> sized = def.size(i).lines;
       lines = Math.max(lines, sized.size());
       for (int l = 0; l < sized.size(); l++) {
@@ -310,19 +330,18 @@ public final class NomadWorkHoverRows {
     for (int l = 1; l <= lines; l++) {
       for (Map.Entry<String, Integer> e : makesLine.entrySet()) {
         if (e.getValue().intValue() == l) {
-          out.add(new Row(Kind.MAKES, e.getKey(), figures(def, e.getKey(), true), null, l));
+          out.add(new Row(Kind.MAKES, e.getKey(), figures(def, e.getKey(), true, n), null, l));
         }
       }
       for (Map.Entry<String, Integer> e : usesLine.entrySet()) {
         if (e.getValue().intValue() == l) {
-          out.add(new Row(Kind.USES, e.getKey(), figures(def, e.getKey(), false), null, l));
+          out.add(new Row(Kind.USES, e.getKey(), figures(def, e.getKey(), false, n), null, l));
         }
       }
     }
   }
 
-  private static float[] figures(WorkDef def, String good, boolean makes) {
-    int n = def.maxSize();
+  private static float[] figures(WorkDef def, String good, boolean makes, int n) {
     float[] v = new float[n];
     for (int i = 0; i < n; i++) {
       WorkSize s = def.size(i + 1);

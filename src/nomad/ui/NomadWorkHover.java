@@ -51,7 +51,7 @@ public final class NomadWorkHover {
   };
 
   public static float width(WorkDef def, WorkState w) {
-    int sizes = def == null ? 1 : def.maxSize();
+    int sizes = def == null ? 1 : NomadWorkHoverRows.shown(def);
     return Math.max(MIN_W, Math.max(labelW(def) + sizes * sizeW(def, w), nowWidth(def)) + 10f);
   }
 
@@ -85,7 +85,7 @@ public final class NomadWorkHover {
   private static float nowLabelW(WorkDef def) {
     float widest = 0f;
     if (def != null) {
-      for (int size = 1; size <= def.maxSize(); size++) {
+      for (int size = 1; size <= NomadWorkHoverRows.shown(def); size++) {
         for (String good : def.size(size).makes.keySet()) {
           widest = Math.max(widest, NomadText.need(goodName(good), NomadUi.PARA));
         }
@@ -392,7 +392,8 @@ public final class NomadWorkHover {
 
     int built = NomadWorkHoverRows.builtSize(w);
     int building = NomadWorkHoverRows.buildingSize(w);
-    String daysLeft = NomadUi.days(Math.max(0f, view.shared.workBuildDays - w.buildDays));
+    String daysLeft = NomadUi.days(Math.max(0f,
+        WorkOrders.orderDays(w, view.catalog, view.shared) - w.buildDays));
     if (building > 0 && built == 0) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_state_first_build"),
           PAD, NomadUi.hl(), daysLeft);
@@ -630,7 +631,7 @@ public final class NomadWorkHover {
 
   private static void table(TooltipMakerAPI t, WorkDef def, WorkState w, float width,
       float relief) {
-    int n = def.maxSize();
+    int n = NomadWorkHoverRows.shown(def);
     int built = NomadWorkHoverRows.builtSize(w);
     int building = NomadWorkHoverRows.buildingSize(w);
     float sizeW = sizeW(def, w);

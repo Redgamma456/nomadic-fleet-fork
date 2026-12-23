@@ -259,6 +259,18 @@
 	# params column wins over any of the effect numbers. ---
 	"nomad_work_build_days": 15,
 	"nomad_work_scrap_refund": 0.25,
+	# --- Tiers and sizes (#28). A tiered Work (params grows:1) has one row, its size 1, and grows
+	# with no cap: each size adds that row's Space and staff again. On the Flotilla what it makes
+	# grows in a straight line. On a centralised ship it grows this many times per doubling of
+	# size, and makes the bonus more for being centralised (upkeep and inputs not included).
+	"nomad_size_doubling_central": 2.1,
+	"nomad_central_output_bonus": 0.10,
+	# A centralised industry (params industry:1) has no size upgrade: its ship's pops set its
+	# size. Size n starts at the nth of these pops, its staff is the row's times the nth staff
+	# factor, and it makes this mult^(n-1) times its row. ---
+	"nomad_industry_size_pops": [500, 1000, 2500, 5000, 10000, 25000, 50000],
+	"nomad_industry_size_staff": [1, 2.5, 5, 10, 25, 50, 100],
+	"nomad_industry_size_mult": 2,
 	# Dormitory adds this many berths for each Space it takes.
 	"nomad_work_dormitory_mult": 3.0,
 	"nomad_work_tug_bay_burn": 1,                 # +1 fleet burn

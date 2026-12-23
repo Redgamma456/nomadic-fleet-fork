@@ -22,6 +22,17 @@ public final class NomadPrereqText {
     String standing(String level);
 
     String work(String id);
+
+    // An AotD tech's name (#28).
+    String research(String id);
+  }
+
+  private static String techs(Prereq p, Names names) {
+    List<String> named = new ArrayList<String>();
+    for (String id : p.values) {
+      named.add(names.research(id));
+    }
+    return join(named);
   }
 
   public static String fragment(Prereq p, Names names,
@@ -70,6 +81,8 @@ public final class NomadPrereqText {
       }
       case RESIDENTS:
         return flotillaStrings.get("prereq_residents", NomadPanelFigures.heads(p.number));
+      case RESEARCH:
+        return flotillaStrings.get("prereq_research", techs(p, names));
       case NONE:
       default:
         return "";
@@ -179,6 +192,11 @@ public final class NomadPrereqText {
       case COMMISSION:
         tries.add(flotillaStrings.get("prereq_commission"));
         tries.add(flotillaStrings.get("prereq_card_unmet"));
+        break;
+      case RESEARCH:
+        tries.add(fragment(p, names, flotillaStrings));
+        tries.add(flotillaStrings.get("prereq_card_thing", techs(p, names)));
+        tries.add(flotillaStrings.get("prereq_card_research"));
         break;
       case WORK:
         if (p.values.size() == 1 && p.number > 1) {

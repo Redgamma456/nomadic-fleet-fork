@@ -511,7 +511,7 @@ public final class NomadBuildPicker {
     }
 
     String cost = NomadUi.credits(def.size(1).cost);
-    String days = NomadUi.days(view.shared.workBuildDays);
+    String days = NomadUi.days(WorkOrders.buildDays(def, view.shared));
     LabelAPI does = t.addPara(text("hover_picker_build_tip", name, cost, days), OPAD);
     does.setHighlight(cost, days);
     does.setHighlightColor(NomadUi.hl());

@@ -20,6 +20,7 @@ import nomad.campaign.econ.model.Upkeep;
 import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkOrders;
+import nomad.campaign.econ.model.WorkSize;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.Works;
 import nomad.campaign.works.WorkPrereqChecks;
@@ -82,11 +83,12 @@ public final class NomadWorkPanel {
       return new ArrayList<Row>();
     }
     WorkDef def = view.catalog.work(workId);
-    List<Row> plain = NomadWorkCardModel.rows(state, def);
+    int tiers = WorkOrders.tierTargets(view.catalog, workId).size();
+    List<Row> plain = NomadWorkCardModel.rows(state, def, false, tiers);
     if (upgradeWhy(view, workId) == null) {
       return plain;
     }
-    List<Row> withWhy = NomadWorkCardModel.rows(state, def, true);
+    List<Row> withWhy = NomadWorkCardModel.rows(state, def, true, tiers);
     return NomadWorkCardModel.panelHeight(withWhy) < NomadGrid.PANEL_MAX_H - 0.5f ? withWhy
         : plain;
   }
@@ -127,14 +129,19 @@ public final class NomadWorkPanel {
     boolean remoteOn = Mining.remotePress(state);
     boolean remoteStop = row == Row.REMOTE && Mining.remoteStarting(state);
     WorkOrders.Quote q = quoteOf(view, workId, row, remoteOn);
+    String target = tierTarget(view, workId, row);
     Object[] args = row == Row.REMOTE
         ? new Object[] {remoteOn ? NomadWorkActions.ON : NomadWorkActions.OFF}
+        : target != null ? new Object[] {workId, target}
         : new Object[] {workId};
 
     float buttonW = NomadWorkCardModel.orderButtonW(w);
     TooltipMakerAPI el = NomadCell.element(panel, buttonW, NomadWorkCardModel.BUTTON_H);
     boolean enabled = view.live && q.allowed();
-    String face = NomadStrings.get("nomad_flotilla", NomadWorkCardModel.orderFaceKey(row, remoteStop));
+    String face = target != null
+        ? NomadText.fit(NomadStrings.get("nomad_flotilla", "screen_verb_tier",
+            view.workName(target)), NomadWorkCardModel.orderFaceBox(w), NomadUi.BUTTON)
+        : NomadStrings.get("nomad_flotilla", NomadWorkCardModel.orderFaceKey(row, remoteStop));
     ButtonAPI b = el.addButton(face, NomadWorkActions.id(verb, args),
         !enabled ? NomadUi.gray() : row == Row.SCRAP ? NomadUi.warn() : NomadUi.base(),
         NomadUi.dark(), Alignment.MID, CutStyle.C2_MENU, buttonW, NomadWorkCardModel.BUTTON_H, 0f);
@@ -318,10 +325,23 @@ public final class NomadWorkPanel {
     NomadCell.place(panel, el, PAD_X, y);
   }
 
+  // The tier a tier row upgrades to (#28), or null on any other row.
+  static String tierTarget(NomadFlotillaView view, String workId, Row row) {
+    int i = row.tierIndex();
+    if (i < 0) {
+      return null;
+    }
+    List<WorkDef> targets = WorkOrders.tierTargets(view.catalog, workId);
+    return i < targets.size() ? targets.get(i).id : null;
+  }
+
   static Verb verbOf(Row row) {
     switch (row) {
       case UPGRADE:
         return Verb.UPGRADE;
+      case TIER_A:
+      case TIER_B:
+        return Verb.TIER;
       case CANCEL:
         return Verb.CANCEL;
       case DOWNGRADE:
@@ -347,6 +367,11 @@ public final class NomadWorkPanel {
     switch (row) {
       case UPGRADE:
         return view.quoteUpgrade(workId);
+      case TIER_A:
+      case TIER_B: {
+        String target = tierTarget(view, workId, row);
+        return target == null ? view.quoteScrap(workId) : view.quoteTier(workId, target);
+      }
       case CANCEL:
         return view.quoteCancel(workId);
       case DOWNGRADE:
@@ -414,8 +439,10 @@ public final class NomadWorkPanel {
       colors.add(NomadUi.bad());
     }
 
+    String target = tierTarget(view, workId, row);
     lines.add(row == Row.REMOTE && Mining.remoteStarting(state)
-        ? NomadStrings.get("nomad_flotilla", "cards_tip_remote_stop") : what(view, row));
+        ? NomadStrings.get("nomad_flotilla", "cards_tip_remote_stop")
+        : target != null ? tierWhat(view, workId, target, state) : what(view, row));
     colors.add(NomadUi.text());
     if (row == Row.SCRAP) {
       String disables = NomadWorkActions.lowerWarning(view, workId, 0);
@@ -520,6 +547,31 @@ public final class NomadWorkPanel {
         t.addPara(disables, NomadUi.warn(), 6f);
       }
     });
+  }
+
+  // What a tier upgrade does: the new tier, and what it makes at this size.
+  private static String tierWhat(NomadFlotillaView view, String workId, String target,
+      WorkState state) {
+    int size = state == null ? 1 : Math.max(1, state.size);
+    WorkSize now = view.catalog.size(workId, size);
+    WorkSize then = view.catalog.size(target, size);
+    return NomadStrings.get("nomad_flotilla", "cards_tip_tier", view.workName(target),
+        makesText(now), makesText(then));
+  }
+
+  static String makesText(WorkSize row) {
+    if (row == null || row.makes.isEmpty()) {
+      return NomadStrings.get("nomad_flotilla", "cards_tip_tier_nothing");
+    }
+    StringBuilder sb = new StringBuilder();
+    for (java.util.Map.Entry<String, Float> e : row.makes.entrySet()) {
+      if (sb.length() > 0) {
+        sb.append(", ");
+      }
+      sb.append(NomadUi.i(e.getValue().floatValue())).append(' ')
+          .append(NomadWorkHover.goodName(e.getKey()));
+    }
+    return sb.toString();
   }
 
   private static String what(NomadFlotillaView view, Row row) {

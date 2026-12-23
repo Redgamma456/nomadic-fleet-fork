@@ -14,6 +14,25 @@ public class NomadSettings {
     return Global.getSettings() == null ? fallback : Global.getSettings().optFloat(key, fallback);
   }
 
+  // A list of numbers from settings.json (a JSON array), or the fallback when it is missing or
+  // not all numbers.
+  public static float[] getFloats(String key, float[] fallback) {
+    try {
+      org.json.JSONArray a = Global.getSettings() == null ? null
+          : Global.getSettings().getJSONArray(key);
+      if (a == null || a.length() == 0) {
+        return fallback;
+      }
+      float[] out = new float[a.length()];
+      for (int i = 0; i < out.length; i++) {
+        out[i] = (float) a.getDouble(i);
+      }
+      return out;
+    } catch (Exception e) {
+      return fallback;
+    }
+  }
+
   public static int getInt(String key, int fallback) {
     return Global.getSettings() == null ? fallback : (int) Global.getSettings().optFloat(key, fallback);
   }

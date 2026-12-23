@@ -131,8 +131,12 @@ public final class NomadWorkCardModel {
   }
 
   public static String sizeTag(WorkState w, WorkDef def, Strings flotillaStrings) {
-    if (def == null || !def.isSized()) {
+    if (def == null || !def.isSized() && !def.isIndustry()) {
       return "";
+    }
+    if (def.isTiered()) {
+      return flotillaStrings.get("cards_tier_size", Integer.valueOf(def.tier()),
+          Integer.valueOf(shownSize(w)));
     }
     return flotillaStrings.get("cards_size", Integer.valueOf(shownSize(w)));
   }
@@ -656,7 +660,7 @@ public final class NomadWorkCardModel {
     int residentsShort = shortBy > 0f ? Math.max(1, (int) Math.ceil(shortBy)) : 0;
     String good = shown == Shown.IDLE ? blockingGood(sheet, run) : null;
     Prereq prereq = shown == Shown.LACKING && w != null
-        ? Prereqs.firstUnmet(sheet.s.prereqs, w.id, w.size) : null;
+        ? Prereqs.firstStopping(sheet.s.prereqs, w.id, w.size) : null;
     int lines = 0;
     int linesRunning = 0;
     if (run != null && run.lineRuns.size() > 1) {
@@ -1158,7 +1162,14 @@ public final class NomadWorkCardModel {
   public enum Row {
     UPGRADE,
     UPGRADE_WHY,
-    CANCEL, DOWNGRADE, MOTHBALL, REVIVE, PRIORITY, REMOTE, MARINES, SCRAP, CLOSE
+    // Tier upgrades (#28): the first and, at a branch, the second tier this Work can become.
+    TIER_A,
+    TIER_B,
+    CANCEL, DOWNGRADE, MOTHBALL, REVIVE, PRIORITY, REMOTE, MARINES, SCRAP, CLOSE;
+
+    public int tierIndex() {
+      return this == TIER_A ? 0 : this == TIER_B ? 1 : -1;
+    }
   }
 
   public static final float REASON_H = 16f;
@@ -1182,6 +1193,9 @@ public final class NomadWorkCardModel {
     switch (row) {
       case UPGRADE:
         return "screen_verb_upgrade";
+      case TIER_A:
+      case TIER_B:
+        return "screen_verb_tier";
       case CANCEL:
         return "screen_verb_cancel";
       case DOWNGRADE:
@@ -1203,10 +1217,15 @@ public final class NomadWorkCardModel {
   public static final float CAPTION_H = 15f;
 
   public static List<Row> rows(WorkState w, WorkDef def) {
-    return rows(w, def, false);
+    return rows(w, def, false, 0);
   }
 
   public static List<Row> rows(WorkState w, WorkDef def, boolean upgradeWhy) {
+    return rows(w, def, upgradeWhy, 0);
+  }
+
+  // tiers: how many tiers the Work can be upgraded to (0, 1, or 2 at a branch).
+  public static List<Row> rows(WorkState w, WorkDef def, boolean upgradeWhy, int tiers) {
     List<Row> out = new ArrayList<Row>();
     if (w == null) {
       out.add(Row.CLOSE);
@@ -1215,10 +1234,18 @@ public final class NomadWorkCardModel {
     boolean sized = def != null && def.isSized();
     if (w.isBuilding()) {
       out.add(Row.CANCEL);
-    } else if (sized) {
-      out.add(Row.UPGRADE);
-      if (upgradeWhy) {
-        out.add(Row.UPGRADE_WHY);
+    } else {
+      if (sized) {
+        out.add(Row.UPGRADE);
+        if (upgradeWhy) {
+          out.add(Row.UPGRADE_WHY);
+        }
+      }
+      if (w.isBuilt() && tiers > 0) {
+        out.add(Row.TIER_A);
+      }
+      if (w.isBuilt() && tiers > 1) {
+        out.add(Row.TIER_B);
       }
     }
     if (w.isBuilt()) {

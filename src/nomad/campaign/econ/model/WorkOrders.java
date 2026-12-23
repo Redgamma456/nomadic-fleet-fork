@@ -24,7 +24,12 @@ public final class WorkOrders {
     NO_CREDITS,
     SWITCHING,
     NEEDS_PREREQ,
-    UNIQUE
+    UNIQUE,
+    // Tiers (#28): a later tier is reached by upgrading, not built; an industry is built only
+    // in a centralised ship's free industry slot.
+    NOT_BUILDABLE,
+    NO_SLOT,
+    NO_TIER
   }
 
   public static final class Quote {
@@ -73,17 +78,96 @@ public final class WorkOrders {
     return total;
   }
 
+  // A tiered Work or industry refunds a share of everything paid into it (#28); any other Work
+  // a share of each size's price.
+  public static float scrapRefund(WorkCatalog catalog, WorkState w, EconConstants shared) {
+    if (w == null) {
+      return 0f;
+    }
+    WorkDef def = catalog.work(w.id);
+    if (def != null && def.growth() != null) {
+      float share = Math.max(0f, Math.min(1f, shared.workScrapRefund));
+      return Math.round(Math.max(0f, w.paid) * share);
+    }
+    return scrapRefund(catalog, w.id, w.size, shared);
+  }
+
+  // Days an order takes (#28): a tier its own days, a new tiered Work its first tier's, and
+  // every other order (a size step, an ordinary Work) the shared build time.
+  public static float orderDays(WorkState w, WorkCatalog catalog, EconConstants shared) {
+    if (w == null || catalog == null) {
+      return shared.workBuildDays;
+    }
+    if (w.tierTo != null) {
+      return buildDays(catalog.work(w.tierTo), shared);
+    }
+    return w.isBuilt() ? shared.workBuildDays : buildDays(catalog.work(w.id), shared);
+  }
+
+  public static float buildDays(WorkDef def, EconConstants shared) {
+    return def != null && def.days() > 0f ? def.days() : shared.workBuildDays;
+  }
+
+  // What a tier upgrade costs: the tier's price for each size (an industry pays it once).
+  public static float tierCost(WorkDef target, WorkState w) {
+    if (target == null || w == null) {
+      return 0f;
+    }
+    return Math.max(0, Math.round(target.tierPrice() * (target.isIndustry() ? 1 : Math.max(1,
+        w.size))));
+  }
+
+  // The tiers this Work can be upgraded to: the next tier(s), or at a branch the other branch.
+  public static List<WorkDef> tierTargets(WorkCatalog catalog, String workId) {
+    List<WorkDef> out = new java.util.ArrayList<WorkDef>(catalog.nextTiers(workId));
+    out.addAll(catalog.siblings(workId));
+    return out;
+  }
+
+  private static boolean lineBuilt(FlotillaState s, WorkDef def, WorkCatalog catalog) {
+    if (!def.isTiered()) {
+      return false;
+    }
+    for (WorkState w : s.works) {
+      WorkDef other = catalog.work(w.id);
+      if (other != null && other.isTiered() && other.line().equals(def.line())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean industryBuilt(FlotillaState s, WorkCatalog catalog) {
+    for (WorkState w : s.works) {
+      WorkDef other = catalog.work(w.id);
+      if (other != null && other.isCentralIndustry()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   public static Quote quoteBuild(FlotillaState s, String workId, float playerCredits,
       WorkCatalog catalog, Rules k, EconConstants shared) {
-    if (catalog.work(workId) == null) {
+    WorkDef def = catalog.work(workId);
+    if (def == null) {
       return refused(Refusal.UNKNOWN_WORK);
     }
-    if (s.work(workId) != null) {
+    if (s.work(workId) != null || lineBuilt(s, def, catalog)) {
       return refused(Refusal.ALREADY_BUILT);
+    }
+    if (def.isTiered() && !def.from().isEmpty()) {
+      return refused(Refusal.NOT_BUILDABLE);
+    }
+    if (def.isIndustry() && !s.ship) {
+      return refused(Refusal.NOT_BUILDABLE);
+    }
+    if (def.isIndustry() && industryBuilt(s, catalog)) {
+      return refused(Refusal.NO_SLOT);
     }
     Quote q = new Quote();
     q.credits = stepCost(catalog, workId, 1);
-    q.days = shared.workBuildDays;
+    q.days = buildDays(def, shared);
     q.space = Capacity.spaceAt(catalog, workId, 1);
     FlotillaState then = s.copy();
     WorkState built = new WorkState(workId, nextOrder(then.works));
@@ -107,7 +191,7 @@ public final class WorkOrders {
     if (w.isBuilding()) {
       return refused(Refusal.BUILDING);
     }
-    if (w.size >= def.maxSize()) {
+    if (w.size >= def.maxSize() || def.isIndustry()) {
       return refused(Refusal.AT_MAX_SIZE);
     }
     Quote q = new Quote();
@@ -117,8 +201,79 @@ public final class WorkOrders {
     FlotillaState then = s.copy();
     then.work(workId).size = w.size + 1;
     running(q, read(q, s, then, catalog, k, shared), workId);
-    prereqs(q, s, workId, w.size + 1);
+    sizePrereqs(q, s, workId, w.size + 1);
     return payable(q, playerCredits);
+  }
+
+  // Upgrade a tiered Work to another tier (#28): the next tier, or at a branch the other one.
+  // It keeps its size, pays the tier's price for each size and needs the tier's prerequisites.
+  public static Quote quoteTier(FlotillaState s, String workId, String targetId,
+      float playerCredits, WorkCatalog catalog, Rules k, EconConstants shared) {
+    WorkDef def = catalog.work(workId);
+    WorkDef target = catalog.work(targetId);
+    WorkState w = s.work(workId);
+    if (def == null || target == null) {
+      return refused(Refusal.UNKNOWN_WORK);
+    }
+    if (w == null) {
+      return refused(Refusal.NOT_BUILT);
+    }
+    if (w.isBuilding()) {
+      return refused(Refusal.BUILDING);
+    }
+    if (!w.isBuilt()) {
+      return refused(Refusal.NOT_BUILT);
+    }
+    boolean allowed = false;
+    for (WorkDef each : tierTargets(catalog, workId)) {
+      allowed |= each.id.equals(targetId);
+    }
+    if (!allowed) {
+      return refused(Refusal.NO_TIER);
+    }
+    Quote q = new Quote();
+    q.credits = tierCost(target, w);
+    q.days = buildDays(target, shared);
+    q.space = Capacity.spaceAt(catalog, targetId, w.size) - held(w, catalog);
+    FlotillaState then = s.copy();
+    then.work(workId).id = targetId;
+    running(q, read(q, s, then, catalog, k, shared), targetId);
+    prereqs(q, s, targetId, w.size);
+    return payable(q, playerCredits);
+  }
+
+  public static Quote orderTier(FlotillaState s, String workId, String targetId,
+      float playerCredits, WorkCatalog catalog, Rules k, EconConstants shared) {
+    Quote q = quoteTier(s, workId, targetId, playerCredits, catalog, k, shared);
+    if (q.allowed()) {
+      tier(s.works, workId, targetId, catalog);
+    }
+    return q;
+  }
+
+  public static void tier(List<WorkState> works, String workId, String targetId,
+      WorkCatalog catalog) {
+    WorkState w = find(works, workId);
+    WorkDef target = catalog.work(targetId);
+    if (w == null || target == null || !w.isBuilt() || w.isBuilding()) {
+      return;
+    }
+    w.tierTo = targetId;
+    w.buildDays = 0f;
+    w.pendingPaid = tierCost(target, w);
+  }
+
+  // A centralised industry's size follows its ship's pops each tick (#28). Below the first
+  // size it keeps size 1; its residents prerequisite stops it.
+  static void sizeIndustries(TickSheet t) {
+    for (WorkState w : t.works) {
+      WorkDef def = w == null ? null : t.catalog.work(w.id);
+      if (def == null || !def.isIndustry() || !w.isBuilt() || def.growth() == null) {
+        continue;
+      }
+      int z = def.growth().industrySize(t.s.residents);
+      w.size = Math.max(1, Math.min(z, def.maxSize()));
+    }
   }
 
   public static Quote quoteDowngrade(FlotillaState s, String workId, WorkCatalog catalog, Rules k,
@@ -164,7 +319,7 @@ public final class WorkOrders {
       return refused(Refusal.BUILDING);
     }
     Quote q = new Quote();
-    q.credits = -scrapRefund(catalog, workId, w.size, shared);
+    q.credits = -scrapRefund(catalog, w, shared);
     q.space = -held(w, catalog);
     FlotillaState then = s.copy();
     scrap(then.works, workId);
@@ -185,7 +340,8 @@ public final class WorkOrders {
       return refused(Refusal.NOT_BUILDING);
     }
     Quote q = new Quote();
-    q.credits = -stepCost(catalog, workId, w.buildTo);
+    q.credits = w.tierTo != null || w.pendingPaid > 0f ? -w.pendingPaid
+        : -stepCost(catalog, workId, w.buildTo);
     q.space = w.suspended ? 0f : Capacity.spaceAt(catalog, workId, w.size) - held(w, catalog);
     FlotillaState then = s.copy();
     cancel(then.works, workId);
@@ -248,6 +404,20 @@ public final class WorkOrders {
     Quote q = new Quote();
     q.refusal = refusal;
     return q;
+  }
+
+  // A size step on a Work already built needs no research again: research unlocks a tier.
+  private static void sizePrereqs(Quote q, FlotillaState s, String workId, int size) {
+    List<Prereq> unmet = new java.util.ArrayList<Prereq>();
+    for (Prereq p : Prereqs.unmetAt(s.prereqs, workId, size)) {
+      if (!p.kind.ordersOnly()) {
+        unmet.add(p);
+      }
+    }
+    if (!unmet.isEmpty()) {
+      q.refusal = Refusal.NEEDS_PREREQ;
+      q.unmet = unmet;
+    }
   }
 
   private static void prereqs(Quote q, FlotillaState s, String workId, int size) {
@@ -327,7 +497,7 @@ public final class WorkOrders {
       EconConstants shared) {
     Quote q = quoteDowngrade(s, workId, catalog, k, shared);
     if (q.allowed()) {
-      downgrade(s.works, workId);
+      downgrade(s.works, workId, catalog);
     }
     return q;
   }
@@ -384,6 +554,7 @@ public final class WorkOrders {
     }
     WorkState w = new WorkState(workId, order);
     w.buildTo = 1;
+    w.pendingPaid = stepCost(catalog, workId, 1);
     works.add(w);
     return w;
   }
@@ -396,14 +567,22 @@ public final class WorkOrders {
     }
     w.buildTo = w.size + 1;
     w.buildDays = 0f;
+    w.pendingPaid = stepCost(catalog, workId, w.size + 1);
   }
 
-  public static void downgrade(List<WorkState> works, String workId) {
+  public static void downgrade(List<WorkState> works, String workId, WorkCatalog catalog) {
     WorkState w = find(works, workId);
     if (w == null || w.isBuilding() || w.size <= 1) {
       return;
     }
+    if (catalog != null) {
+      w.paid = Math.max(0f, w.paid - stepCost(catalog, workId, w.size));
+    }
     w.size -= 1;
+  }
+
+  public static void downgrade(List<WorkState> works, String workId) {
+    downgrade(works, workId, null);
   }
 
   public static void scrap(List<WorkState> works, String workId) {
@@ -424,7 +603,9 @@ public final class WorkOrders {
       return;
     }
     w.buildTo = 0;
+    w.tierTo = null;
     w.buildDays = 0f;
+    w.pendingPaid = 0f;
   }
 
   public static void setMothballed(List<WorkState> works, String workId, boolean mothballed) {
@@ -462,10 +643,17 @@ public final class WorkOrders {
       for (WorkState w : t.works) {
         if (w.isBuilding() && !w.suspended) {
           w.buildDays += days;
-          if (w.buildDays + DAYS_EPS >= t.shared.workBuildDays) {
-            w.size = w.buildTo;
-            w.buildTo = 0;
+          if (w.buildDays + DAYS_EPS >= orderDays(w, t.catalog, t.shared)) {
+            if (w.tierTo != null) {
+              w.id = w.tierTo;
+              w.tierTo = null;
+            } else {
+              w.size = w.buildTo;
+              w.buildTo = 0;
+            }
             w.buildDays = 0f;
+            w.paid += Math.max(0f, w.pendingPaid);
+            w.pendingPaid = 0f;
             t.event(FlotillaEvent.Type.BUILD_DONE, w.id, w.size);
           }
         }
@@ -474,6 +662,8 @@ public final class WorkOrders {
         }
       }
     }
+    // After builds finish, so a new industry runs at its ship's size on its first tick.
+    sizeIndustries(t);
     Capacity.claim(t);
   }
 }

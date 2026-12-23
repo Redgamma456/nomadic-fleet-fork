@@ -21,6 +21,7 @@ import nomad.campaign.econ.model.Priority;
 import nomad.campaign.econ.model.TickSheet;
 import nomad.campaign.econ.model.WorkDef;
 import nomad.campaign.econ.model.WorkSize;
+import nomad.campaign.econ.model.WorkOrders;
 import nomad.campaign.econ.model.WorkState;
 import nomad.campaign.econ.model.WorkStatus;
 import nomad.campaign.works.WorkInfo;
@@ -63,7 +64,8 @@ public final class NomadWorkCard {
     Face face = NomadWorkCardModel.face(st.shown, def == null || def.isProduction(),
         NomadMark.counted(view, workId), NomadFlotillaView.FLOTILLA);
     boolean selected = workId.equals(view.selected);
-    float progress = NomadWorkCardModel.progress(state, view.shared.workBuildDays);
+    float progress = NomadWorkCardModel.progress(state,
+        WorkOrders.orderDays(state, view.catalog, view.shared));
     WordAt word = NomadWorkCardModel.wordAt(w, NomadText.need(face.word, WORD), face.mark);
     float markY = NomadWorkCardModel.WORD_Y
         + (NomadWorkCardModel.WORD_H - NomadWorkCardModel.MARK_PX) / 2f;
@@ -124,7 +126,8 @@ public final class NomadWorkCard {
         break;
     }
     if (chrome.bar != null) {
-      barLabel(panel, chrome.bar, barText(state, view.shared.workBuildDays));
+      barLabel(panel, chrome.bar, barText(state,
+          WorkOrders.orderDays(state, view.catalog, view.shared)));
     }
 
     hitArea(panel, hit, NomadWorkActions.id(NomadWorkActions.Verb.SELECT, workId),

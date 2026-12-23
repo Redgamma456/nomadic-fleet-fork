@@ -83,6 +83,8 @@ public final class WorkPrereqChecks {
             return Prereqs.workMet(row, works);
           case RESIDENTS:
             return Prereqs.residentsMet(row, works, residents, slack);
+          case RESEARCH:
+            return nomad.crossmod.aotd.AotdResearch.researchedAny(row.values);
           case NONE:
           default:
             return true;
@@ -256,6 +258,11 @@ public final class WorkPrereqChecks {
   }
 
   public static final NomadPrereqText.Names NAMES = new NomadPrereqText.Names() {
+    @Override
+    public String research(String id) {
+      return nomad.crossmod.aotd.AotdResearch.name(id);
+    }
+
     @Override
     public String item(String id) {
       return withArticle(NomadItems.displayName(id));

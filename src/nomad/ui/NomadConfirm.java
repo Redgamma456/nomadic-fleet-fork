@@ -245,6 +245,7 @@ public final class NomadConfirm {
     switch (p.verb) {
       case BUILD:
       case UPGRADE:
+      case TIER:
       case DOWNGRADE:
       case SCRAP:
       case CANCEL:
@@ -264,6 +265,8 @@ public final class NomadConfirm {
     final boolean on;
     final NomadFlotillaView view;
     final WorkOrders.Quote quote;
+    // A tier upgrade's target tier (#28); null on other orders.
+    String target;
 
     Order(NomadWorkActions.Verb verb, String workId, boolean on, NomadFlotillaView view,
         WorkOrders.Quote quote) {
@@ -307,6 +310,7 @@ public final class NomadConfirm {
 
     static boolean asks(NomadWorkActions.Verb verb, float days, boolean lowersTier) {
       switch (verb) {
+        case TIER:
         case DOWNGRADE:
         case SCRAP:
         case CANCEL:
@@ -327,6 +331,11 @@ public final class NomadConfirm {
         return new Order(p.verb, id, false, view, view.quoteBuild(id));
       case UPGRADE:
         return new Order(p.verb, id, false, view, view.quoteUpgrade(id));
+      case TIER: {
+        Order o = new Order(p.verb, id, false, view, view.quoteTier(id, p.arg(1)));
+        o.target = p.arg(1);
+        return o;
+      }
       case DOWNGRADE:
         return new Order(p.verb, id, false, view, view.quoteDowngrade(id));
       case SCRAP:
@@ -361,6 +370,12 @@ public final class NomadConfirm {
         String size = "" + (sizeOf(view, o.workId) + 1);
         a = new Ask(NomadStrings.get("nomad_flotilla", "confirm_upgrade", name, size), name,
             size);
+        costAndDays(a, q);
+        break;
+      }
+      case TIER: {
+        String to = view.workName(o.target);
+        a = new Ask(NomadStrings.get("nomad_flotilla", "confirm_tier", name, to), name, to);
         costAndDays(a, q);
         break;
       }

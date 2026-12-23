@@ -9,6 +9,11 @@
   "jars": [
     "jars/NomadicFleet.jar"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "id": "aotd_vok",
+      "name": "AoTD - Vaults of Knowledge"
+    }
+  ],
   "modPlugin": "nomad.plugins.NomadForkModPlugin"
 }

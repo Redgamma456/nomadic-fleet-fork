@@ -19,7 +19,14 @@ public final class Prereq {
     CONTACTS,
     WORK,
     RESIDENTS,
+    // AotD research (#28): gates building and upgrading only, never stops a built Work.
+    RESEARCH,
     NONE;
+
+    // Checked only when an order is placed, not each tick on a built Work.
+    public boolean ordersOnly() {
+      return this == RESEARCH;
+    }
 
     public static Kind of(String cell) {
       String c = cell == null ? "" : cell.trim().toLowerCase(java.util.Locale.ROOT);
