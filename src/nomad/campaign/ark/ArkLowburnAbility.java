@@ -1,0 +1,19 @@
+package nomad.campaign.ark;
+
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+
+public class ArkLowburnAbility extends ArkModeAbility {
+
+  @Override
+  protected String otherModeId() {
+    return ArkDrive.TURBO_ABILITY;
+  }
+
+  @Override
+  protected void addDescription(TooltipMakerAPI tooltip) {
+    line(tooltip, "ark_lowburn_desc");
+    line(tooltip, "ark_lowburn_effect", ArkDrive.LOWBURN_BASE, ArkDrive.LOWBURN_FUEL,
+        ArkDrive.LOWBURN_FUEL_PER_BURN);
+    line(tooltip, "ark_lowburn_tugs", 1f);
+  }
+}

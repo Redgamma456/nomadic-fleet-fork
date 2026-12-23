@@ -1,0 +1,292 @@
+{
+    "bounds": [
+        963,
+        0,
+        946,
+        63.5,
+        775,
+        109.5,
+        757,
+        164.5,
+        652,
+        181.5,
+        564,
+        246.5,
+        470,
+        234.5,
+        404,
+        260.5,
+        365,
+        251.5,
+        303,
+        306.5,
+        128,
+        319.5,
+        107,
+        336.5,
+        -22,
+        338.5,
+        -35,
+        303.5,
+        -77,
+        295.5,
+        -118,
+        303.5,
+        -142,
+        366.5,
+        -202,
+        379.5,
+        -244,
+        371.5,
+        -262,
+        331.5,
+        -292,
+        331.5,
+        -307,
+        511.5,
+        -497,
+        511.5,
+        -512,
+        320.5,
+        -568,
+        320.5,
+        -625,
+        423.5,
+        -675,
+        377.5,
+        -799,
+        381.5,
+        -868,
+        233.5,
+        -924,
+        237.5,
+        -962,
+        189.5,
+        -962,
+        0,
+        -962,
+        -189.5,
+        -924,
+        -237.5,
+        -868,
+        -233.5,
+        -799,
+        -381.5,
+        -675,
+        -377.5,
+        -625,
+        -423.5,
+        -568,
+        -320.5,
+        -512,
+        -320.5,
+        -497,
+        -511.5,
+        -307,
+        -511.5,
+        -292,
+        -331.5,
+        -262,
+        -331.5,
+        -244,
+        -371.5,
+        -202,
+        -379.5,
+        -142,
+        -366.5,
+        -118,
+        -303.5,
+        -77,
+        -295.5,
+        -35,
+        -303.5,
+        -22,
+        -338.5,
+        107,
+        -336.5,
+        128,
+        -319.5,
+        303,
+        -306.5,
+        365,
+        -251.5,
+        404,
+        -260.5,
+        470,
+        -234.5,
+        564,
+        -246.5,
+        652,
+        -181.5,
+        757,
+        -164.5,
+        775,
+        -109.5,
+        946,
+        -63.5
+    ],
+    "builtInMods": [
+        "hiressensors",
+        "ablative_armor",
+        "vastbulk",
+        "repair_gantry",
+        "nomad_hearth_core",
+        "nomad_ark_turboinjectors",
+        "nomad_ark_fleet_tugs"
+    ],
+    "builtInWeapons": {},
+    "builtInWings": [],
+    "center": [
+        512,
+        963
+    ],
+    "collisionRadius": 981,
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 188,
+            "length": 188,
+            "location": [
+                -950,
+                37
+            ],
+            "style": "LOW_TECH",
+            "width": 60
+        },
+        {
+            "angle": -180,
+            "contrailSize": 188,
+            "length": 188,
+            "location": [
+                -950,
+                -37
+            ],
+            "style": "LOW_TECH",
+            "width": 60
+        },
+        {
+            "angle": 180,
+            "contrailSize": 188,
+            "length": 188,
+            "location": [
+                -942,
+                95
+            ],
+            "style": "LOW_TECH",
+            "width": 60
+        },
+        {
+            "angle": -180,
+            "contrailSize": 188,
+            "length": 188,
+            "location": [
+                -942,
+                -95
+            ],
+            "style": "LOW_TECH",
+            "width": 60
+        },
+        {
+            "angle": 180,
+            "contrailSize": 115,
+            "length": 115,
+            "location": [
+                -935,
+                149
+            ],
+            "style": "LOW_TECH",
+            "width": 42
+        },
+        {
+            "angle": -180,
+            "contrailSize": 115,
+            "length": 115,
+            "location": [
+                -935,
+                -149
+            ],
+            "style": "LOW_TECH",
+            "width": 42
+        },
+        {
+            "angle": 180,
+            "contrailSize": 115,
+            "length": 115,
+            "location": [
+                -935,
+                182
+            ],
+            "style": "LOW_TECH",
+            "width": 42
+        },
+        {
+            "angle": -180,
+            "contrailSize": 115,
+            "length": 115,
+            "location": [
+                -935,
+                -182
+            ],
+            "style": "LOW_TECH",
+            "width": 42
+        },
+        {
+            "angle": 180,
+            "contrailSize": 120,
+            "length": 120,
+            "location": [
+                -854,
+                241
+            ],
+            "style": "LOW_TECH",
+            "width": 46
+        },
+        {
+            "angle": -180,
+            "contrailSize": 120,
+            "length": 120,
+            "location": [
+                -854,
+                -241
+            ],
+            "style": "LOW_TECH",
+            "width": 46
+        },
+        {
+            "angle": 180,
+            "contrailSize": 120,
+            "length": 120,
+            "location": [
+                -819,
+                316
+            ],
+            "style": "LOW_TECH",
+            "width": 46
+        },
+        {
+            "angle": -180,
+            "contrailSize": 120,
+            "length": 120,
+            "location": [
+                -819,
+                -316
+            ],
+            "style": "LOW_TECH",
+            "width": 46
+        }
+    ],
+    "height": 1926,
+    "hullId": "nomad_arkship",
+    "hullName": "Arkship",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 981,
+    "spriteName": "graphics/nomad/ships/nomad_arkship.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [],
+    "width": 1024
+}

@@ -2,6 +2,8 @@ package nomad.plugins;
 
 import com.fs.starfarer.api.Global;
 
+import nomad.campaign.ark.OptimiserCore;
+
 // Entry point of the fork. Its own class name, so it runs from this jar even when the original
 // mod's jar, which holds the same nomad.* classes, is loaded too.
 public class NomadForkModPlugin extends NomadModPlugin {
@@ -21,5 +23,8 @@ public class NomadForkModPlugin extends NomadModPlugin {
   public void onGameLoad(boolean newGame) {
     super.onGameLoad(newGame);
     nomad.crossmod.nex.HearthGrant.onGameLoad();
+    if (!Global.getSector().getListenerManager().hasListenerOfClass(OptimiserCore.class)) {
+      Global.getSector().getListenerManager().addListener(new OptimiserCore(), true);
+    }
   }
 }

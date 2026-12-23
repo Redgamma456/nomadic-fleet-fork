@@ -951,6 +951,22 @@
     "hm_handicap_rof": "Reduces rate of fire by %s.",
     "hm_handicap_cr": "Reduces maximum combat readiness by %s."
   },
+  "nomad_ark": {
+    "ark_ship_name": "Hearth",
+    "ark_turbo_desc": "The injector banks flood the ark's drives far past their rated output. The fuel gauges fall fast enough to watch.",
+    "ark_turbo_effect": "Increases the ark's base maximum burn level by %s, but raises its fuel use to %s per light-year. Inside star systems it uses %s fuel a day.",
+    "ark_turbo_maneuver": "Reduces the fleet's maneuverability by %s.",
+    "ark_lowburn_desc": "The ark's drives are throttled down to a trickle, and the rest of the fleet takes up the tow.",
+    "ark_lowburn_effect": "Reduces the ark's base maximum burn level to %s and its fuel use to %s per light-year. Each burn level added by hullmods or tugs increases fuel use by %s.",
+    "ark_lowburn_tugs": "Every tug in the fleet increases the ark's maximum burn level by %s, up to the tug's own.",
+    "ark_needs_injectors": "Requires a ship with Engine Turboinjectors in the fleet.",
+    "ark_no_fuel": "Out of fuel.",
+    "ark_optimiser_needs_injectors": "Requires Engine Turboinjectors",
+    "ark_optimiser_needs_core": "Requires an alpha core",
+    "ark_core_required": "Requires an %s to install.",
+    "ark_core_in_use": "Using item: Alpha Core",
+    "ark_core_available": "Requires item: Alpha Core (%s available)"
+  },
   "nomad_dedication": {
     "ded_button": "Flotilla",
     "ded_cargo": "Cargo",

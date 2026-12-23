@@ -45,18 +45,21 @@ public class HearthGrant implements EveryFrameScript {
   // Set once the Hearth is in the fleet; cleared once the Nomad Flagship is fitted.
   public static final String FLAG_AWAITING_HQ = "$nomad_hearth_awaiting_hq";
 
-  static final String HULL_ID = "nomad_hearth";
-  static final String VARIANT_ID = "nomad_hearth_standard";
-  // The Hearth needs 50 crew; the rest are spare hands.
-  static final int CREW = 250;
-  static final float SUPPLIES = 100f;
-  static final float FUEL = 500f;
+  // The arkship (Marcus 2026-12-23). The first Hearth, nomad_hearth, stays in the data for saves
+  // that have one.
+  static final String HULL_ID = "nomad_arkship";
+  static final String VARIANT_ID = "nomad_arkship_standard";
+  // The Hearth needs 1,000 crew; the rest are spare hands.
+  static final int CREW = 1200;
+  // Ten months of the ship's own upkeep and about 80 light-years, as the first Hearth had.
+  static final float SUPPLIES = 800f;
+  static final float FUEL = 3300f;
 
   // The Hearth's colony at the start (Marcus): Heart of the Fleet tier 1, Hydroponic Farm (tier
   // 2) size 1 (#28: 28.7 food on the centralised Hearth) and Mining Rig size 2. 1,200 pops staff
   // the Heart (1,000), the farm (100) and the Rig (81); the other 19 are free and work for the
-  // Flotilla (100 while the Rig has no deposit). The three take 900 Space. Centralised, the Hearth gives them all its 3,000 cargo and 2,000 crew as
-  // Space and Housing, and keeps 600 cargo and 400 crew for the fleet.
+  // Flotilla (100 while the Rig has no deposit). The three take 900 Space. Centralised, the Hearth gives them all its 20,000 cargo and 8,000 crew
+  // as Space and Housing, and keeps 4,000 cargo and 1,600 crew for the fleet.
   static final float POPS = 1200f;
   static final float FOOD = 36f;
   static final int HEART_SIZE = 1;
@@ -123,8 +126,7 @@ public class HearthGrant implements EveryFrameScript {
     FleetDataAPI data = fleet.getFleetData();
     FleetMemberAPI old = fleet.getFlagship();
     FleetMemberAPI hearth = data.addFleetMember(VARIANT_ID);
-    // The ship takes the hull's name from ship_data.csv: "Hearth".
-    hearth.setShipName(hearth.getHullSpec().getHullName());
+    hearth.setShipName(NomadStrings.get("nomad_ark", "ark_ship_name"));
     if (old != null && old != hearth) {
       old.setCaptain(null);
     }
