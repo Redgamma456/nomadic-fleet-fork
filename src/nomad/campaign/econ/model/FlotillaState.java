@@ -23,6 +23,8 @@ public final class FlotillaState {
   // On a centralised ship: it keeps only its working stock (its minimums) aboard, draws that
   // from supply and hands over what it makes above it.
   public boolean ship;
+  // On a centralised ship: how many centralised industries it has room for.
+  public int industrySlots;
   // On a ship: the stockpile is in reach (the Flotilla sails with you). Otherwise the ship is in
   // cargo mode: your cargo stands in for the stockpile, under the fleet's orders.
   public boolean toStockpile;
@@ -164,6 +166,7 @@ public final class FlotillaState {
     c.lentBerths = lentBerths;
     c.lentOut = lentOut;
     c.ship = ship;
+    c.industrySlots = industrySlots;
     c.toStockpile = toStockpile;
     c.supply.putAll(supply);
     c.shut.putAll(shut);

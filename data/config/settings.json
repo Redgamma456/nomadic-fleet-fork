@@ -273,15 +273,21 @@
 	"nomad_industry_size_pops": [500, 1000, 2500, 5000, 10000, 25000, 50000],
 	"nomad_industry_size_staff": [1, 2.5, 5, 10, 25, 50, 100],
 	"nomad_industry_size_mult": 2,
-	# Supercapitals, by hull id: [Space, Housing]. Each is a colony of its own from the moment it
-	# joins the fleet. Both figures come on top of the ship's cargo and crew, which it keeps whole.
+	# Supercapitals, by hull id: [Space, Housing, centralised-industry slots]. Each is a colony of
+	# its own from the moment it joins the fleet. Space and Housing come on top of the ship's cargo
+	# and crew, which it keeps whole. <hull id>_default_D is the hull with d-mods: with a row of its
+	# own, that one counts until the last d-mod is repaired for the first time.
 	"nomad_supercapitals": {
-		"nomad_arkship_ru1": [3000, 2000],
-		"nomad_arkship_ru2": [10000, 4000],
-		"nomad_arkship_ru3": [25000, 8000],
-		"nomad_arkship_re1": [50000, 15000],
-		"nomad_arkship": [100000, 25000],
-		"nomad_arkship_re3": [200000, 50000],
+		"nomad_arkship_ru1_default_D": [3000, 2000, 1],
+		"nomad_arkship_ru1": [6000, 3000, 2],
+		"nomad_arkship_ru2": [10000, 4000, 3],
+		"nomad_arkship_ru3": [25000, 8000, 4],
+		"nomad_arkship_re1": [50000, 15000, 5],
+		"nomad_arkship": [100000, 25000, 6],
+		"nomad_arkship_re3": [200000, 50000, 7],
+		# United Aurora Federation: Solvernia and Cherry Vanguard.
+		"uaf_supercap_slv_core": [6000, 3000, 2],
+		"uaf_cherry_core": [25000, 8000, 4],
 	},
 	# The ark's stages, by hull id: the hull it is rebuilt into, and what that takes. The goods are
 	# handed in from cargo bit by bit, the credits are paid at the end. The ship needs every d-mod
@@ -291,11 +297,11 @@
 			"goods": {"metals": 2000, "rare_metals": 300, "heavy_machinery": 300}},
 		"nomad_arkship_ru2": {"to": "nomad_arkship_ru3", "credits": 750000,
 			"goods": {"metals": 6000, "rare_metals": 1000, "heavy_machinery": 1000}},
-		"nomad_arkship_ru3": {"to": "nomad_arkship_re1", "credits": 2000000,
+		"nomad_arkship_ru3": {"to": "nomad_arkship_re1", "credits": 8000000,
 			"goods": {"metals": 15000, "rare_metals": 3000, "heavy_machinery": 3000}},
-		"nomad_arkship_re1": {"to": "nomad_arkship", "credits": 5000000,
+		"nomad_arkship_re1": {"to": "nomad_arkship", "credits": 50000000,
 			"goods": {"metals": 40000, "rare_metals": 8000, "heavy_machinery": 6000}},
-		"nomad_arkship": {"to": "nomad_arkship_re3", "credits": 12000000,
+		"nomad_arkship": {"to": "nomad_arkship_re3", "credits": 225000000,
 			"goods": {"metals": 100000, "rare_metals": 20000, "heavy_machinery": 15000}},
 	},
 	# Dormitory adds this many berths for each Space it takes.

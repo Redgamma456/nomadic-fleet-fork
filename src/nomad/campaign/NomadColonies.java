@@ -73,10 +73,10 @@ public final class NomadColonies {
 
   // ---------- which ships
 
-  // Centralised-industry slots a ship has. The rule is not decided yet (it will come from the
-  // ship's stats); for now every centralised ship has one.
+  // Centralised-industry slots a ship has: a supercapital's are its hull's own, every other
+  // centralised ship has one.
   public static int industrySlots(FleetMemberAPI m) {
-    return 1;
+    return NomadCapacityUtil.industrySlots(m.getVariant(), repaired(m));
   }
 
   public static boolean isCentralised(FleetMemberAPI m) {
@@ -84,7 +84,19 @@ public final class NomadColonies {
   }
 
   public static boolean isSupercapital(FleetMemberAPI m) {
-    return m != null && NomadCapacityUtil.supercapital(m.getVariant()) != null;
+    return m != null && NomadCapacityUtil.isSupercapital(m.getVariant());
+  }
+
+  // The ark as it is found (#50): less Space, Housing and industry slots until its last d-mod is
+  // repaired. That is kept with its colony, so d-mods it gets later take nothing away.
+  public static boolean isWreck(FleetMemberAPI m) {
+    return NomadCapacityUtil.isWreck(m.getVariant()) && !repaired(m);
+  }
+
+  private static boolean repaired(FleetMemberAPI m) {
+    NomadFleetData data = NomadFleetData.getOrNull();
+    NomadColony c = data == null ? null : data.getColony(m.getId());
+    return c != null && c.isRepaired();
   }
 
   public static boolean isCapital(FleetMemberAPI m) {
@@ -101,7 +113,7 @@ public final class NomadColonies {
   // A centralised ship's colony gets all of it: Space = cargo, Housing = max crew, by figures().
   // A supercapital's has its hull's own.
   public static NomadCapacity.Capacity ownCapacity(FleetMemberAPI m) {
-    NomadCapacity.Capacity fixed = NomadCapacityUtil.supercapital(m.getVariant());
+    NomadCapacity.Capacity fixed = NomadCapacityUtil.supercapital(m.getVariant(), repaired(m));
     if (fixed != null) {
       return fixed;
     }
@@ -226,6 +238,7 @@ public final class NomadColonies {
     NomadCapacity.Capacity cap = ownCapacity(m);
     s.space = cap.space;
     s.berths = cap.berths;
+    s.industrySlots = industrySlots(m);
     for (WorkState w : GlueRules.defined(c.getWorks(), catalog)) {
       s.works.add(w.copy());
     }
@@ -478,12 +491,22 @@ public final class NomadColonies {
       return;
     }
     for (FleetMemberAPI m : supercapitals(playerFleet())) {
-      if (data.getColony(m.getId()) == null) {
-        open(data, m);
+      NomadColony c = data.getColony(m.getId());
+      boolean found = c == null;
+      if (found) {
+        c = open(data, m);
         NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_super",
             m.getShipName()));
       } else if (isCentralised(m)) {
         setMark(m, false);
+      }
+      if (!c.isRepaired() && !NomadCapacityUtil.isWreck(m.getVariant())) {
+        c.setRepaired();
+        if (!found && NomadCapacityUtil.startsAsWreck(m.getVariant())) {
+          NomadHistory.add(data, NomadStrings.get("nomad_central", "ct_hist_repaired",
+              m.getShipName()));
+          data.markChanged();
+        }
       }
     }
   }

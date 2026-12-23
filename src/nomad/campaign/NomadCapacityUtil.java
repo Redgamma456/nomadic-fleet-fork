@@ -15,6 +15,7 @@ import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.StatBonus;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.util.Misc;
 
 import nomad.campaign.econ.NomadCapacity;
 
@@ -28,21 +29,48 @@ public class NomadCapacityUtil {
   }
 
   // A supercapital's Space and Housing, fixed for its hull (nomad_supercapitals in settings.json)
-  // and apart from its cargo and crew quarters. Null for every other ship.
-  public static NomadCapacity.Capacity supercapital(ShipVariantAPI variant) {
+  // and apart from its cargo and crew quarters. Null for every other ship. "repaired": a wreck
+  // that was repaired once counts as its plain hull from then on.
+  public static NomadCapacity.Capacity supercapital(ShipVariantAPI variant, boolean repaired) {
+    JSONArray row = supercapitalRow(variant, repaired);
+    return row == null ? null
+        : new NomadCapacity.Capacity((float) row.optDouble(0), (float) row.optDouble(1));
+  }
+
+  // Every other ship with a colony has one.
+  public static int industrySlots(ShipVariantAPI variant, boolean repaired) {
+    JSONArray row = supercapitalRow(variant, repaired);
+    return row == null ? 1 : row.optInt(2, 1);
+  }
+
+  public static boolean isSupercapital(ShipVariantAPI variant) {
+    return supercapitalRow(variant, false) != null;
+  }
+
+  // A hull whose row is another while it has d-mods, and which has them now.
+  static boolean isWreck(ShipVariantAPI variant) {
+    return startsAsWreck(variant) && variant.getHullSpec().isDefaultDHull();
+  }
+
+  static boolean startsAsWreck(ShipVariantAPI variant) {
+    JSONObject all = supercapitals();
+    return all != null && all.has(Misc.getDHullId(variant.getHullSpec()));
+  }
+
+  // A hull with d-mods has its own id. Without a row for that, its base hull's counts.
+  private static JSONArray supercapitalRow(ShipVariantAPI variant, boolean repaired) {
     ShipHullSpecAPI spec = variant == null ? null : variant.getHullSpec();
-    if (spec == null) {
+    JSONObject all = spec == null ? null : supercapitals();
+    if (all == null) {
       return null;
     }
+    JSONArray row = repaired ? null : all.optJSONArray(spec.getHullId());
+    return row == null ? all.optJSONArray(spec.getBaseHullId()) : row;
+  }
+
+  private static JSONObject supercapitals() {
     try {
-      JSONObject all = Global.getSettings().getJSONObject("nomad_supercapitals");
-      // A hull with d-mods has its own id; its base hull id is still the table's.
-      JSONArray row = all.optJSONArray(spec.getHullId());
-      if (row == null) {
-        row = all.optJSONArray(spec.getBaseHullId());
-      }
-      return row == null ? null
-          : new NomadCapacity.Capacity((float) row.getDouble(0), (float) row.getDouble(1));
+      return Global.getSettings().getJSONObject("nomad_supercapitals");
     } catch (JSONException e) {
       return null;
     }
@@ -50,7 +78,7 @@ public class NomadCapacityUtil {
 
   // A centralised ship or a supercapital: its Nomad hullmod converts nothing for the Flotilla.
   public static boolean hasOwnColony(ShipVariantAPI variant) {
-    return isCentralised(variant) || supercapital(variant) != null;
+    return isCentralised(variant) || isSupercapital(variant);
   }
 
   private static String nomadModId(ShipVariantAPI variant) {

@@ -37,6 +37,8 @@ public class NomadColony {
   private boolean lastFuelFull;
   // Materials handed in for the ark's next stage (ArkUpgrade). Absent in older saves: none.
   private Map<String, Float> handedIn;
+  // A supercapital that was found as a wreck: its last d-mod was repaired once (#50).
+  private boolean repaired;
 
   public NomadColony(String memberId, String shipName) {
     this.memberId = memberId;
@@ -146,6 +148,14 @@ public class NomadColony {
 
   public void clearHandedIn() {
     handedIn = null;
+  }
+
+  public boolean isRepaired() {
+    return repaired;
+  }
+
+  public void setRepaired() {
+    repaired = true;
   }
 
   public int nextWorkOrder() {

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.ui.Alignment;
@@ -17,8 +18,10 @@ import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
+import nomad.campaign.NomadCapacityUtil;
 import nomad.campaign.NomadColonies;
 import nomad.campaign.ark.ArkUpgrade;
+import nomad.campaign.econ.NomadCapacity;
 import nomad.data.NomadColony;
 import nomad.data.NomadFleetData;
 import nomad.intel.NomadIntel;
@@ -265,12 +268,15 @@ public final class NomadCentralTab {
   }
 
   // The ark's next stage: its name, the d-mods still to repair and the price, and beside them the
-  // goods handed in.
+  // goods handed in. A wreck's next stage is its own hull repaired, and beside it stands what its
+  // colony gets.
   private static void stage(CustomPanelAPI row, float x, float w, float h, FleetMemberAPI m,
       NomadColony c, ArkUpgrade.Step step) {
     float leftW = 0.55f * w;
     TooltipMakerAPI el = NomadCell.element(row, leftW, h);
-    String name = step.hull().getHullName();
+    boolean wreck = NomadColonies.isWreck(m);
+    String name = (wreck ? Global.getSettings().getHullSpec(m.getHullSpec().getBaseHullId())
+        : step.hull()).getHullName();
     para(el, text("ct_up_next", name), NomadUi.base(), 0f, name);
     int dmods = ArkUpgrade.dmods(m);
     if (dmods > 0) {
@@ -278,11 +284,24 @@ public final class NomadCentralTab {
     } else {
       el.addPara(text("ct_up_dmods_none"), NomadUi.good(), PAD);
     }
-    String price = NomadUi.credits(step.credits);
-    para(el, text("ct_up_credits", price), NomadUi.text(), PAD, price);
+    if (!wreck) {
+      String price = NomadUi.credits(step.credits);
+      para(el, text("ct_up_credits", price), NomadUi.text(), PAD, price);
+    }
     NomadCell.place(row, el, x, 0f);
 
     TooltipMakerAPI goods = NomadCell.element(row, w - leftW, h);
+    if (wreck) {
+      NomadCapacity.Capacity cap = NomadCapacityUtil.supercapital(m.getVariant(), true);
+      String space = NomadPanelFigures.heads(cap.space);
+      String housing = NomadPanelFigures.heads(cap.berths);
+      String slots = "" + NomadCapacityUtil.industrySlots(m.getVariant(), true);
+      para(goods, text("ct_up_space", space), NomadUi.text(), 0f, space);
+      para(goods, text("ct_up_housing", housing), NomadUi.text(), PAD, housing);
+      para(goods, text("ct_up_slots", slots), NomadUi.text(), PAD, slots);
+      NomadCell.place(row, goods, x + leftW, 0f);
+      return;
+    }
     float pad = 0f;
     for (Map.Entry<String, Float> e : step.goods.entrySet()) {
       String in = NomadPanelFigures.heads(c.handedIn(e.getKey())) + "/"

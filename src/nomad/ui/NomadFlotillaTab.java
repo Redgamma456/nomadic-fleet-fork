@@ -384,7 +384,7 @@ public final class NomadFlotillaTab {
             Integer.toString(slots)), NomadUi.base(), null);
   }
 
-  // An industry slot with nothing in it. No centralised industry can be built yet.
+  // An industry slot with nothing in it.
   private static void emptySlot(CustomPanelAPI p, float w, float h) {
     TooltipMakerAPI el = p.createUIElement(w, h, false);
     el.addPara(NomadStrings.get("nomad_central", "ct_slot_empty"), NomadUi.gray(), 0f);

@@ -222,7 +222,8 @@ public final class NomadFlotillaView {
   private static List<WorkDef> unbuiltWorks(TickSheet sheet, boolean ship) {
     List<WorkDef> out = new ArrayList<WorkDef>();
     // A centralised ship with a free industry slot can build an industry's first tier (#28).
-    boolean slotFree = ship && !hasIndustry(sheet);
+    boolean slotFree = ship
+        && WorkOrders.industries(sheet.works, sheet.catalog) < sheet.s.industrySlots;
     for (WorkDef def : sheet.catalog.works()) {
       if (sheet.work(def.id) != null || def.isUnique() || (!ship && def.isShipOnly())) {
         continue;
@@ -237,16 +238,6 @@ public final class NomadFlotillaView {
       out.add(def);
     }
     return Collections.unmodifiableList(out);
-  }
-
-  private static boolean hasIndustry(TickSheet sheet) {
-    for (WorkState w : sheet.works) {
-      WorkDef def = sheet.catalog.work(w.id);
-      if (def != null && def.isCentralIndustry()) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private static boolean lineBuilt(TickSheet sheet, WorkDef def) {

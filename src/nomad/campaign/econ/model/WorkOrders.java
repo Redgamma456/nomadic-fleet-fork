@@ -137,14 +137,15 @@ public final class WorkOrders {
     return false;
   }
 
-  private static boolean industryBuilt(FlotillaState s, WorkCatalog catalog) {
-    for (WorkState w : s.works) {
-      WorkDef other = catalog.work(w.id);
-      if (other != null && other.isCentralIndustry()) {
-        return true;
+  public static int industries(List<WorkState> works, WorkCatalog catalog) {
+    int n = 0;
+    for (WorkState w : works) {
+      WorkDef def = catalog.work(w.id);
+      if (def != null && def.isCentralIndustry()) {
+        n++;
       }
     }
-    return false;
+    return n;
   }
 
   public static Quote quoteBuild(FlotillaState s, String workId, float playerCredits,
@@ -162,7 +163,7 @@ public final class WorkOrders {
     if (def.isIndustry() && !s.ship) {
       return refused(Refusal.NOT_BUILDABLE);
     }
-    if (def.isIndustry() && industryBuilt(s, catalog)) {
+    if (def.isIndustry() && industries(s.works, catalog) >= s.industrySlots) {
       return refused(Refusal.NO_SLOT);
     }
     Quote q = new Quote();
