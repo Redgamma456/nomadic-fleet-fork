@@ -29,7 +29,7 @@ public final class Growth {
   }
 
   public static final float[] INDUSTRY_POPS = {500f, 1000f, 2500f, 5000f, 10000f, 25000f, 50000f};
-  public static final float[] INDUSTRY_STAFF = {1f, 2.5f, 5f, 10f, 25f, 50f, 100f};
+  public static final float[] INDUSTRY_STAFF = {1f, 2.5f, 5f, 8f, 12.5f, 20f, 31f};
 
   public static final Growth FLOTILLA =
       new Growth(false, 2.1f, 0.10f, INDUSTRY_POPS, INDUSTRY_STAFF, 2f);

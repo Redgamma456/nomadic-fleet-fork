@@ -87,6 +87,25 @@ public final class WorksEffects {
     return fresh;
   }
 
+  // What the industries of the centralised ships in the fleet do for all of it (#53). The best of
+  // each counts: the same effect from several ships doesn't add up.
+  private static SupportEffects.Levels shipLevels(CampaignFleetAPI fleet) {
+    SupportEffects.Levels out = new SupportEffects.Levels();
+    NomadFleetData data = NomadFleetData.getOrNull();
+    if (data == null || fleet == null || fleet.getFleetData() == null) {
+      return out;
+    }
+    WorkCatalog catalog = WorkCatalogTable.read();
+    for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+      nomad.data.NomadColony c = data.getColony(m.getId());
+      if (c != null) {
+        SupportEffects.Levels l = SupportEffects.resolve(c.getWorks(), catalog, SETTINGS);
+        out.salvagePct = Math.max(out.salvagePct, l.salvagePct);
+      }
+    }
+    return out;
+  }
+
   private static volatile int lastShipDigest = SupportEffects.OFF_SHIP_DIGEST;
 
   private static volatile SupportEffects.Levels applied;
@@ -216,6 +235,12 @@ public final class WorksEffects {
       fs.getFleetwideMaxBurnMod().modifyFlat(Works.TUG_BAY, l.burn, name("wk_name_tug_bay"));
     }
 
+    SupportEffects.Levels ships = shipLevels(player);
+    if (ships.salvagePct != 0f) {
+      player.getStats().getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE).modifyFlat(
+          Works.MINING_INDUSTRY, ships.salvagePct * 0.01f, rowName(Works.MINING_INDUSTRY));
+    }
+
     resyncShips(fleet, l.shipDigest());
 
     assertYardsMembers(fleet);
@@ -317,6 +342,8 @@ public final class WorksEffects {
     fs.getSensorRangeMod().unmodify(Works.SENSOR_STATION);
     fs.getDynamic().getMod(Stats.PLANETARY_OPERATIONS_MOD).unmodify(Works.RAID_TRAINING_GROUND);
     fs.getFleetwideMaxBurnMod().unmodify(Works.TUG_BAY);
+    fs.getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE)
+        .unmodify(Works.MINING_INDUSTRY);
   }
 
   private static final String ROW_STATS_KEY = "$nomad_rowStatIds";

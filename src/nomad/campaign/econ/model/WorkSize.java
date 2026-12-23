@@ -88,10 +88,20 @@ public final class WorkSize {
     if (credits != null) {
       scaledParams.put(Works.PARAM_UPKEEP_CREDITS, Float.valueOf(credits.floatValue() * upkeep));
     }
+    for (String name : STEPPED) {
+      Float step = params.get(name);
+      if (step != null) {
+        scaledParams.put(name, Float.valueOf(step.floatValue() * toSize));
+      }
+    }
     return new WorkSize(rowId + "@" + toSize, work, toSize, toSpace, toStaff, toCost,
         times(makes, out), times(uses, in), scaledLines, scaledParams, name, category, scope,
         illustration, effect, plugin, sourceMod, ownRow, line, from);
   }
+
+  // Params that grow by their size 1 value at each size, not with the output (#53).
+  private static final List<String> STEPPED =
+      Collections.unmodifiableList(Arrays.asList("salvage_pct"));
 
   private static Map<String, Float> times(Map<String, Float> base, float mult) {
     Map<String, Float> out = new LinkedHashMap<String, Float>();

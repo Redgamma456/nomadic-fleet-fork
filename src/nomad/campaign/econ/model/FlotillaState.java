@@ -76,6 +76,9 @@ public final class FlotillaState {
   public float marinesPending;
 
   public Mining.Site site = Mining.Site.NONE;
+  // On a centralised ship: every deposit of the system the fleet is in, added up per good, which
+  // the Mining Rig industry works (#53). Not saved.
+  public Map<String, Float> deposits = java.util.Collections.emptyMap();
 
   public float foundryPointsWanted;
   public float foundryPointsNeedBench;
@@ -203,6 +206,7 @@ public final class FlotillaState {
     c.marinesTarget = marinesTarget;
     c.marinesPending = marinesPending;
     c.site = site;
+    c.deposits = deposits;
     c.foundryPointsWanted = foundryPointsWanted;
     c.foundryPointsNeedBench = foundryPointsNeedBench;
     c.suppliesOwed = suppliesOwed;

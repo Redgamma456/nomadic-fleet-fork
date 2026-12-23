@@ -275,6 +275,7 @@ public final class NomadColonies {
     s.marinesPending = c.getMarinesPending();
     s.site = NomadMiningResolver.site(data == null ? null : data.getMiningCache(), fleet,
         s.work(Works.MINING_RIG), catalog, shared.basePrice, NomadModel.rules());
+    s.deposits = NomadMiningResolver.system(data == null ? null : data.getMiningCache(), fleet);
     return s;
   }
 

@@ -271,7 +271,7 @@
 	# size. Size n starts at the nth of these pops, its staff is the row's times the nth staff
 	# factor, and it makes this mult^(n-1) times its row. ---
 	"nomad_industry_size_pops": [500, 1000, 2500, 5000, 10000, 25000, 50000],
-	"nomad_industry_size_staff": [1, 2.5, 5, 10, 25, 50, 100],
+	"nomad_industry_size_staff": [1, 2.5, 5, 8, 12.5, 20, 31],
 	"nomad_industry_size_mult": 2,
 	# Supercapitals, by hull id: [Space, Housing, centralised-industry slots]. Each is a colony of
 	# its own from the moment it joins the fleet. Space and Housing come on top of the ship's cargo
@@ -480,6 +480,13 @@
 	"nomad_mining_remote_cap": 0.4,
 	"nomad_mining_remote_asteroid_tier": 0.5,
 	"nomad_mining_remote_on_days": 10,
+
+	# --- The Mining Rig industry (#53) mines the whole system the fleet is in. Its deposits add up:
+	# every fully surveyed planet at its own tier (0.5 to 3), and these for an asteroid belt or
+	# field, and for a nebula, each counted once. ---
+	"nomad_mining_system_belt_ore": 1,
+	"nomad_mining_system_belt_rare_ore": 0.5,
+	"nomad_mining_system_nebula_volatiles": 1,
 
 	# --- The support limit. A Flotilla runs this many Fleet, Combat and Fortune Works at once,
 	# one more from the head count below, and one more from each doubling of that head count,

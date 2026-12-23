@@ -178,6 +178,13 @@ public final class Mining {
     return out.isEmpty() ? Collections.<String, Float>emptyMap() : out;
   }
 
+  // What a Work that mines has to work with: the whole system for the industry (#53), the body
+  // in range or the remote one for the Mining Rig.
+  public static Map<String, Float> deposits(FlotillaState s, String workId, boolean remoteOn,
+      Rules k) {
+    return Works.MINING_INDUSTRY.equals(workId) ? s.deposits : tiers(s.site, remoteOn, k);
+  }
+
   public static boolean remoteTarget(WorkState w) {
     if (w == null) {
       return false;

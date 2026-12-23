@@ -69,7 +69,7 @@ public final class Production {
   public static float itemYield(String workId, String good, List<String> items,
       boolean normalOrStory, EconConstants shared) {
     float yield = itemYield(good, items, normalOrStory, shared);
-    if (!Works.MINING_RIG.equals(workId) || items == null || items.isEmpty()) {
+    if (!Works.mines(workId) || items == null || items.isEmpty()) {
       return yield;
     }
     float scale = shared.itemEffectMult(normalOrStory);
@@ -225,7 +225,7 @@ public final class Production {
         || Works.BROKERAGE.equals(workId)) {
       return out;
     }
-    if (Works.MINING_RIG.equals(workId)) {
+    if (Works.mines(workId)) {
       for (Map.Entry<String, Float> raw : mined(t, run).entrySet()) {
         if (outputFull(t, raw.getKey(), raw.getValue().floatValue())) {
           out.put(raw.getKey(), fullWhy(t, raw.getKey()));
@@ -288,7 +288,7 @@ public final class Production {
 
   // A Work idled before it runs keeps these line results for the tick.
   private static void stopLines(TickSheet t, TickSheet.WorkRun run, WorkStatus.Reason why) {
-    boolean ownCode = Works.MINING_RIG.equals(run.id) || Works.FOUNDRY.equals(run.id)
+    boolean ownCode = Works.mines(run.id) || Works.FOUNDRY.equals(run.id)
         || Works.BROKERAGE.equals(run.id);
     float share = share(t);
     for (TickSheet.LineRun line : run.lineRuns) {
@@ -297,7 +297,7 @@ public final class Production {
         line.reason = why;
       }
     }
-    if (Works.MINING_RIG.equals(run.id)) {
+    if (Works.mines(run.id)) {
       run.full.clear();
       for (Map.Entry<String, Float> raw : mined(t, run).entrySet()) {
         if (outputFull(t, raw.getKey(), raw.getValue().floatValue())) {
@@ -324,7 +324,7 @@ public final class Production {
       if (!runsLines(run) || run.status != WorkStatus.RUNNING || efficiency(t, run.id) <= 0f) {
         continue;
       }
-      if (Works.MINING_RIG.equals(run.id)) {
+      if (Works.mines(run.id)) {
         mine(t, run);
       } else if (Works.FOUNDRY.equals(run.id)) {
         Foundry.run(t);
@@ -364,16 +364,17 @@ public final class Production {
 
   private static List<TickSheet.WorkRun> inRunOrder(TickSheet t) {
     List<TickSheet.WorkRun> out = new ArrayList<TickSheet.WorkRun>(t.runs.size());
-    TickSheet.WorkRun rig = t.runs.get(Works.MINING_RIG);
     TickSheet.WorkRun refinery = t.runs.get(Works.REFINERY);
-    if (rig != null) {
-      out.add(rig);
+    for (TickSheet.WorkRun run : t.runs.values()) {
+      if (Works.mines(run.id)) {
+        out.add(run);
+      }
     }
     if (refinery != null) {
       out.add(refinery);
     }
     for (TickSheet.WorkRun run : t.runs.values()) {
-      if (run != rig && run != refinery) {
+      if (!Works.mines(run.id) && run != refinery) {
         out.add(run);
       }
     }
@@ -387,11 +388,10 @@ public final class Production {
     if (Works.FOUNDRY.equals(run.id)) {
       return Foundry.cannotRun(t, run.def);
     }
-    if (Works.MINING_RIG.equals(run.id)) {
+    if (Works.mines(run.id)) {
       Map<String, Float> mined = mined(t, run);
       WorkStatus.Reason full = WorkStatus.Reason.NO_DEPOSIT;
-      for (Map.Entry<String, Float> tier : Mining.tiers(t.s.site, remoteOn(t, run), t.k)
-          .entrySet()) {
+      for (Map.Entry<String, Float> tier : deposits(t, run).entrySet()) {
         if (tier.getValue().floatValue() <= 0f || !run.def.makes.containsKey(tier.getKey())) {
           continue;
         }
@@ -697,8 +697,12 @@ public final class Production {
   }
 
   private static Map<String, Float> mined(TickSheet t, TickSheet.WorkRun run) {
-    return minedPerMonth(run.def, Mining.tiers(t.s.site, remoteOn(t, run), t.k), t.efficiency,
-        t.s.items, t.s.normalOrStory, t.k, t.shared);
+    return minedPerMonth(run.def, deposits(t, run), t.efficiency, t.s.items, t.s.normalOrStory,
+        t.k, t.shared);
+  }
+
+  private static Map<String, Float> deposits(TickSheet t, TickSheet.WorkRun run) {
+    return Mining.deposits(t.s, run.id, remoteOn(t, run), t.k);
   }
 
   private static boolean remoteOn(TickSheet t, TickSheet.WorkRun run) {

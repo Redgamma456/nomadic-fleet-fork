@@ -93,6 +93,34 @@ public final class MiningSystem {
     return new Mining.Sources(false, asteroids, bodies);
   }
 
+  // Every deposit in the system, added up per good, for the Mining Rig industry (#53): each fully
+  // surveyed planet's tiers, an asteroid belt or field once, and a nebula once.
+  public static Map<String, Float> whole(List<Planet> planets, float beltOre, float beltRareOre,
+      float nebulaVolatiles) {
+    Map<String, Float> out = new LinkedHashMap<String, Float>();
+    add(out, Commod.ORE, beltOre);
+    add(out, Commod.RARE_ORE, beltRareOre);
+    add(out, Commod.VOLATILES, nebulaVolatiles);
+    if (planets != null) {
+      for (Planet p : planets) {
+        if (p == null || !p.surveyed) {
+          continue;
+        }
+        for (Map.Entry<String, Float> tier : tiers(p.conditions).entrySet()) {
+          add(out, tier.getKey(), tier.getValue().floatValue());
+        }
+      }
+    }
+    return Collections.unmodifiableMap(out);
+  }
+
+  private static void add(Map<String, Float> into, String good, float amount) {
+    if (amount > 0f) {
+      Float had = into.get(good);
+      into.put(good, Float.valueOf((had == null ? 0f : had.floatValue()) + amount));
+    }
+  }
+
   public static Mining.Body inRange(List<Planet> planets, float radius) {
     if (planets == null) {
       return null;

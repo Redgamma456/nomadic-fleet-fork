@@ -525,7 +525,7 @@ public final class NomadWorkCardModel {
     }
     WorkStatus.Reason reason = run.reason;
     boolean input = reason == WorkStatus.Reason.INPUT_EMPTY;
-    if (!input && reason != WorkStatus.Reason.OUTPUT_FULL || Works.MINING_RIG.equals(run.id)) {
+    if (!input && reason != WorkStatus.Reason.OUTPUT_FULL || Works.mines(run.id)) {
       return null;
     }
     if (Works.FOUNDRY.equals(run.id)) {
@@ -1082,9 +1082,9 @@ public final class NomadWorkCardModel {
       return out;
     }
     Map<String, Float> tiers = null;
-    if (Works.MINING_RIG.equals(run.id)) {
+    if (Works.mines(run.id)) {
       WorkState w = sheet.work(run.id);
-      tiers = Mining.tiers(sheet.s.site, w != null && w.remote, sheet.k);
+      tiers = Mining.deposits(sheet.s, run.id, w != null && w.remote, sheet.k);
     }
     for (Map.Entry<String, Float> made : run.makesPerMonth.entrySet()) {
       float now = made.getValue() == null ? 0f : made.getValue().floatValue();

@@ -95,20 +95,37 @@ public final class NomadMining {
         break;
     }
     if (!r.idle()) {
-      StringBuilder list = new StringBuilder();
-      for (Map.Entry<String, Float> e : r.shares.entrySet()) {
-        if (list.length() > 0) {
-          list.append(", ");
-        }
-        list.append(NomadStrings.get("nomad_flotilla", "mining_share", goodName(e.getKey()),
-            NomadUi.f1(e.getValue().floatValue())));
-      }
-      para(t, "mining_shares", NomadUi.hl(), 3f, list.toString());
+      para(t, "mining_shares", NomadUi.hl(), 3f, shares(r.shares));
     }
     float left = Mining.remoteDaysLeft(rig, k);
     if (left > 0f) {
       para(t, "act_remote_turning_on", NomadUi.hl(), 3f, NomadUi.i((float) Math.ceil(left)));
     }
+  }
+
+  private static String shares(Map<String, Float> shares) {
+    StringBuilder list = new StringBuilder();
+    for (Map.Entry<String, Float> e : shares.entrySet()) {
+      if (list.length() > 0) {
+        list.append(", ");
+      }
+      list.append(NomadStrings.get("nomad_flotilla", "mining_share", goodName(e.getKey()),
+          NomadUi.f1(e.getValue().floatValue())));
+    }
+    return list.toString();
+  }
+
+  // What the system the fleet is in gives the Mining Rig industry (#53).
+  static void addSystem(TooltipMakerAPI t, Map<String, Float> deposits, float pad) {
+    if (!deposits.isEmpty()) {
+      para(t, "mining_system_shares", NomadUi.hl(), pad, shares(deposits));
+      return;
+    }
+    CampaignFleetAPI fleet = nomad.campaign.NomadColonies.playerFleet();
+    boolean hyperspace = fleet == null || fleet.getContainingLocation() == null
+        || fleet.getContainingLocation().isHyperspace();
+    t.addPara(NomadStrings.get("nomad_flotilla",
+        hyperspace ? "mining_idle_hyperspace" : "mining_system_none"), NomadUi.warn(), pad);
   }
 
   private static void para(TooltipMakerAPI t, String key, Color hl, float pad, String... args) {

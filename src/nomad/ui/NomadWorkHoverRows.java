@@ -213,6 +213,11 @@ public final class NomadWorkHoverRows {
   private static final Set<String> CREDIT_PARAMS = Collections.unmodifiableSet(
       new LinkedHashSet<String>(Arrays.asList("credits_per_month", Works.PARAM_UPKEEP_CREDITS)));
 
+  // Params the table's own rules read, which say nothing to the player.
+  private static final Set<String> BOOKKEEPING = Collections.unmodifiableSet(
+      new LinkedHashSet<String>(Arrays.asList(WorkDef.PARAM_TIER, WorkDef.PARAM_GROWS,
+          WorkDef.PARAM_INDUSTRY, WorkDef.PARAM_STEP_PRICE, WorkDef.PARAM_DAYS)));
+
   public static List<Row> rows(WorkDef def) {
     return rows(def, false);
   }
@@ -279,7 +284,7 @@ public final class NomadWorkHoverRows {
     for (String name : params) {
       if (NEEDS_PARAMS.contains(name) || WorkDef.PARAM_UNIQUE.equals(name)
           || WorkDef.PARAM_CENTRAL.equals(name) || WorkDef.PARAM_SHIP_ONLY.equals(name)
-          || Works.PARAM_MIN_EFFICIENCY.equals(name)) {
+          || Works.PARAM_MIN_EFFICIENCY.equals(name) || BOOKKEEPING.contains(name)) {
         continue;
       }
       float[] v = new float[n];

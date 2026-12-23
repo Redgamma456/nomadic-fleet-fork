@@ -66,7 +66,12 @@ public final class FlotillaTick {
     }
     for (WorkState w : t.works) {
       TickSheet.WorkRun run = t.runs.get(w.id);
-      w.effectOn = run != null && run.effectOn;
+      // An industry's effect on the fleet (#53) lasts while it has its workers, also when it has
+      // nothing to make.
+      WorkDef def = t.catalog.work(w.id);
+      boolean manned = run != null && def != null && def.isIndustry()
+          && (run.status == WorkStatus.RUNNING || run.status == WorkStatus.IDLE);
+      w.effectOn = run != null && (run.effectOn || manned);
     }
   }
 

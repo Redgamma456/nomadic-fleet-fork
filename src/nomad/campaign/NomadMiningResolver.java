@@ -14,6 +14,7 @@ import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI;
 import com.fs.starfarer.api.campaign.listeners.SurveyPlanetListener;
 import com.fs.starfarer.api.impl.campaign.terrain.AsteroidBeltTerrainPlugin;
+import com.fs.starfarer.api.impl.campaign.terrain.NebulaTerrainPlugin;
 import com.fs.starfarer.api.util.Misc;
 
 import nomad.campaign.econ.model.Mining;
@@ -44,6 +45,7 @@ public final class NomadMiningResolver {
     private final List<MiningSystem.Planet> described = new ArrayList<MiningSystem.Planet>();
     private Mining.Sources sources = Mining.Sources.HYPERSPACE;
     private Mining.Body system;
+    private Map<String, Float> whole = java.util.Collections.emptyMap();
     private Map<String, Float> pickedRates;
     private Map<String, Float> pickedPrices;
     private Rules pickedRules;
@@ -127,6 +129,31 @@ public final class NomadMiningResolver {
         : new Mining.Site(inRange, c.system);
   }
 
+  // Every deposit of the system the fleet is in, for the Mining Rig industry (#53). Shares the
+  // Mining Rig's cache: the system is read again when the fleet moves on or surveys a planet.
+  public static Map<String, Float> system(Cache cache, CampaignFleetAPI fleet) {
+    LocationAPI loc = fleet == null ? null : fleet.getContainingLocation();
+    if (loc == null || loc.isHyperspace()) {
+      return java.util.Collections.emptyMap();
+    }
+    Cache c = cache != null ? cache : new Cache();
+    if (c.stale || c.location != loc || c.fleet != fleet || surveyedSince(c)) {
+      read(c, fleet, loc);
+    }
+    return c.whole;
+  }
+
+  private static boolean surveyedSince(Cache c) {
+    for (int i = 0; i < c.planets.size(); i++) {
+      MarketAPI market = c.planets.get(i).getMarket();
+      if (!c.described.get(i).surveyed && market != null
+          && market.getSurveyLevel() == MarketAPI.SurveyLevel.FULL) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static void read(Cache c, CampaignFleetAPI fleet, LocationAPI loc) {
     c.planets.clear();
     c.described.clear();
@@ -137,7 +164,12 @@ public final class NomadMiningResolver {
       c.planets.add(p);
       c.described.add(describe(fleet, p));
     }
-    c.sources = MiningSystem.sources(false, hasAsteroids(loc), c.described);
+    boolean asteroids = hasAsteroids(loc);
+    c.sources = MiningSystem.sources(false, asteroids, c.described);
+    c.whole = MiningSystem.whole(c.described,
+        asteroids ? NomadSettings.getFloat("nomad_mining_system_belt_ore", 1f) : 0f,
+        asteroids ? NomadSettings.getFloat("nomad_mining_system_belt_rare_ore", 0.5f) : 0f,
+        hasNebula(loc) ? NomadSettings.getFloat("nomad_mining_system_nebula_volatiles", 1f) : 0f);
     c.system = null;
     c.pickedRates = null;
     c.location = loc;
@@ -170,6 +202,15 @@ public final class NomadMiningResolver {
   private static boolean hasAsteroids(LocationAPI loc) {
     for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
       if (terrain != null && terrain.getPlugin() instanceof AsteroidBeltTerrainPlugin) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasNebula(LocationAPI loc) {
+    for (CampaignTerrainAPI terrain : loc.getTerrainCopy()) {
+      if (terrain != null && terrain.getPlugin() instanceof NebulaTerrainPlugin) {
         return true;
       }
     }

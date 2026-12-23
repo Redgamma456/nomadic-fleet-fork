@@ -44,6 +44,7 @@ public final class SupportEffects {
   public static final String ACCESSIBILITY = "accessibility";
   public static final String INSURE_FRAC = "insure_frac";
   public static final String RECOVER_MULT = "recover_mult";
+  public static final String SALVAGE_PCT = "salvage_pct";
   public static final String GROWTH_PER_YEAR = Works.PARAM_GROWTH_PER_YEAR;
 
   public static final class Levels {
@@ -82,6 +83,8 @@ public final class SupportEffects {
     public float insureFrac;
     public float recoverMult = 1f;
     public float schoolGrowth;
+    // From the centralised ships' industries (#53).
+    public float salvagePct;
 
     public int shipDigest() {
       int h = 17;
@@ -159,6 +162,9 @@ public final class SupportEffects {
     switch (id) {
       case Works.SURVEY_OFFICE:
         l.surveyMult = row.param(SURVEY_MULT, 1f);
+        break;
+      case Works.MINING_INDUSTRY:
+        l.salvagePct = row.param(SALVAGE_PCT, 0f);
         break;
       case Works.STEALTH_CONTROL_ROOM:
         l.detectedMult = row.param(DETECTED_MULT, 1f);

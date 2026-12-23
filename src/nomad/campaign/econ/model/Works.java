@@ -63,6 +63,14 @@ public final class Works {
 
   // The Hearth's unique Work, only ever pre-installed on it (centralised ships).
   public static final String HEART_OF_THE_FLEET = "heart_of_the_fleet";
+  // Centralised industries with code of their own (#53).
+  public static final String MINING_INDUSTRY = "mining_rig_industry";
+
+  // The Works that make what the deposits around the fleet give.
+  public static boolean mines(String workId) {
+    return MINING_RIG.equals(workId) || MINING_INDUSTRY.equals(workId);
+  }
+
   // Retired by the commodities rework (#22): its rows are gone; kept so the migration can find
   // and refund offices in old saves.
   public static final String INTERSHIP_LOGISTICS_OFFICE = "intership_logistics_office";

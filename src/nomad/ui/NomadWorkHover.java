@@ -100,7 +100,7 @@ public final class NomadWorkHover {
       return 0f;
     }
     return label + NomadWorkCardModel.NOW_SIZE_W
-        + (Works.MINING_RIG.equals(def.id) ? NomadWorkCardModel.NOW_DEPOSIT_W : 0f)
+        + (Works.mines(def.id) ? NomadWorkCardModel.NOW_DEPOSIT_W : 0f)
         + NomadWorkCardModel.NOW_EFFICIENCY_W + NomadWorkCardModel.NOW_OTHER_W
         + NomadWorkCardModel.NOW_RESULT_W;
   }
@@ -173,6 +173,11 @@ public final class NomadWorkHover {
     needsLines(t, view, def);
     if (Works.MINING_RIG.equals(def.id)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_mining_note"), NomadUi.gray(), PAD);
+    }
+    if (Works.MINING_INDUSTRY.equals(def.id)) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_mining_system_note"), NomadUi.gray(),
+          PAD);
+      NomadMining.addSystem(t, view.state.deposits, OPAD);
     }
     if (Works.BROKERAGE.equals(def.id)) {
       brokerageLines(t, view, def, view.work(workId));
@@ -867,6 +872,8 @@ public final class NomadWorkHover {
         return NomadStrings.get("nomad_flotilla", "hover_param_insure_frac");
       case "recover_mult":
         return NomadStrings.get("nomad_flotilla", "hover_param_recover_mult");
+      case "salvage_pct":
+        return NomadStrings.get("nomad_flotilla", "hover_param_salvage_pct");
       case "gate_credits":
         return NomadStrings.get("nomad_flotilla", "hover_param_gate_credits");
       case "needs_amenity":
