@@ -887,8 +887,8 @@ public final class NomadWorkCardModel {
     }
   }
 
-  // A running line shows its live rates, a stopped one its table figures. Goods are unique to
-  // a line, so the Work's rates split cleanly by line.
+  // A running line shows its live rates, a stopped one its table figures. Only one line makes a
+  // good; an input that several running lines use is split by what each of them asks for (#53).
   public static List<LineStrip> lineStrips(TickSheet.WorkRun run) {
     List<LineStrip> out = new ArrayList<LineStrip>();
     if (run == null) {
@@ -897,9 +897,25 @@ public final class NomadWorkCardModel {
     for (int i = 0; i < run.lineRuns.size(); i++) {
       TickSheet.LineRun line = run.lineRuns.get(i);
       Strip strip = line.running
-          ? strip(only(run.makesPerMonth, line.line.makes), only(run.usesPerMonth, line.line.uses))
+          ? strip(only(run.makesPerMonth, line.line.makes), drawn(run, line.line))
           : strip(line.line.makes, line.line.uses);
       out.add(new LineStrip(i + 1, line, strip));
+    }
+    return out;
+  }
+
+  private static Map<String, Float> drawn(TickSheet.WorkRun run, WorkSize.Line line) {
+    Map<String, Float> out = only(run.usesPerMonth, line.uses);
+    for (Map.Entry<String, Float> e : out.entrySet()) {
+      float all = 0f;
+      for (TickSheet.LineRun other : run.lineRuns) {
+        Float uses = other.running ? other.line.uses.get(e.getKey()) : null;
+        all += uses == null ? 0f : uses.floatValue();
+      }
+      if (all > 0f) {
+        e.setValue(Float.valueOf(e.getValue().floatValue()
+            * line.uses.get(e.getKey()).floatValue() / all));
+      }
     }
     return out;
   }

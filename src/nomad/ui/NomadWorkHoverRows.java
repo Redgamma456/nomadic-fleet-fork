@@ -311,7 +311,7 @@ public final class NomadWorkHoverRows {
   }
 
   // Each line's makes, then its uses, line by line. A good sits on the line it has at the first
-  // size that names it.
+  // size that names it; an input that several lines use has a row on each (#53).
   private static void goodsByLine(List<Row> out, WorkDef def, int n) {
     Map<String, Integer> makesLine = new LinkedHashMap<String, Integer>();
     Map<String, Integer> usesLine = new LinkedHashMap<String, Integer>();
@@ -339,11 +339,34 @@ public final class NomadWorkHoverRows {
         }
       }
       for (Map.Entry<String, Integer> e : usesLine.entrySet()) {
-        if (e.getValue().intValue() == l) {
+        float[] own = usesOn(def, e.getKey(), l, n);
+        if (own != null) {
+          out.add(new Row(Kind.USES, e.getKey(), own, null, l));
+        } else if (e.getValue().intValue() == l) {
           out.add(new Row(Kind.USES, e.getKey(), figures(def, e.getKey(), false, n), null, l));
         }
       }
     }
+  }
+
+  // What line l uses of a good that other lines use too; null when no other line uses
+  // it, or line l does not.
+  private static float[] usesOn(WorkDef def, String good, int l, int n) {
+    List<WorkSize.Line> first = def.size(1).lines;
+    int users = 0;
+    for (WorkSize.Line line : first) {
+      users += line.uses.containsKey(good) ? 1 : 0;
+    }
+    if (users < 2 || l > first.size() || !first.get(l - 1).uses.containsKey(good)) {
+      return null;
+    }
+    float[] v = new float[n];
+    for (int i = 0; i < n; i++) {
+      List<WorkSize.Line> lines = def.size(i + 1).lines;
+      Float uses = l > lines.size() ? null : lines.get(l - 1).uses.get(good);
+      v[i] = uses == null ? Float.NaN : uses.floatValue();
+    }
+    return v;
   }
 
   private static float[] figures(WorkDef def, String good, boolean makes, int n) {

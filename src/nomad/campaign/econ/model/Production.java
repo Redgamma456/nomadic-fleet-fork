@@ -90,7 +90,8 @@ public final class Production {
     float factor = 1f;
     float scale = shared.itemEffectMult(normalOrStory);
     if (Commod.VOLATILES.equals(input) && products.contains(Commod.FUEL)) {
-      if (Works.FUEL_PLANT.equals(workId)) {
+      if (Works.FUEL_PLANT.equals(workId) || Works.FUEL_PLANT_INDUSTRY.equals(workId)
+          || Works.FUEL_REFINERY_INDUSTRY.equals(workId)) {
         factor *= k.survivalFuelInputMult;
       }
       if (has(items, Work.SYNCHROTRON)) {
@@ -364,21 +365,19 @@ public final class Production {
 
   private static List<TickSheet.WorkRun> inRunOrder(TickSheet t) {
     List<TickSheet.WorkRun> out = new ArrayList<TickSheet.WorkRun>(t.runs.size());
-    TickSheet.WorkRun refinery = t.runs.get(Works.REFINERY);
-    for (TickSheet.WorkRun run : t.runs.values()) {
-      if (Works.mines(run.id)) {
-        out.add(run);
-      }
-    }
-    if (refinery != null) {
-      out.add(refinery);
-    }
-    for (TickSheet.WorkRun run : t.runs.values()) {
-      if (!Works.mines(run.id) && run != refinery) {
-        out.add(run);
+    // First what digs up ore, then what smelts it, then the rest.
+    for (int step = 0; step < 3; step++) {
+      for (TickSheet.WorkRun run : t.runs.values()) {
+        if (step == (Works.mines(run.id) ? 0 : smelts(run) ? 1 : 2)) {
+          out.add(run);
+        }
       }
     }
     return out;
+  }
+
+  private static boolean smelts(TickSheet.WorkRun run) {
+    return run.def != null && run.def.uses(Commod.ORE) > 0f && run.def.makes(Commod.METALS) > 0f;
   }
 
   private static WorkStatus.Reason cannotRun(TickSheet t, TickSheet.WorkRun run) {

@@ -208,19 +208,23 @@ public final class WorkSize {
       if (lineMakes.isEmpty() && lineUses.isEmpty()) {
         problems.add(where + ": line " + (i + 1) + " makes and uses nothing");
       }
-      total(lineMakes, makes, "makes", where, problems);
-      total(lineUses, uses, "uses", where, problems);
+      total(lineMakes, makes, where, problems);
+      for (Map.Entry<String, Float> need : lineUses.entrySet()) {
+        Float had = uses.get(need.getKey());
+        uses.put(need.getKey(), Float.valueOf((had == null ? 0f : had.floatValue())
+            + need.getValue().floatValue()));
+      }
       out.add(new Line(lineMakes, lineUses));
     }
     return out;
   }
 
-  // A good may appear only once in a column, across all its lines.
-  private static void total(Map<String, Float> line, Map<String, Float> into, String column,
-      String where, List<String> problems) {
+  // Only one line may make a good. Several may use the same one (#53).
+  private static void total(Map<String, Float> line, Map<String, Float> into, String where,
+      List<String> problems) {
     for (Map.Entry<String, Float> pair : line.entrySet()) {
       if (into.containsKey(pair.getKey())) {
-        problems.add(where + ": " + column + " names " + pair.getKey() + " twice");
+        problems.add(where + ": makes names " + pair.getKey() + " twice");
         continue;
       }
       into.put(pair.getKey(), pair.getValue());

@@ -71,6 +71,9 @@ public final class Works {
     return MINING_RIG.equals(workId) || MINING_INDUSTRY.equals(workId);
   }
 
+  public static final String FUEL_PLANT_INDUSTRY = "fuel_plant_industry";
+  public static final String FUEL_REFINERY_INDUSTRY = "fuel_refinery_industry";
+
   // Retired by the commodities rework (#22): its rows are gone; kept so the migration can find
   // and refund offices in old saves.
   public static final String INTERSHIP_LOGISTICS_OFFICE = "intership_logistics_office";
