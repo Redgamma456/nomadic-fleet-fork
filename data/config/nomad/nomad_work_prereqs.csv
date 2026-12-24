@@ -14,6 +14,7 @@ patrol_supply_depot_1_commission,patrol_supply_depot,1,commission,,
 cargo_shuttle_bay_1_colonies,cargo_shuttle_bay,1,colonies,,2
 insurance_office_1_contacts,insurance_office,1,contacts,,5
 welding_shop_1_residents,welding_shop,1,residents,,2000
+research_lab_1_residents,research_lab,1,residents,,1000
 hydroponic_farm_research,hydroponic_farm,1,research,aotd_tech_agriculture,
 provisioning_decks_research,provisioning_decks,1,research,aotd_tech_improved_fertilizers,
 heirloom_gardens_research,heirloom_gardens,1,research,aotd_tech_improved_fertilizers,

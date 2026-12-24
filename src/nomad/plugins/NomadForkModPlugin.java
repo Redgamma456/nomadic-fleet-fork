@@ -23,6 +23,7 @@ public class NomadForkModPlugin extends NomadModPlugin {
   @Override
   public void onGameLoad(boolean newGame) {
     super.onGameLoad(newGame);
+    nomad.crossmod.aotd.FleetResearch.onGameLoad();
     nomad.crossmod.nex.HearthGrant.onGameLoad();
     nomad.campaign.NomadColonies.keepSupercapitals(nomad.data.NomadFleetData.getOrNull());
     if (!Global.getSector().getListenerManager().hasListenerOfClass(OptimiserCore.class)) {

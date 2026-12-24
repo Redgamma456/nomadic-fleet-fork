@@ -103,8 +103,11 @@ public final class WorkSize {
         ownRow, line, from);
   }
 
-  WorkSize withStaff(float toStaff) {
-    return with(size, space, toStaff, cost, makes, uses, lines, params);
+  // This row with other staff and part of its credit upkeep.
+  WorkSize with(float toStaff, float upkeep) {
+    Map<String, Float> toParams = new LinkedHashMap<String, Float>(params);
+    scale(toParams, Works.PARAM_UPKEEP_CREDITS, upkeep);
+    return with(size, space, toStaff, cost, makes, uses, lines, toParams);
   }
 
   private static void scale(Map<String, Float> into, String name, float mult) {

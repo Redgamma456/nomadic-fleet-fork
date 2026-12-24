@@ -239,6 +239,7 @@ public final class NomadColonies {
     s.space = cap.space;
     s.berths = cap.berths;
     s.industrySlots = industrySlots(m);
+    s.researchTier = nomad.crossmod.aotd.AotdResearch.currentTier();
     for (WorkState w : GlueRules.defined(c.getWorks(), catalog)) {
       s.works.add(w.copy());
     }

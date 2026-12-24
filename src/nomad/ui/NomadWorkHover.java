@@ -11,10 +11,12 @@ import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.util.Misc;
 
 import nomad.NomadStrings;
 import nomad.campaign.econ.Commod;
 import nomad.campaign.econ.model.Capacity;
+import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.Growth;
 import nomad.campaign.econ.model.Marines;
 import nomad.campaign.econ.model.Points;
@@ -33,6 +35,7 @@ import nomad.campaign.econ.model.Works;
 import nomad.campaign.works.WorkInfo;
 import nomad.campaign.works.WorkPrereqChecks;
 import nomad.campaign.works.WorkPrereqTable;
+import nomad.crossmod.aotd.AotdResearch;
 
 public final class NomadWorkHover {
 
@@ -159,6 +162,7 @@ public final class NomadWorkHover {
     stateLine(t, view, def, w);
     NomadWorkFit.fittedLine(t, w);
     doingLines(t, view, def, w);
+    labLines(t, view, w);
     lineList(t, view, def, w);
     marinesLine(t, view, w);
     nowGrid(t, view, def, w);
@@ -196,10 +200,34 @@ public final class NomadWorkHover {
             size), NomadUi.hl(), worlds, size);
       }
     }
+    if (Works.RESEARCH_LAB.equals(def.id)) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_lab_note"), NomadUi.gray(), PAD);
+    }
     if (Works.BROKERAGE.equals(def.id)) {
       brokerageLines(t, view, def, view.work(workId));
     }
     prereqLines(t, view, def.id);
+  }
+
+  // What a built Research Lab is at work on, and what it costs now (#60).
+  private static void labLines(TooltipMakerAPI t, NomadFlotillaView view, WorkState w) {
+    if (w == null || !w.isBuilt() || !Works.RESEARCH_LAB.equals(w.id) || view.sheet == null) {
+      return;
+    }
+    String tech = AotdResearch.currentName();
+    if (tech == null) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_lab_none"), NomadUi.gray(), PAD);
+    } else {
+      String days = NomadUi.i(AotdResearch.currentDaysLeft());
+      NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_lab_now", tech),
+          NomadUi.hl(), tech);
+      NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_lab_days", days),
+          NomadUi.hl(), days);
+    }
+    String upkeep = NomadStrings.get("nomad_flotilla", "hover_lab_credits",
+        Misc.getWithDGS(GlueRules.upkeepPerMonth(view.sheet, w)));
+    NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_lab_upkeep", upkeep),
+        NomadUi.hl(), upkeep);
   }
 
   // What a point is worth with these pops, and the most it can be (#54). Food made has a scale of

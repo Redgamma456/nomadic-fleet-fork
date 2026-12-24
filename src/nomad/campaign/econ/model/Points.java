@@ -101,8 +101,12 @@ public final class Points {
     return sum;
   }
 
-  // Whether an item does anything for a Work: it raises a good the Work makes.
+  // Whether an item does anything for a Work: it raises a good the Work makes, or it is the
+  // Research Lab's processor.
   public boolean fits(String item, WorkDef def) {
+    if (def != null && Works.RESEARCH_LAB.equals(def.id)) {
+      return Works.HYPERDIMENSIONAL_PROCESSOR.equals(item);
+    }
     if (def == null || !def.isPoints()) {
       return false;
     }

@@ -124,6 +124,7 @@ public final class NomadModel {
     s.migrantsOff = !data.isMigrantsAllowed();
     s.elapsedDays = elapsedDays;
     s.ticksPerMonth = ticksPerMonth();
+    s.researchTier = nomad.crossmod.aotd.AotdResearch.currentTier();
 
     if (carrier == null) {
       s.space = data.isCapacityFrozen() ? data.getFrozenSpace() : data.getCachedSpace();

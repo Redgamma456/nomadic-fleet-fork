@@ -150,20 +150,21 @@ public final class WorkDef {
     WorkSize row = grown.get(key);
     if (row == null) {
       row = grow(size, (improved ? 1 : 0) + (Cores.makesMore(core) ? 1 : 0),
-          Cores.usesLess(core) ? 1 : 0, Cores.fewerWorkers(core) ? CORE_STAFF : 1f, item);
+          Cores.usesLess(core) ? 1 : 0, Cores.fewerWorkers(core) ? CORE_STAFF : 1f,
+          Cores.upkeep(core), item);
       grown.put(key, row);
     }
     return row;
   }
 
-  private WorkSize grow(int n, int out, int in, float workers, String item) {
+  private WorkSize grow(int n, int out, int in, float workers, float upkeep, String item) {
     WorkSize base = base();
     if (growth == null) {
       WorkSize row = sizes[n - 1];
       if (out > 0 && canImprove()) {
         row = n > 1 ? row.stepped(sizes[n - 2], row, out) : row.stepped(row, sizes[1], out);
       }
-      return workers == 1f ? row : row.withStaff(row.staff * workers);
+      return row.with(row.staff * workers, upkeep);
     }
     boolean industry = isIndustry();
     float space = industry ? base.space : base.space * n;

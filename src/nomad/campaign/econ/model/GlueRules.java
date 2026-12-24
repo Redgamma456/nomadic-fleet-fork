@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import nomad.campaign.econ.Commod;
+import nomad.campaign.econ.SupportEffects;
 
 public final class GlueRules {
 
@@ -13,6 +14,14 @@ public final class GlueRules {
   }
 
   public static final float EPS = 1e-3f;
+
+  // A working Research Lab pays its upkeep once more for each tier of the current tech (#60).
+  public static float upkeepPerMonth(TickSheet t, WorkState w) {
+    WorkSize row = t.catalog.row(w);
+    float perMonth = row == null ? 0f : row.param(Works.PARAM_UPKEEP_CREDITS, 0f);
+    return Works.RESEARCH_LAB.equals(w.id) && SupportEffects.isOn(w)
+        ? perMonth * (1 + t.s.researchTier) : perMonth;
+  }
 
   // Credits each Work with an upkeep_credits param costs this tick: its share of the month while
   // built and not mothballed, running or idle.
@@ -25,8 +34,7 @@ public final class GlueRules {
       if (w == null || w.id == null || !w.isBuilt() || w.mothballed) {
         continue;
       }
-      WorkSize row = t.catalog.row(w);
-      float perMonth = row == null ? 0f : row.param(Works.PARAM_UPKEEP_CREDITS, 0f);
+      float perMonth = upkeepPerMonth(t, w);
       if (perMonth > 0f) {
         out.put(w.id, Float.valueOf(perMonth * t.monthFrac));
       }

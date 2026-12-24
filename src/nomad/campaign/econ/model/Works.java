@@ -58,6 +58,10 @@ public final class Works {
   public static final String THEATER = "theater";
   public static final String LUXURY_QUARTERS = "luxury_quarters";
 
+  // Research for Ashes of the Domain (#60), and the one colony item it takes.
+  public static final String RESEARCH_LAB = "research_lab";
+  public static final String HYPERDIMENSIONAL_PROCESSOR = "omega_processor";
+
   // The Hearth's unique Work, only ever pre-installed on it (centralised ships).
   public static final String HEART_OF_THE_FLEET = "heart_of_the_fleet";
   // Centralised industries with code of their own (#53).

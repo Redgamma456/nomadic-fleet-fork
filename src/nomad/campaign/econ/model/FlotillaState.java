@@ -87,6 +87,10 @@ public final class FlotillaState {
   public int tradeWorlds;
   public float tradeSize;
 
+  // The tier of the tech the player researches in Ashes of the Domain, 0 for a basic one or none:
+  // a Research Lab costs more for each (#60). Not saved.
+  public int researchTier;
+
   public float foundryPointsWanted;
   public float foundryPointsNeedBench;
   public float suppliesOwed;
@@ -217,6 +221,7 @@ public final class FlotillaState {
     c.deposits = deposits;
     c.tradeWorlds = tradeWorlds;
     c.tradeSize = tradeSize;
+    c.researchTier = researchTier;
     c.foundryPointsWanted = foundryPointsWanted;
     c.foundryPointsNeedBench = foundryPointsNeedBench;
     c.suppliesOwed = suppliesOwed;

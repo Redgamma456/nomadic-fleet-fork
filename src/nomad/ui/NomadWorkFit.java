@@ -200,6 +200,10 @@ final class NomadWorkFit {
         out.add(item);
       }
     }
+    String lab = Works.HYPERDIMENSIONAL_PROCESSOR;
+    if (p.fits(lab, def) && NomadItems.gameDefines(lab)) {
+      out.add(lab);
+    }
     return out;
   }
 
@@ -293,6 +297,13 @@ final class NomadWorkFit {
 
   private static String coreText(NomadFlotillaView view, String workId, String core) {
     WorkDef def = view.catalog.work(workId);
+    if (Works.RESEARCH_LAB.equals(workId)) {
+      String less = NomadUi.pct(1f - Cores.upkeep(core));
+      String staff = NomadUi.pct(1f - WorkDef.CORE_STAFF);
+      return Cores.makesMore(core) ? text("fit_alpha_lab", less, staff)
+          : Cores.fewerWorkers(core) ? text("fit_beta_lab", less, staff)
+          : text("fit_gamma_lab", less);
+    }
     boolean uses = Cores.fits(Cores.ALL.get(Cores.ALL.size() - 1), def);
     boolean makes = Cores.makesMore(core) && def.isPoints() && def.isProduction();
     String share = NomadUi.pct(1f - WorkDef.CORE_STAFF);
@@ -309,6 +320,9 @@ final class NomadWorkFit {
   }
 
   private static String itemText(NomadFlotillaView view, String workId, String item) {
+    if (Works.RESEARCH_LAB.equals(workId)) {
+      return text("fit_item_lab");
+    }
     Points p = view.catalog.growth().points;
     StringBuilder sb = new StringBuilder();
     for (String good : view.catalog.work(workId).size(
