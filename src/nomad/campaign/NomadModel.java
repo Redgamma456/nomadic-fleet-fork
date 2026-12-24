@@ -208,6 +208,7 @@ public final class NomadModel {
           s.work(Works.MINING_RIG), catalog.forState(s), shared.basePrice, rules());
       s.deposits = NomadMiningResolver.system(data.getMiningCache(), carrier);
       foundryWants(data, s);
+      LocalMarkets.buyers(s, carrier);
     }
     s.suppliesOwed = data.getSuppliesOwed();
     return s;
@@ -318,6 +319,7 @@ public final class NomadModel {
         moveCargo(carrier.getCargo(), GlueRules.cargoNet(sheet));
       }
       data.addMonthMoves(sheet.toCargo, sheet.fromCargo, sheet.sold, sheet.cargoSold);
+      LocalMarkets.deliver(sheet);
       payCredits(sheet);
       for (Map.Entry<String, Float> e : GlueRules.creditUpkeep(sheet).entrySet()) {
         payUpkeep(WORK_NODE_PREFIX + "upkeep_" + e.getKey(), workName(e.getKey(), sheet.catalog),
@@ -389,8 +391,7 @@ public final class NomadModel {
       return;
     }
     Map<String, Float> units = GlueRules.soldUnits(sheet);
-    Map<String, Float> shares =
-        GlueRules.saleShares(units, sheet.shared.basePrice, sheet.saleCredits);
+    Map<String, Float> shares = sheet.saleIncome;
     for (Map.Entry<String, Float> e : GlueRules.creditRows(sheet, shares).entrySet()) {
       payIncome(WORK_NODE_PREFIX + e.getKey(), workName(e.getKey(), sheet.catalog),
           e.getValue().floatValue());

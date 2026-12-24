@@ -281,6 +281,7 @@ public final class NomadColonies {
         s.work(Works.MINING_RIG), catalog.forState(s), shared.basePrice, NomadModel.rules());
     s.deposits = NomadMiningResolver.system(data == null ? null : data.getMiningCache(), fleet);
     ShipIndustries.trade(s, fleet);
+    LocalMarkets.buyers(s, fleet);
     if (data != null && !data.isDetached()) {
       NomadModel.foundryWants(data, s);
       if (nomad.ui.NomadAutoforge.domainPartsWorkshopOn(data)) {

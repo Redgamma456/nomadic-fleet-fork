@@ -4,7 +4,6 @@ import java.util.List;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
-import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.comm.CommMessageAPI.MessageClickAction;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
@@ -13,7 +12,6 @@ import com.fs.starfarer.api.campaign.listeners.ListenerUtil;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.DModManager;
-import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.MessageIntel;
 import com.fs.starfarer.api.impl.campaign.skills.FieldRepairsScript;
@@ -35,19 +33,14 @@ final class ShipIndustries {
   private ShipIndustries() {
   }
 
-  // The Grand Exchange: the colonies in the fleet's system that aren't the player's own (Marcus)
-  // or hostile to the player.
+  // The Grand Exchange: the colonies in the fleet's system that trade.
   static void trade(FlotillaState s, CampaignFleetAPI fleet) {
-    if (s.work(Works.GRAND_EXCHANGE) == null || system(fleet) == null) {
+    if (s.work(Works.GRAND_EXCHANGE) == null) {
       return;
     }
-    for (MarketAPI m : Misc.getMarketsInLocation(system(fleet))) {
-      if (!m.isPlanetConditionMarketOnly() && !m.isHidden() && !m.isPlayerOwned()
-          && !m.getFaction().isPlayerFaction()
-          && !m.getFaction().isHostileTo(Factions.PLAYER)) {
-        s.tradeWorlds++;
-        s.tradeSize += m.getSize();
-      }
+    for (MarketAPI m : LocalMarkets.trading(fleet)) {
+      s.tradeWorlds++;
+      s.tradeSize += m.getSize();
     }
   }
 
@@ -79,10 +72,10 @@ final class ShipIndustries {
   private static PlanetAPI unsurveyed(CampaignFleetAPI fleet) {
     PlanetAPI best = null;
     float nearest = 0f;
-    if (system(fleet) == null) {
+    if (LocalMarkets.system(fleet) == null) {
       return null;
     }
-    for (PlanetAPI p : system(fleet).getPlanets()) {
+    for (PlanetAPI p : LocalMarkets.system(fleet).getPlanets()) {
       MarketAPI m = p.getMarket();
       if (p.isStar() || m == null || !m.isPlanetConditionMarketOnly()
           || m.getSurveyLevel() == SurveyLevel.FULL) {
@@ -95,11 +88,6 @@ final class ShipIndustries {
       }
     }
     return best;
-  }
-
-  private static LocationAPI system(CampaignFleetAPI fleet) {
-    LocationAPI at = fleet == null ? null : fleet.getContainingLocation();
-    return at == null || at.isHyperspace() ? null : at;
   }
 
   // The Drydock: d-mods off the first damaged ships in the fleet's order, each month. The ark's

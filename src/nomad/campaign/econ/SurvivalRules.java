@@ -8,12 +8,11 @@ public final class SurvivalRules {
   private final Map<String, Float> priceMult;
   private final float[] shipBuyPriceMult;
   public final float shipBuyPriceMultPerDMod;
-  public final float normalTariff;
   public final float customProductionMult;
   public final float weaponPriceMult, fighterPriceMult;
 
   public SurvivalRules(Map<String, Float> priceMult, float[] shipBuyPriceMult, float shipBuyPriceMultPerDMod,
-      float normalTariff, float customProductionMult, float weaponPriceMult, float fighterPriceMult) {
+      float customProductionMult, float weaponPriceMult, float fighterPriceMult) {
     this.priceMult = priceMult == null ? new LinkedHashMap<String, Float>()
         : new LinkedHashMap<String, Float>(priceMult);
     this.shipBuyPriceMult = new float[4];
@@ -21,7 +20,6 @@ public final class SurvivalRules {
       this.shipBuyPriceMult[i] = shipBuyPriceMult != null && i < shipBuyPriceMult.length ? shipBuyPriceMult[i] : 1f;
     }
     this.shipBuyPriceMultPerDMod = shipBuyPriceMultPerDMod;
-    this.normalTariff = normalTariff;
     this.customProductionMult = customProductionMult;
     this.weaponPriceMult = weaponPriceMult;
     this.fighterPriceMult = fighterPriceMult;

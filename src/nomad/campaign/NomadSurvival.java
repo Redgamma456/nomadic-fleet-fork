@@ -30,7 +30,6 @@ public final class NomadSurvival {
   public static SurvivalRules rules(Collection<String> commodityIds) {
     return new SurvivalRules(priceMults(commodityIds), shipBuyPriceMults(),
         NomadSettings.getFloat("ext_shipBuyPriceMultPerDMod", 1f),
-        NomadSettings.getFloat("ext_normalTariff", 0.30f),
         NomadSettings.getFloat("ext_playerIndustryCustomProductionMaxValueMult", 1f),
         NomadSettings.getFloat("ext_weaponPriceMult", 1f),
         NomadSettings.getFloat("ext_fighterPriceMult", 1f));

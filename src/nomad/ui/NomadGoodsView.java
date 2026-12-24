@@ -126,6 +126,8 @@ final class NomadGoodsView {
     float monthFromCargo;
     float monthSold;
     float monthSoldFromCargo;
+    // What it sells for here now, null where no colony buys it.
+    Brokerage.Quote price;
     boolean unused;
     String outlook = "";
     GoodsFigures.Level outlookLevel = GoodsFigures.Level.OK;
@@ -253,6 +255,7 @@ final class NomadGoodsView {
     r.monthFromCargo = data.getMonthFromCargo(good);
     r.monthSold = data.getMonthSold(good);
     r.monthSoldFromCargo = data.getMonthSoldFromCargo(good);
+    r.price = Brokerage.quote(flotilla.sheet, good);
     r.stock = flotilla.sheet.stock(good);
     r.asked = flotilla.state.target(good);
     TickSheet.Store store = f.stores.get(good);

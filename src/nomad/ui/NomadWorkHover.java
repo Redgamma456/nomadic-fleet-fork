@@ -207,6 +207,7 @@ public final class NomadWorkHover {
   // What the Grand Exchange does besides its own income (#63), and in the system it is in now.
   private static void exchangeLines(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def) {
     t.addPara(NomadStrings.get("nomad_flotilla", "hover_exchange_note"), NomadUi.gray(), PAD);
+    t.addPara(NomadStrings.get("nomad_flotilla", "hover_sales_note"), NomadUi.gray(), PAD);
     if (view.work(def.id) == null || view.sheet == null) {
       return;
     }
@@ -315,6 +316,7 @@ public final class NomadWorkHover {
     String share = NomadUi.pct(view.rules.brokerageBonusShare);
     t.addPara(NomadStrings.get("nomad_flotilla", "hover_brokerage_note", share), NomadUi.gray(),
         PAD);
+    t.addPara(NomadStrings.get("nomad_flotilla", "hover_sales_note"), NomadUi.gray(), PAD);
     int built = NomadWorkHoverRows.builtSize(w);
     if (built <= 0 || view.paused || view.sheet == null
         || view.cardState(w.id).shown != NomadWorkCardModel.Shown.RUNNING) {
@@ -335,6 +337,13 @@ public final class NomadWorkHover {
     } else {
       NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_brokerage_now", at,
           row, paidAt, credits, units), NomadUi.hl(), credits, units);
+    }
+    if (view.state.buyers.isEmpty()) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_exchange_none"), NomadUi.gray(), PAD);
+    } else {
+      String kept = NomadUi.pct(view.shared.creditsSalePriceFrac);
+      NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_brokerage_sells", kept),
+          NomadUi.hl(), kept);
     }
   }
 

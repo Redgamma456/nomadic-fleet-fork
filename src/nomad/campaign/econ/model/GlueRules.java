@@ -156,28 +156,6 @@ public final class GlueRules {
     return units;
   }
 
-  public static Map<String, Float> saleShares(Map<String, Float> units, Map<String, Float> prices,
-      float saleCredits) {
-    Map<String, Float> out = new LinkedHashMap<String, Float>();
-    if (!(saleCredits > 0f)) {
-      return out;
-    }
-    float total = 0f;
-    for (Map.Entry<String, Float> e : units.entrySet()) {
-      total += value(e, prices);
-    }
-    if (!(total > 0f)) {
-      return out;
-    }
-    for (Map.Entry<String, Float> e : units.entrySet()) {
-      float v = value(e, prices);
-      if (v > 0f) {
-        out.put(e.getKey(), Float.valueOf(saleCredits * v / total));
-      }
-    }
-    return out;
-  }
-
   public static Map<String, Float> creditRows(TickSheet t, Map<String, Float> shares) {
     Map<String, Float> rows = new LinkedHashMap<String, Float>();
     float total = Math.max(0f, t.credits);
@@ -235,14 +213,6 @@ public final class GlueRules {
       }
     }
     return out;
-  }
-
-  private static float value(Map.Entry<String, Float> units, Map<String, Float> prices) {
-    Float price = prices.get(units.getKey());
-    if (price == null || units.getValue() == null) {
-      return 0f;
-    }
-    return Math.max(0f, units.getValue().floatValue()) * Math.max(0f, price.floatValue());
   }
 
   private static void add(Map<String, Float> into, Map<String, Float> from, float sign) {

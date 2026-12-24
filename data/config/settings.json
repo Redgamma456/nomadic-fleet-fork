@@ -178,18 +178,12 @@
 	# paused, this share of its residents leaves each month. ---
 	"nomad_paused_decay": 0.30,
 
-	# --- The Brokerage's sales. It sells what the Sell and Sell cargo flags allow at this share of
-	# base price, which keeps every sale worse than hauling the goods to a market yourself. What it
-	# pays in credits and how many units it sells a month are its rows in
+	# --- The Brokerage's and the Grand Exchange's sales. They sell what the Sell and Sell cargo flags
+	# allow to the colonies in the system, at the colony's own price less its tariff, and this share
+	# of that is paid out, which keeps every sale worse than selling at the market yourself. What
+	# they pay in credits and how many units they sell a month are their rows in
 	# data/config/nomad/nomad_work_sizes.csv. ---
 	"nomad_credits_sale_price_frac": 0.60,
-	# In a game started in Survival Mode, the brokerage sells at (1 minus ext_normalTariff minus survival_gap) of
-	# base price instead of price_frac. Survival's tariff is 40% where a normal game's is 30%, so a market
-	# sale there nets 0.60 of base, and a 0.60 brokerage would no longer be the worse deal. The gap is the
-	# one a normal game has (0.70 against 0.60), so vanilla's Survival tariff gives 0.50, and a mod that
-	# changes the tariff moves the fraction with it. Unused when the player turns off
-	# nomad_survival_adjustments.
-	"nomad_credits_sale_survival_gap": 0.10,
 	# The Brokerage's own credits get this share of what global efficiency adds above 100%: at 0.5
 	# and 130% global efficiency they are paid at 115%. 0 gives them none of the increase and 1
 	# all of it, as a production Work's output gets. Below 100% they follow global efficiency in

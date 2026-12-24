@@ -38,7 +38,7 @@ public final class FlotillaState {
   // On the Flotilla: the working stock of every ship that draws from the stockpile.
   public Map<String, Float> shipsNeed = new LinkedHashMap<String, Float>();
   // On the Flotilla: units a month the ships' Brokerages and Grand Exchanges sell for it, and
-  // those units times what their seller adds to the usual price (#63).
+  // those units times what their seller adds to the usual share of the price (#63).
   public float lentSaleUnits;
   public float lentSaleOverPrice;
   // On a lending ship: its Housing the Flotilla's pops live in. Not free for the ship: no
@@ -88,6 +88,9 @@ public final class FlotillaState {
   // added up, which the Grand Exchange earns by (#53). Not saved.
   public int tradeWorlds;
   public float tradeSize;
+
+  // The colonies in the fleet's system that buy what is sold (#65). Not saved.
+  public List<Buyer> buyers = new ArrayList<Buyer>();
 
   // The tier of the tech the player researches in Ashes of the Domain, 0 for a basic one or none:
   // a Research Lab costs more for each (#60). Not saved.
@@ -224,6 +227,7 @@ public final class FlotillaState {
     c.deposits = deposits;
     c.tradeWorlds = tradeWorlds;
     c.tradeSize = tradeSize;
+    c.buyers.addAll(buyers);
     c.researchTier = researchTier;
     c.foundryPointsWanted = foundryPointsWanted;
     c.foundryPointsNeedBench = foundryPointsNeedBench;

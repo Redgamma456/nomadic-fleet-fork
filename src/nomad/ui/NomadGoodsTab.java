@@ -670,7 +670,7 @@ public final class NomadGoodsTab {
   // Sold by the Brokerage: shown for a good it may sell, or sold this month. Not part of Net.
   private static boolean brokerLine(NomadGoodsView.Row r, NomadGoodsView view) {
     boolean sold = r.monthSold + r.monthSoldFromCargo >= 0.5f;
-    return sold || view.brokerUnits > 0f && (r.sells() || r.sellsCargo());
+    return sold || view.brokerage && (r.sells() || r.sellsCargo());
   }
 
   private static float leftHeight(NomadGoodsView.Row r, NomadGoodsView view) {
@@ -774,8 +774,9 @@ public final class NomadGoodsTab {
       figure(own, usedX, at, sold < 0.05f ? "-" : NomadGoodsView.amount(sold), NomadUi.hl());
       if (stateW > 0f) {
         NomadCell.box(own, stateX + CELL_PAD, at, stateW - CELL_PAD, TEXT_H,
-            NomadText.fit(NomadGoodsView.text("gd_state_broker",
-                NomadPanelFigures.heads(view.brokerUnits)), stateW - CELL_PAD, NomadUi.PARA),
+            NomadText.fit(r.price == null ? NomadGoodsView.text("gd_state_broker_none")
+                : NomadGoodsView.text("gd_state_broker", NomadGoodsView.amount(r.price.each),
+                    r.price.colony), stateW - CELL_PAD, NomadUi.PARA),
             NomadUi.text(), Alignment.LMID, 0f);
       }
       at += LINE_H;

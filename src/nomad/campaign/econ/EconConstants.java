@@ -26,7 +26,6 @@ public class EconConstants {
   public float crewExtractReserve;
   public float marinesTargetDefault;
   public float creditsSalePriceFrac;
-  public float creditsSaleSurvivalGap;
 
   public boolean survivalCampaign;
   public boolean survivalAdjusted;
@@ -78,7 +77,6 @@ public class EconConstants {
     k.pausedDecay = src.get("nomad_paused_decay", 0.30f);
 
     k.creditsSalePriceFrac = src.get("nomad_credits_sale_price_frac", 0.60f);
-    k.creditsSaleSurvivalGap = src.get("nomad_credits_sale_survival_gap", 0.10f);
     k.crewExtractReserve = src.get("nomad_crew_extract_reserve", 10f);
     k.marinesTargetDefault = src.get("nomad_marines_target_default", 100f);
 
@@ -176,7 +174,6 @@ public class EconConstants {
     weaponSpecMult = rules.weaponPriceMult > 0f ? rules.weaponPriceMult : 1f;
     wingSpecMult = rules.fighterPriceMult > 0f ? rules.fighterPriceMult : 1f;
     if (adjust) {
-      creditsSalePriceFrac = survivalSalePriceFrac(rules.normalTariff, creditsSaleSurvivalGap);
       for (int i = 0; i < hullValueMult.length; i++) {
         hullValueMult[i] = rules.shipBuyPriceMult(i);
       }
@@ -188,11 +185,6 @@ public class EconConstants {
     for (String c : new ArrayList<String>(basePrice.keySet())) {
       basePrice.put(c, basePrice.get(c) * rules.priceMult(c));
     }
-  }
-
-  public static float survivalSalePriceFrac(float tariff, float gap) {
-    float marketNet = Math.max(0f, Math.min(1f, 1f - tariff));
-    return Math.max(0f, Math.min(marketNet, marketNet - gap));
   }
 
   public static float survivalFuelInputRatio(float ratio, float fuelPrice, float volatilesPrice,
@@ -239,7 +231,6 @@ public class EconConstants {
     m.put("nomad_efficiency_waste_floor", efficiencyWasteFloor);
     m.put("nomad_paused_decay", pausedDecay);
     m.put("nomad_credits_sale_price_frac", creditsSalePriceFrac);
-    m.put("nomad_credits_sale_survival_gap", creditsSaleSurvivalGap);
     m.put("nomad_crew_extract_reserve", crewExtractReserve);
     m.put("nomad_marines_target_default", marinesTargetDefault);
     m.put("nomad_price_food", price(Commod.FOOD));

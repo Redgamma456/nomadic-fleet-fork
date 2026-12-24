@@ -136,6 +136,10 @@ public final class TickSheet {
   public final Map<String, Float> cargoSold = new LinkedHashMap<String, Float>();
   public final Map<String, Float> lost = new LinkedHashMap<String, Float>();
   public float saleCredits;
+  // What each good's sales brought in, and the units each colony bought (#65).
+  public final Map<String, Float> saleIncome = new LinkedHashMap<String, Float>();
+  public final Map<Buyer, Map<String, Float>> bought =
+      new LinkedHashMap<Buyer, Map<String, Float>>();
   public float credits;
   public float foundryPoints;
 
