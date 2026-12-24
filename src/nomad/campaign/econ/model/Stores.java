@@ -180,10 +180,17 @@ public final class Stores {
     for (TickSheet.Store store : t.stores.values()) {
       take(t, store);
     }
+    // The cargo order goes before Sell surplus, which sells what is left over the amount (#71).
+    for (TickSheet.Store store : t.stores.values()) {
+      send(t, store);
+    }
     float capacity = Brokerage.sellSurplus(t, Brokerage.capacity(t));
     t.outKept.clear();
     for (TickSheet.Store store : t.stores.values()) {
-      send(t, store);
+      float kept = toSend(t, store);
+      if (kept > 0f) {
+        t.outKept.put(store.good, Float.valueOf(kept));
+      }
     }
     Brokerage.sellCargo(t, capacity);
   }
@@ -202,7 +209,7 @@ public final class Stores {
 
   // The cargo choice. Output to cargo sends the stock above the amount; Keep in cargo tops cargo
   // up to the Keep amount, down to the stockpile's minimum; Don't send sends nothing. What room
-  // in the hold holds back is kept for closeHold.
+  // in the hold holds back stays, to be sold or kept for closeHold.
   private static void send(TickSheet t, TickSheet.Store store) {
     StoreFlags.Cargo rule = StoreFlags.cargo(t.s.flags(store.good));
     if (rule == StoreFlags.Cargo.NONE) {
@@ -211,14 +218,10 @@ public final class Stores {
     if (rule == StoreFlags.Cargo.OUTPUT) {
       t.fitKept.remove(store.good);
     }
-    float want = toSend(t, store);
-    float out = Math.min(want, holdLeft(t, inTanks(store.good)));
+    float out = Math.min(toSend(t, store), holdLeft(t, inTanks(store.good)));
     if (out > 0f) {
       t.stock.put(store.good, Float.valueOf(t.stock(store.good) - out));
       add(t.toCargo, store.good, out);
-    }
-    if (want > out) {
-      t.outKept.put(store.good, Float.valueOf(want - out));
     }
   }
 
@@ -294,19 +297,17 @@ public final class Stores {
       if (holdKeepsIn(t, store)) {
         return Outlet.CARGO_FULL;
       }
-      return sells ? Outlet.SELLS : Outlet.TO_CARGO;
+      return sells && roomAt(t, store) < 1f ? Outlet.SELLS : Outlet.TO_CARGO;
     }
-    if (sells) {
-      // Sales that can't keep up leave a whole unit over the amount.
-      return surplus(t, store) >= 1f - EPS ? Outlet.NOWHERE : Outlet.SELLS;
-    }
-    if (rule == StoreFlags.Cargo.KEEP) {
-      if (keepFull(t, store)) {
-        return keepHeldByRoom(t, store) ? Outlet.CARGO_FULL : Outlet.NOWHERE;
-      }
+    if (rule == StoreFlags.Cargo.KEEP && !keepFull(t, store)) {
       return Outlet.TO_CARGO;
     }
-    return Outlet.NOWHERE;
+    // Sales that can't keep up leave a whole unit over the amount.
+    if (sells && surplus(t, store) < 1f - EPS) {
+      return Outlet.SELLS;
+    }
+    return rule == StoreFlags.Cargo.KEEP && keepHeldByRoom(t, store) ? Outlet.CARGO_FULL
+        : Outlet.NOWHERE;
   }
 
   // ---------- centralised ships

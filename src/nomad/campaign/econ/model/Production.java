@@ -406,11 +406,14 @@ public final class Production {
     if (act && rule == StoreFlags.Cargo.OUTPUT) {
       return Stores.holdKeepsIn(t, store);
     }
+    if (act && rule == StoreFlags.Cargo.KEEP && !Stores.keepFull(t, store)) {
+      return false;
+    }
     if (act && StoreFlags.has(flags, StoreFlags.SELL) && brokerageRuns(t)) {
       return wholeUnitOver(stock, store.target);
     }
     if (act && rule == StoreFlags.Cargo.KEEP) {
-      return Stores.keepFull(t, store);
+      return true;
     }
     if (act && StoreFlags.has(flags, StoreFlags.IN)) {
       return wholeUnitOver(stock, store.target);
