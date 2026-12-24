@@ -55,8 +55,8 @@ public final class Rules {
     k.upkeepDomesticPopsPerUnit = src.get("nomad_upkeep_domestic_pops_per_unit", 200f);
     k.upkeepLuxuryPopsPerUnit = src.get("nomad_upkeep_luxury_pops_per_unit", 500f);
     k.upkeepFoodShortEfficiency = src.get("nomad_upkeep_food_short_efficiency", 0.20f);
-    k.upkeepDomesticBonus = src.get("nomad_upkeep_domestic_bonus", 0.22f);
-    k.upkeepLuxuryBonus = src.get("nomad_upkeep_luxury_bonus", 0.22f);
+    k.upkeepDomesticBonus = src.get("nomad_upkeep_domestic_bonus", 0.10f);
+    k.upkeepLuxuryBonus = src.get("nomad_upkeep_luxury_bonus", 0.10f);
     k.upkeepGrowthPerYear = src.get("nomad_upkeep_growth_per_year", 0.02f);
     k.payPerColonist = src.get("nomad_pay_per_colonist", 10f);
     k.payPerWorker = src.get("nomad_pay_per_worker", 20f);

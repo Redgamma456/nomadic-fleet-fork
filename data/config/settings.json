@@ -416,8 +416,8 @@
 	# Added to that start while food is covered: domestic goods' share, and luxury goods' share
 	# while domestic goods are covered too. Then times 1 plus what the items and the Guild Hall
 	# add, times the difficulty's multiplier.
-	"nomad_upkeep_domestic_bonus": 0.22,
-	"nomad_upkeep_luxury_bonus": 0.22,
+	"nomad_upkeep_domestic_bonus": 0.10,
+	"nomad_upkeep_luxury_bonus": 0.10,
 	# Population growth a year while food is covered (the LunaLib nomad_growth_rate field when
 	# LunaLib is installed; this is the fallback without it). The School adds to it.
 	"nomad_upkeep_growth_per_year": 0.02,
