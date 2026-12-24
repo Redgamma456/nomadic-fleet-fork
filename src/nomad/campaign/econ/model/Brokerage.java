@@ -38,24 +38,36 @@ public final class Brokerage {
   }
 
   public static boolean runs(TickSheet t) {
+    return runs(t, Works.BROKERAGE);
+  }
+
+  private static boolean runs(TickSheet t, String workId) {
     if (t.s.paused || t.efficiency <= 0f) {
       return false;
     }
-    TickSheet.WorkRun run = t.run(Works.BROKERAGE);
+    TickSheet.WorkRun run = t.run(workId);
     if (run == null || run.def == null) {
       return false;
     }
     return run.status == WorkStatus.RUNNING;
   }
 
-  // Units a month the Flotilla's sell steps may sell: its own Brokerage while it runs, plus the
-  // units the ships' Brokerages pool with it.
+  // Units a month this sheet's own Works may sell: its Brokerage and its Grand Exchange (#63),
+  // each while it runs. The exchange runs only where there is a colony to trade with.
+  public static float ownUnits(TickSheet t) {
+    float units = 0f;
+    for (String id : new String[] { Works.BROKERAGE, Works.GRAND_EXCHANGE }) {
+      units += runs(t, id) ? unitsPerMonth(t.run(id).def, t.efficiency) : 0f;
+    }
+    return units;
+  }
+
+  // Units a month the Flotilla's sell steps may sell: its own, plus those the ships pool with it.
   public static float unitsPerMonth(TickSheet t) {
     if (t.s.paused) {
       return 0f;
     }
-    float own = runs(t) ? unitsPerMonth(t.run(Works.BROKERAGE).def, t.efficiency) : 0f;
-    return own + (t.s.detached ? 0f : Math.max(0f, t.s.lentSaleUnits));
+    return ownUnits(t) + (t.s.detached ? 0f : Math.max(0f, t.s.lentSaleUnits));
   }
 
   // A Brokerage, own or lent, sells for the Flotilla this tick.

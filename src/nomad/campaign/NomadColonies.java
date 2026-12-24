@@ -298,7 +298,7 @@ public final class NomadColonies {
     public float space;
     public float berths;
     // The ships' working stock, which the stockpile keeps for them (its minimum), and the units
-    // a month their running Brokerages sell for the Flotilla.
+    // a month their running Brokerages and Grand Exchanges sell for the Flotilla.
     public final Map<String, Float> need = new LinkedHashMap<String, Float>();
     public float saleUnits;
   }
@@ -333,9 +333,7 @@ public final class NomadColonies {
               Float.valueOf((had == null ? 0f : had.floatValue()) + e.getValue().floatValue()));
         }
       }
-      if (Brokerage.runs(t)) {
-        out.saleUnits += Brokerage.unitsPerMonth(t.run(Works.BROKERAGE).def, t.efficiency);
-      }
+      out.saleUnits += Brokerage.ownUnits(t);
     }
     return out;
   }
@@ -457,6 +455,7 @@ public final class NomadColonies {
     c.setStock(sheet.stock);
     c.setLastUpkeepTier(sheet.upkeep.tier.key);
     c.setLastHoldFull(sheet.cargoFull, sheet.fuelFull);
+    NomadModel.payColonists(sheet);
     NomadModel.moveCargo(fleet.getCargo(), GlueRules.cargoNet(sheet));
     data.addMonthMoves(sheet.toCargo, sheet.fromCargo, sheet.sold, sheet.cargoSold);
     data.addFoundryPoints(sheet.foundryPoints);

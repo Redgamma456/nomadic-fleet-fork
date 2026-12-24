@@ -101,6 +101,7 @@ public final class NomadNeedsTip {
       cell(row, cols, 3, stateName(line), stateColor(line), Alignment.RMID);
       t.addCustom(row, 0f);
     }
+    payLine(t, view);
     if (!view.isShip() && sheet.s.lentPops >= 0.5f) {
       String lent = NomadHomeFigures.whole(sheet.s.lentPops);
       para(t, NomadCentralTab.text("ct_upkeep_tip_lent", lent), PAD * 2f, NomadUi.hl(), lent);
@@ -109,6 +110,11 @@ public final class NomadNeedsTip {
       para(t, NomadCentralTab.text("ct_upkeep_tip_lent_out", lent), PAD * 2f, NomadUi.hl(), lent);
     }
     t.addPara(NomadStrings.get("nomad_flotilla", "needs_tip_off"), NomadUi.gray(), PAD * 2f);
+  }
+
+  static void payLine(TooltipMakerAPI t, NomadFlotillaView view) {
+    String pay = NomadUi.credits(Upkeep.payPerMonth(view.sheet));
+    para(t, NomadStrings.get("nomad_flotilla", "pay_line", pay), PAD * 2f, NomadUi.hl(), pay);
   }
 
   public static String amount(float perMonth) {

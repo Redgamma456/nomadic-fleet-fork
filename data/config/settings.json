@@ -427,6 +427,10 @@
 	# Population growth a year while food is covered (the LunaLib nomad_growth_rate field when
 	# LunaLib is installed; this is the fallback without it). The School adds to it.
 	"nomad_upkeep_growth_per_year": 0.02,
+	# Credits a month for each pop, and for each pop at work instead, times the requirement factor
+	# below. Paid with the monthly report.
+	"nomad_pay_per_colonist": 10,
+	"nomad_pay_per_worker": 20,
 	# What upkeep requires falls as the Flotilla develops. Each size of each built Work that is
 	# not mothballed, disabled or suspended lowers it by nomad_bn_tier_relief, and so does each
 	# installed item (nomad_bn_item_tiers sizes an item), up to nomad_bn_tier_relief_cap together.

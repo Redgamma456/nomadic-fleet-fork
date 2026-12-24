@@ -16,6 +16,8 @@ public final class Rules {
   public float upkeepDomesticBonus;
   public float upkeepLuxuryBonus;
   public float upkeepGrowthPerYear;
+  public float payPerColonist;
+  public float payPerWorker;
 
   public float needsTierRelief;
   public float needsReliefCap;
@@ -56,6 +58,8 @@ public final class Rules {
     k.upkeepDomesticBonus = src.get("nomad_upkeep_domestic_bonus", 0.22f);
     k.upkeepLuxuryBonus = src.get("nomad_upkeep_luxury_bonus", 0.22f);
     k.upkeepGrowthPerYear = src.get("nomad_upkeep_growth_per_year", 0.02f);
+    k.payPerColonist = src.get("nomad_pay_per_colonist", 10f);
+    k.payPerWorker = src.get("nomad_pay_per_worker", 20f);
     k.needsTierRelief = src.get("nomad_bn_tier_relief", 0.01f);
     k.needsReliefCap = src.get("nomad_bn_tier_relief_cap", 0.40f);
     k.needsItemTiers = src.get("nomad_bn_item_tiers", 1f);
@@ -89,6 +93,8 @@ public final class Rules {
     m.put("nomad_upkeep_domestic_bonus", upkeepDomesticBonus);
     m.put("nomad_upkeep_luxury_bonus", upkeepLuxuryBonus);
     m.put("nomad_upkeep_growth_per_year", upkeepGrowthPerYear);
+    m.put("nomad_pay_per_colonist", payPerColonist);
+    m.put("nomad_pay_per_worker", payPerWorker);
     m.put("nomad_bn_tier_relief", needsTierRelief);
     m.put("nomad_bn_tier_relief_cap", needsReliefCap);
     m.put("nomad_bn_item_tiers", needsItemTiers);

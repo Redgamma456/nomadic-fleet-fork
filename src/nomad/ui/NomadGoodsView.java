@@ -198,12 +198,14 @@ final class NomadGoodsView {
     // The ships' previews stop the lines whose output the stockpile can't take, as the tick does.
     Map<String, Stores.Outlet> shut = flotilla.state.flagsAct() ? FleetRound.shut(flotilla.sheet)
         : null;
+    // A Brokerage or, on a ship, a Grand Exchange carries out the sell orders.
     boolean broker = flotilla.work(Works.BROKERAGE) != null;
     for (NomadColony c : data.getColonies().values()) {
       FleetMemberAPI m = NomadColonies.member(fleet, c.getMemberId());
       Ship ship = new Ship(c, m, m == null ? null : NomadColonies.preview(c, m, shut));
       ships.add(ship);
-      broker |= ship.sheet != null && ship.sheet.work(Works.BROKERAGE) != null;
+      broker |= ship.sheet != null && (ship.sheet.work(Works.BROKERAGE) != null
+          || ship.sheet.work(Works.GRAND_EXCHANGE) != null);
     }
     this.brokerage = broker;
     this.brokerUnits = Brokerage.unitsPerMonth(flotilla.sheet);

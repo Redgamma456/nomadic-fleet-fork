@@ -306,6 +306,7 @@ public final class NomadModel {
     data.setWorkStates(ShellRules.withDormant(sheet.works,
         ShellRules.dormant(data.getWorkStates(), sheet.catalog, WorkCatalogTable.named())));
 
+    payColonists(sheet);
     if (!s.paused) {
       data.setLastUpkeepTier(sheet.upkeep.tier.key);
       data.setCapacitySnapshot(s.space, sheet.berths);
@@ -374,6 +375,12 @@ public final class NomadModel {
       }
       data.setStorageRemainder(good, target - stores.getCommodityQuantity(good));
     }
+  }
+
+  // One row in the monthly report for the pops of the Flotilla and of every ship (#64).
+  static void payColonists(TickSheet sheet) {
+    payUpkeep("node_id_nomad_payroll", NomadStrings.get("nomad_flotilla", "report_payroll"),
+        Upkeep.payPerMonth(sheet) * sheet.monthFrac);
   }
 
   private static void payCredits(TickSheet sheet) {

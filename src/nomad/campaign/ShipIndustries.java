@@ -35,13 +35,15 @@ final class ShipIndustries {
   private ShipIndustries() {
   }
 
-  // The Grand Exchange: the colonies in the fleet's system that aren't hostile to the player.
+  // The Grand Exchange: the colonies in the fleet's system that aren't the player's own (Marcus)
+  // or hostile to the player.
   static void trade(FlotillaState s, CampaignFleetAPI fleet) {
     if (s.work(Works.GRAND_EXCHANGE) == null || system(fleet) == null) {
       return;
     }
     for (MarketAPI m : Misc.getMarketsInLocation(system(fleet))) {
-      if (!m.isPlanetConditionMarketOnly() && !m.isHidden()
+      if (!m.isPlanetConditionMarketOnly() && !m.isHidden() && !m.isPlayerOwned()
+          && !m.getFaction().isPlayerFaction()
           && !m.getFaction().isHostileTo(Factions.PLAYER)) {
         s.tradeWorlds++;
         s.tradeSize += m.getSize();

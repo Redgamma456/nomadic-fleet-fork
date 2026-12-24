@@ -109,6 +109,15 @@ public final class Upkeep {
     return Math.max(0f, pops) / popsPerUnit * Math.max(0f, factor);
   }
 
+  // Credits a month for the pops whose upkeep this sheet pays (#64), those at work at their own
+  // rate, times what the upkeep of goods is multiplied by.
+  public static float payPerMonth(TickSheet t) {
+    float pops = pops(t.s, t.residents);
+    float working = Math.min(pops, Math.max(0f, t.working));
+    return ((pops - working) * t.k.payPerColonist + working * t.k.payPerWorker)
+        * t.requirementFactor();
+  }
+
   public static boolean optional(String good) {
     return Commod.DOMESTIC_GOODS.equals(good) || Commod.LUXURY_GOODS.equals(good);
   }

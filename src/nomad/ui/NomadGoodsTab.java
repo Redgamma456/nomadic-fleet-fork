@@ -900,7 +900,7 @@ public final class NomadGoodsTab {
     }
     at += ORDER_ROW_H;
 
-    // The Brokerage's two orders.
+    // The two sell orders, of a Brokerage or a Grand Exchange.
     label(own, x, at, NomadGoodsView.text("gd_label_broker"));
     String noBroker = view.brokerage ? null : NomadGoodsView.text("gd_no_broker");
     String sellWord = NomadGoodsView.text("gd_sell");

@@ -182,6 +182,8 @@ public final class NomadManualTab {
     f.put("upkeep_domestic_bonus", NomadUi.pct(NomadModel.rules().upkeepDomesticBonus));
     f.put("upkeep_luxury_bonus", NomadUi.pct(NomadModel.rules().upkeepLuxuryBonus));
     f.put("upkeep_growth", NomadUi.pct(NomadModel.rules().upkeepGrowthPerYear));
+    f.put("pay_colonist", NomadUi.credits(NomadModel.rules().payPerColonist));
+    f.put("pay_worker", NomadUi.credits(NomadModel.rules().payPerWorker));
     f.put("reserve_days_supplies",
         NomadUi.i(NomadSettings.getFloat("nomad_autotransfer_reserve_days_supplies", 30f)));
     f.put("reserve_ly_fuel",

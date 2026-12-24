@@ -408,6 +408,11 @@ public final class NomadCrewPanel {
       t.addGrid(PAD);
     }
 
+    NomadNeedsTip.payLine(t, view);
+    t.addPara(NomadStrings.get("nomad_flotilla", "pay_note",
+        NomadUi.credits(view.rules.payPerColonist), NomadUi.credits(view.rules.payPerWorker)),
+        NomadUi.gray(), PAD);
+
     if (over > 0) {
       t.addPara(NomadStrings.get("nomad_flotilla", "ui3_over_berths"), OPAD, NomadUi.warn(),
           NomadPanelFigures.heads(over));
