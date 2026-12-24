@@ -144,6 +144,9 @@ public final class Works {
   // core and item add to the part of base price its sales fetch (#63).
   public static final String PARAM_TRADE_CREDITS = "trade_credits";
   public static final String PARAM_SALE_PRICE = "sale_price";
+  // Credits a month on top of what a line makes, the same at every size, point and efficiency:
+  // the Heart of the Fleet's, for the pay of its first colonists (#68).
+  public static final String PARAM_FLAT_CREDITS = "flat_credits";
   public static final String PARAM_EFFICIENCY = "efficiency";
   // A floor on global efficiency for this Work alone: its output and input draw never fall
   // below it, whatever the upkeep tier.

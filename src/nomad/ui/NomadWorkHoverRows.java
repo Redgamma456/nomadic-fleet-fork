@@ -223,7 +223,7 @@ public final class NomadWorkHoverRows {
           WorkDef.PARAM_INDUSTRY, WorkDef.PARAM_STEP_PRICE, WorkDef.PARAM_DAYS,
           WorkDef.PARAM_POINTS, WorkDef.PARAM_MIN_SIZE, WorkDef.PARAM_MAX_SIZE,
           WorkDef.PARAM_FIXED_STAFF, WorkDef.PARAM_FLOTILLA_ONLY, "min_points", "max_points",
-          Points.PARAM_WORTH, Works.PARAM_SALE_PRICE)));
+          Points.PARAM_WORTH, Works.PARAM_SALE_PRICE, Works.PARAM_FLAT_CREDITS)));
 
   public static List<Row> rows(WorkDef def) {
     return rows(def, false);

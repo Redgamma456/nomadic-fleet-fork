@@ -1113,9 +1113,10 @@ public final class NomadWorkCardModel {
         continue;
       }
       String good = made.getKey();
-      // The hover says apart what the Grand Exchange earns from colonies.
+      // The hover says apart what the Grand Exchange earns from colonies, and a fixed income.
       now -= Works.GRAND_EXCHANGE.equals(run.id)
           ? nomad.campaign.econ.model.Brokerage.fromColonies(sheet) : 0f;
+      now -= Works.CREDITS.equals(good) ? run.def.param(Works.PARAM_FLAT_CREDITS, 0f) : 0f;
       // Mined goods: the deposit in points, and what the size makes from it.
       Float tier = tiers == null ? null : tiers.get(good);
       float deposit = tiers == null ? Float.NaN : tier == null ? 0f : tier.floatValue();

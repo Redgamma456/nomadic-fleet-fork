@@ -352,6 +352,7 @@
     "hover_param_salvage_pct": "Salvage bonus",
     "hover_param_surveys": "Monthly surveys",
     "hover_param_dmods": "Monthly d-mod repairs",
+    "hover_flat_credits": "Earns a further %s a month at every size, whatever the global efficiency.",
     "hover_exchange_note": "Earns its own income anywhere, and more for each point of colony size in the system. Your own colonies and hostile ones do not trade.",
     "hover_sales_note": "Sells the commodities set to Sell surplus or Sell from cargo to colonies in the system, wherever they fetch the most. What a colony buys adds to its stock, and its price stays lower for half a year.",
     "hover_brokerage_sells": "Sells to colonies here for %s of the local price after tariff.",

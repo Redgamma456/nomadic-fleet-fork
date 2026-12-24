@@ -184,6 +184,12 @@ public final class NomadWorkHover {
         view.rules.needsTierRelief);
     needsLines(t, view, def);
     pointsLine(t, view, def);
+    float flat = def.size(def.lowestSize()).param(Works.PARAM_FLAT_CREDITS, 0f);
+    if (flat > 0f) {
+      String credits = NomadUi.credits(flat);
+      NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_flat_credits", credits),
+          NomadUi.hl(), credits);
+    }
     if (Works.MINING_RIG.equals(def.id)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_mining_note"), NomadUi.gray(), PAD);
     }

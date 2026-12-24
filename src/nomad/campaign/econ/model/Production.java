@@ -514,7 +514,9 @@ public final class Production {
             t.s.normalOrStory, t.k, t.shared), part);
       }
       for (Map.Entry<String, Float> made : line.makes.entrySet()) {
-        make(t, run, made.getKey(), output(t, run.id, made), part);
+        make(t, run, made.getKey(), output(t, run.id, made)
+            + (Works.CREDITS.equals(made.getKey())
+                ? run.def.param(Works.PARAM_FLAT_CREDITS, 0f) : 0f), part);
       }
     }
     if (!any) {
