@@ -187,7 +187,8 @@ public final class NomadWorkHoverRows {
   public static final Set<String> NAMED_PARAMS = Collections.unmodifiableSet(
       new LinkedHashSet<String>(Arrays.asList("survey_mult", "detected_mult", "sensor_pct",
           "reveal_ly", "cr_recovery_pct", "repair_pct", "ground_raid_pct", "cr", "efficiency",
-          "repair_mult", "pd_range", "pd_damage_pct", "sale_units", "berths", "credits_per_month",
+          "repair_mult", "pd_range", "pd_damage_pct", "sale_units",
+          Works.PARAM_TRADE_CREDITS, "berths", "credits_per_month",
           "growth_per_year", "accessibility", "insure_frac", "recover_mult",
           "gate_credits", Requirement.PARAM_AMENITY,
           Requirement.PARAM_RAISE)));
@@ -213,7 +214,8 @@ public final class NomadWorkHoverRows {
       new LinkedHashSet<String>(Arrays.asList("insure_frac")));
 
   private static final Set<String> CREDIT_PARAMS = Collections.unmodifiableSet(
-      new LinkedHashSet<String>(Arrays.asList("credits_per_month", Works.PARAM_UPKEEP_CREDITS)));
+      new LinkedHashSet<String>(Arrays.asList("credits_per_month", Works.PARAM_UPKEEP_CREDITS,
+          Works.PARAM_TRADE_CREDITS)));
 
   // Params the table's own rules read, which say nothing to the player.
   private static final Set<String> BOOKKEEPING = Collections.unmodifiableSet(
@@ -221,7 +223,7 @@ public final class NomadWorkHoverRows {
           WorkDef.PARAM_INDUSTRY, WorkDef.PARAM_STEP_PRICE, WorkDef.PARAM_DAYS,
           WorkDef.PARAM_POINTS, WorkDef.PARAM_MIN_SIZE, WorkDef.PARAM_MAX_SIZE,
           WorkDef.PARAM_FIXED_STAFF, WorkDef.PARAM_FLOTILLA_ONLY, "min_points", "max_points",
-          Points.PARAM_WORTH)));
+          Points.PARAM_WORTH, Works.PARAM_SALE_PRICE)));
 
   public static List<Row> rows(WorkDef def) {
     return rows(def, false);

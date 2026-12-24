@@ -110,6 +110,23 @@ public final class WorkSize {
     return with(size, space, toStaff, cost, makes, uses, lines, toParams);
   }
 
+  // The Grand Exchange's row with what an alpha core and a dealmaker holosuite do for it (#63).
+  WorkSize trading(boolean alpha, boolean dealmaker) {
+    float more = dealmaker ? Brokerage.DEALMAKER_CREDITS : 1f;
+    List<Line> toLines = new ArrayList<Line>();
+    for (Line l : lines) {
+      toLines.add(new Line(times(l.makes, more), l.uses));
+    }
+    Map<String, Float> toParams = new LinkedHashMap<String, Float>(params);
+    scale(toParams, Works.PARAM_SALE_UNITS, alpha ? Brokerage.ALPHA_UNITS : 1f);
+    scale(toParams, Works.PARAM_TRADE_CREDITS, dealmaker ? Brokerage.DEALMAKER_COLONIES : 1f);
+    toParams.put(Works.PARAM_SALE_PRICE,
+        Float.valueOf(Brokerage.PRICE_STEP * ((alpha ? 1 : 0) + (dealmaker ? 1 : 0))));
+    WorkSize row = with(size, space, staff, cost, times(makes, more), uses, toLines, toParams);
+    row.madePoints.putAll(madePoints);
+    return row;
+  }
+
   private static void scale(Map<String, Float> into, String name, float mult) {
     Float v = into.get(name);
     if (v != null) {

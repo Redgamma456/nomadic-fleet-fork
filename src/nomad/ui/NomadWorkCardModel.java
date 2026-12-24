@@ -437,7 +437,7 @@ public final class NomadWorkCardModel {
 
   public enum Why {
     NONE,
-    NO_DEPOSIT, NO_TRADE, EMPTY_QUEUE, QUEUE_PAUSED, QUEUE_WAITING, INPUT_EMPTY, OUTPUT_FULL, HOLD_FULL,
+    NO_DEPOSIT, EMPTY_QUEUE, QUEUE_PAUSED, QUEUE_WAITING, INPUT_EMPTY, OUTPUT_FULL, HOLD_FULL,
     NO_RESIDENTS_TO_SPARE,
     MARINES_DETACHED, MARINES_AT_TARGET, MARINES_NO_ROOM,
     NO_BERTHS_FOR_RESIDENTS,
@@ -457,8 +457,6 @@ public final class NomadWorkCardModel {
     switch (reason) {
       case NO_DEPOSIT:
         return Why.NO_DEPOSIT;
-      case NO_TRADE:
-        return Why.NO_TRADE;
       case EMPTY_QUEUE:
         return queuePaused ? Why.QUEUE_PAUSED : Why.EMPTY_QUEUE;
       case QUEUE_WAITING:
@@ -737,8 +735,6 @@ public final class NomadWorkCardModel {
     switch (why) {
       case NO_DEPOSIT:
         return flotillaStrings.get("screen_reason_no_deposit");
-      case NO_TRADE:
-        return flotillaStrings.get("screen_reason_no_trade");
       case EMPTY_QUEUE:
         return flotillaStrings.get("screen_reason_empty_queue");
       case QUEUE_PAUSED:
@@ -1117,6 +1113,9 @@ public final class NomadWorkCardModel {
         continue;
       }
       String good = made.getKey();
+      // The hover says apart what the Grand Exchange earns from colonies.
+      now -= Works.GRAND_EXCHANGE.equals(run.id)
+          ? nomad.campaign.econ.model.Brokerage.fromColonies(sheet) : 0f;
       // Mined goods: the deposit in points, and what the size makes from it.
       Float tier = tiers == null ? null : tiers.get(good);
       float deposit = tiers == null ? Float.NaN : tier == null ? 0f : tier.floatValue();

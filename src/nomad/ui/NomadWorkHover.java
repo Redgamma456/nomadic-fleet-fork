@@ -15,6 +15,7 @@ import com.fs.starfarer.api.util.Misc;
 
 import nomad.NomadStrings;
 import nomad.campaign.econ.Commod;
+import nomad.campaign.econ.model.Brokerage;
 import nomad.campaign.econ.model.Capacity;
 import nomad.campaign.econ.model.GlueRules;
 import nomad.campaign.econ.model.Growth;
@@ -192,13 +193,7 @@ public final class NomadWorkHover {
       NomadMining.addSystem(t, view.state.deposits, OPAD);
     }
     if (Works.GRAND_EXCHANGE.equals(def.id)) {
-      t.addPara(NomadStrings.get("nomad_flotilla", "hover_exchange_note"), NomadUi.gray(), PAD);
-      if (view.work(def.id) != null) {
-        String worlds = Integer.toString(view.state.tradeWorlds);
-        String size = NomadUi.i(view.state.tradeSize);
-        NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_exchange_now", worlds,
-            size), NomadUi.hl(), worlds, size);
-      }
+      exchangeLines(t, view, def);
     }
     if (Works.RESEARCH_LAB.equals(def.id)) {
       t.addPara(NomadStrings.get("nomad_flotilla", "hover_lab_note"), NomadUi.gray(), PAD);
@@ -207,6 +202,31 @@ public final class NomadWorkHover {
       brokerageLines(t, view, def, view.work(workId));
     }
     prereqLines(t, view, def.id);
+  }
+
+  // What the Grand Exchange does besides its own income (#63), and in the system it is in now.
+  private static void exchangeLines(TooltipMakerAPI t, NomadFlotillaView view, WorkDef def) {
+    t.addPara(NomadStrings.get("nomad_flotilla", "hover_exchange_note"), NomadUi.gray(), PAD);
+    if (view.work(def.id) == null || view.sheet == null) {
+      return;
+    }
+    if (view.state.tradeWorlds == 0) {
+      t.addPara(NomadStrings.get("nomad_flotilla", "hover_exchange_none"), NomadUi.gray(), PAD);
+      return;
+    }
+    String worlds = Integer.toString(view.state.tradeWorlds);
+    String size = NomadUi.i(view.state.tradeSize);
+    String credits = NomadUi.credits(Brokerage.fromColonies(view.sheet));
+    NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_exchange_now", worlds,
+        size, credits), NomadUi.hl(), worlds, size, credits);
+    float units = Brokerage.units(view.sheet, def.id);
+    if (units > 0f) {
+      String n = NomadWorkHoverRows.amount(units);
+      String price = NomadUi.pct(view.shared.creditsSalePriceFrac
+          + view.sheet.run(def.id).def.param(Works.PARAM_SALE_PRICE, 0f));
+      NomadWorkActions.para(t, NomadStrings.get("nomad_flotilla", "hover_exchange_sells", n,
+          price), NomadUi.hl(), n, price);
+    }
   }
 
   // What a built Research Lab is at work on, and what it costs now (#60).
@@ -946,6 +966,8 @@ public final class NomadWorkHover {
         return NomadStrings.get("nomad_flotilla", "hover_param_pd_damage_pct");
       case "sale_units":
         return NomadStrings.get("nomad_flotilla", "hover_param_sale_units");
+      case Works.PARAM_TRADE_CREDITS:
+        return NomadStrings.get("nomad_flotilla", "hover_param_trade_credits");
       case "berths":
         return NomadStrings.get("nomad_flotilla", "hover_param_berths");
       case "credits_per_month":

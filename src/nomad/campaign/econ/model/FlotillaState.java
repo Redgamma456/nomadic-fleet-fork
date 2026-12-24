@@ -37,8 +37,10 @@ public final class FlotillaState {
   public Map<String, Float> arriving = new LinkedHashMap<String, Float>();
   // On the Flotilla: the working stock of every ship that draws from the stockpile.
   public Map<String, Float> shipsNeed = new LinkedHashMap<String, Float>();
-  // On the Flotilla: Brokerage units a month the ships' running Brokerages pool with it.
+  // On the Flotilla: units a month the ships' Brokerages and Grand Exchanges sell for it, and
+  // those units times what their seller adds to the usual price (#63).
   public float lentSaleUnits;
+  public float lentSaleOverPrice;
   // On a lending ship: its Housing the Flotilla's pops live in. Not free for the ship: no
   // growth into it (#21). Not saved.
   public float housedOut;
@@ -187,6 +189,7 @@ public final class FlotillaState {
     c.arriving.putAll(arriving);
     c.shipsNeed.putAll(shipsNeed);
     c.lentSaleUnits = lentSaleUnits;
+    c.lentSaleOverPrice = lentSaleOverPrice;
     c.housedOut = housedOut;
     c.normalOrStory = normalOrStory;
     c.storyDifficulty = storyDifficulty;

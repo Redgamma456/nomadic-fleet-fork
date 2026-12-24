@@ -301,6 +301,7 @@ public final class NomadColonies {
     // a month their running Brokerages and Grand Exchanges sell for the Flotilla.
     public final Map<String, Float> need = new LinkedHashMap<String, Float>();
     public float saleUnits;
+    public float saleOverPrice;
   }
 
   // Read from each ship's preview, before the Flotilla's tick; the ship's own Works and pops
@@ -334,6 +335,7 @@ public final class NomadColonies {
         }
       }
       out.saleUnits += Brokerage.ownUnits(t);
+      out.saleOverPrice += Brokerage.ownOverPrice(t);
     }
     return out;
   }

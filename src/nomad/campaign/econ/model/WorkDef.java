@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import nomad.campaign.econ.Work;
+
 public final class WorkDef {
 
   public static final String CAT_ECONOMY = "Economy";
@@ -149,9 +151,14 @@ public final class WorkDef {
     String key = size + "|" + improved + "|" + core + "|" + item;
     WorkSize row = grown.get(key);
     if (row == null) {
-      row = grow(size, (improved ? 1 : 0) + (Cores.makesMore(core) ? 1 : 0),
+      // An alpha core and an item add no points to the Grand Exchange (#63).
+      boolean exchange = Works.GRAND_EXCHANGE.equals(id);
+      row = grow(size, (improved ? 1 : 0) + (!exchange && Cores.makesMore(core) ? 1 : 0),
           Cores.usesLess(core) ? 1 : 0, Cores.fewerWorkers(core) ? CORE_STAFF : 1f,
-          Cores.upkeep(core), item);
+          Cores.upkeep(core), exchange ? null : item);
+      if (exchange) {
+        row = row.trading(Cores.makesMore(core), Work.DEALMAKER_HOLOSUITE.equals(item));
+      }
       grown.put(key, row);
     }
     return row;

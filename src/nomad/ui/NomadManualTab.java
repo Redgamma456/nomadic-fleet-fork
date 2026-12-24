@@ -167,6 +167,7 @@ public final class NomadManualTab {
     Map<String, String> f = new HashMap<String, String>();
     f.put("dedication_default", (int) nomad.campaign.NomadDedication.defaults()[0] + "%");
     f.put("credits_price", NomadUi.pct(k.creditsSalePriceFrac));
+    f.put("exchange_price_step", NomadUi.pct(Brokerage.PRICE_STEP));
     f.put("support_limit_base", NomadUi.i(NomadModel.rules().supportLimitBase));
     f.put("support_limit_first",
         NomadPanelFigures.heads(NomadModel.rules().supportLimitFirstAt));

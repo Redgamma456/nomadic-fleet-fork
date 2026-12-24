@@ -15,6 +15,7 @@ import com.fs.starfarer.api.ui.CutStyle;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 
 import nomad.NomadStrings;
+import nomad.campaign.econ.model.Brokerage;
 import nomad.campaign.econ.model.Cores;
 import nomad.campaign.econ.model.Points;
 import nomad.campaign.econ.model.WorkDef;
@@ -304,6 +305,10 @@ final class NomadWorkFit {
           : Cores.fewerWorkers(core) ? text("fit_beta_lab", less, staff)
           : text("fit_gamma_lab", less);
     }
+    if (Works.GRAND_EXCHANGE.equals(workId) && Cores.makesMore(core)) {
+      return text("fit_alpha_exchange", NomadUi.pct(Brokerage.PRICE_STEP),
+          NomadUi.pct(1f - WorkDef.CORE_STAFF));
+    }
     boolean uses = Cores.fits(Cores.ALL.get(Cores.ALL.size() - 1), def);
     boolean makes = Cores.makesMore(core) && def.isPoints() && def.isProduction();
     String share = NomadUi.pct(1f - WorkDef.CORE_STAFF);
@@ -322,6 +327,10 @@ final class NomadWorkFit {
   private static String itemText(NomadFlotillaView view, String workId, String item) {
     if (Works.RESEARCH_LAB.equals(workId)) {
       return text("fit_item_lab");
+    }
+    if (Works.GRAND_EXCHANGE.equals(workId)) {
+      return text("fit_item_exchange", NomadUi.pct(Brokerage.DEALMAKER_CREDITS - 1f),
+          NomadUi.pct(Brokerage.PRICE_STEP));
     }
     Points p = view.catalog.growth().points;
     StringBuilder sb = new StringBuilder();
@@ -356,6 +365,11 @@ final class NomadWorkFit {
       if (line != null && !line.equals(WorkInfo.ownLine(now.id, a))) {
         out.add(text("fit_after", line));
       }
+    }
+    float sold = a.param(Works.PARAM_SALE_UNITS, 0f);
+    float sells = b.param(Works.PARAM_SALE_UNITS, 0f);
+    if (Math.round(sold) != Math.round(sells)) {
+      out.add(text("fit_sells", NomadUi.i(sold), NomadUi.i(sells)));
     }
     if (Math.round(a.staff) != Math.round(b.staff)) {
       out.add(text("fit_staff", NomadUi.i(a.staff), NomadUi.i(b.staff)));

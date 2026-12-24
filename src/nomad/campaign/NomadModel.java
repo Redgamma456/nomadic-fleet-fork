@@ -141,6 +141,7 @@ public final class NomadModel {
       s.lentBerths = lent.berths;
       s.shipsNeed.putAll(lent.need);
       s.lentSaleUnits = lent.saleUnits;
+      s.lentSaleOverPrice = lent.saleOverPrice;
     }
     s.foundingSpace = nomad.campaign.econ.model.Capacity.foundingSpace(NomadEcon.constants());
     if (s.detached) {

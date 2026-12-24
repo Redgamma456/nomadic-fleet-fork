@@ -344,9 +344,6 @@ public final class Production {
   // given, it notes the reason and the good behind it.
   private static WorkStatus.Reason blocked(TickSheet t, String workId, WorkSize.Line line,
       float share, TickSheet.LineRun into) {
-    if (Works.GRAND_EXCHANGE.equals(workId) && t.s.tradeSize <= 0f) {
-      return stop(into, WorkStatus.Reason.NO_TRADE, null);
-    }
     for (Map.Entry<String, Float> made : line.makes.entrySet()) {
       float perMonth = output(t, workId, made);
       if (Works.MARINES.equals(made.getKey())) {
@@ -474,10 +471,9 @@ public final class Production {
   }
 
   private static float output(TickSheet t, String workId, Map.Entry<String, Float> made) {
-    float row = made.getValue().floatValue()
-        * (Works.GRAND_EXCHANGE.equals(workId) ? t.s.tradeSize : 1f);
-    return output(workId, made.getKey(), row, efficiency(t, workId),
-        t.s.items, t.s.normalOrStory, t.k, t.shared);
+    return output(workId, made.getKey(), made.getValue().floatValue(), efficiency(t, workId),
+        t.s.items, t.s.normalOrStory, t.k, t.shared)
+        + (Works.GRAND_EXCHANGE.equals(workId) ? Brokerage.fromColonies(t) : 0f);
   }
 
   private static boolean brokerageRuns(TickSheet t) {

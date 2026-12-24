@@ -13,8 +13,29 @@ public final class Brokerage {
   private Brokerage() {
   }
 
-  public static float salePrice(String good, EconConstants shared) {
-    return shared.price(good) * shared.creditsSalePriceFrac;
+  // The Grand Exchange (#63, Marcus): an alpha core sells this many times as much, a dealmaker
+  // holosuite makes its own credits and those from colonies this many times as much, and each of
+  // the two adds this much of base price to its sales.
+  public static final float ALPHA_UNITS = 2f;
+  public static final float DEALMAKER_CREDITS = 1.25f;
+  public static final float DEALMAKER_COLONIES = 2f;
+  public static final float PRICE_STEP = 0.2f;
+
+  private static final String[] SELLERS = { Works.BROKERAGE, Works.GRAND_EXCHANGE };
+
+  // The part of base price the Flotilla's sales fetch: the usual one, and what the Grand
+  // Exchanges add to theirs, averaged over all the units that may be sold.
+  public static float priceFrac(TickSheet t) {
+    float units = unitsPerMonth(t);
+    float over = ownOverPrice(t) + (t.s.detached ? 0f : Math.max(0f, t.s.lentSaleOverPrice));
+    return t.shared.creditsSalePriceFrac + (units > 0f ? over / units : 0f);
+  }
+
+  // What a running Grand Exchange earns from the colonies in the system, whatever its size.
+  public static float fromColonies(TickSheet t) {
+    TickSheet.WorkRun run = t.run(Works.GRAND_EXCHANGE);
+    return run == null || run.def == null || run.status != WorkStatus.RUNNING ? 0f
+        : run.def.param(Works.PARAM_TRADE_CREDITS, 0f) * Math.max(0f, t.s.tradeSize);
   }
 
   public static float unitsPerMonth(WorkSize def, float efficiency) {
@@ -53,13 +74,30 @@ public final class Brokerage {
   }
 
   // Units a month this sheet's own Works may sell: its Brokerage and its Grand Exchange (#63),
-  // each while it runs. The exchange runs only where there is a colony to trade with.
+  // each while it runs. The exchange sells only where there is a colony to trade with.
   public static float ownUnits(TickSheet t) {
     float units = 0f;
-    for (String id : new String[] { Works.BROKERAGE, Works.GRAND_EXCHANGE }) {
-      units += runs(t, id) ? unitsPerMonth(t.run(id).def, t.efficiency) : 0f;
+    for (String id : SELLERS) {
+      units += units(t, id);
     }
     return units;
+  }
+
+  // Those units, each times what its seller adds to the usual price.
+  public static float ownOverPrice(TickSheet t) {
+    float over = 0f;
+    for (String id : SELLERS) {
+      float units = units(t, id);
+      over += units > 0f ? units * t.run(id).def.param(Works.PARAM_SALE_PRICE, 0f) : 0f;
+    }
+    return over;
+  }
+
+  public static float units(TickSheet t, String workId) {
+    if (!runs(t, workId) || Works.GRAND_EXCHANGE.equals(workId) && !(t.s.tradeSize > 0f)) {
+      return 0f;
+    }
+    return unitsPerMonth(t.run(workId).def, t.efficiency);
   }
 
   // Units a month the Flotilla's sell steps may sell: its own, plus those the ships pool with it.
@@ -99,12 +137,13 @@ public final class Brokerage {
     if (capacity <= 0f) {
       return 0f;
     }
+    float frac = priceFrac(t);
     for (String good : byPrice(t.shared)) {
       if (capacity <= 0f) {
         break;
       }
       TickSheet.Store store = t.stores.get(good);
-      float price = salePrice(good, t.shared);
+      float price = t.shared.price(good) * frac;
       if (store == null || price <= 0f || !StoreFlags.has(t.s.flags(good), StoreFlags.SELL)) {
         continue;
       }
@@ -124,11 +163,12 @@ public final class Brokerage {
     if (capacity <= 0f) {
       return;
     }
+    float frac = priceFrac(t);
     for (String good : byPrice(t.shared)) {
       if (capacity <= 0f) {
         break;
       }
-      float price = salePrice(good, t.shared);
+      float price = t.shared.price(good) * frac;
       if (price <= 0f || !StoreFlags.has(t.s.flags(good), StoreFlags.SELL_CARGO)) {
         continue;
       }
@@ -155,7 +195,7 @@ public final class Brokerage {
     Collections.sort(goods, new Comparator<String>() {
       @Override
       public int compare(String a, String b) {
-        return Float.compare(salePrice(b, shared), salePrice(a, shared));
+        return Float.compare(shared.price(b), shared.price(a));
       }
     });
     return goods;

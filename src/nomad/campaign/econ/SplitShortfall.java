@@ -115,6 +115,7 @@ public final class SplitShortfall {
     s.lentBerths = 0f;
     s.shipsNeed.clear();
     s.lentSaleUnits = 0f;
+    s.lentSaleOverPrice = 0f;
     s.arriving.clear();
     s.site = siteAfter == null ? Mining.Site.NONE : siteAfter;
     s.cargoSpare.clear();
