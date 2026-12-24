@@ -16,7 +16,7 @@ import nomad.campaign.econ.Work;
 //    from fullPops, in a straight line between. Food made has a line of its own, with nothing off
 //    from foodPops. The pops are those of the ship, or of the Flotilla.
 //  - Outside a centralised industry a point is worth `workShare` of that, food made excepted.
-//  - A row's own `worth` is the part of all that its points have: the Heart of the Fleet's 0.67.
+//  - A row's own `worth` is the part of all that its points have: the Heart of the Fleet's 0.5.
 //  - A colony item gives its own points to the Work it is put in, or `fleetItem` to every line
 //    that makes the good when the whole fleet uses it.
 public final class Points {
