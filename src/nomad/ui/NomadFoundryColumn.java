@@ -661,6 +661,12 @@ public final class NomadFoundryColumn {
       tipRow(t, times(k.foundryMult), NomadUi.hl(), null, word("fo_tip_foundry_mult"),
           NomadUi.text());
     }
+    int others = Math.round(line.pointsPerMonth - Foundry.pointsPerMonth(line.row,
+        line.efficiency, line.items, line.normalOrStory, k, line.k));
+    if (others > 0) {
+      tipRow(t, "+" + Misc.getWithDGS(others), NomadUi.hl(), null, word("fo_tip_others"),
+          NomadUi.text());
+    }
   }
 
   private static String times(float v) {

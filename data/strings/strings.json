@@ -847,6 +847,7 @@
     "fo_tip_survival": "Survival Mode",
     "fo_tip_production_mult": "Production Rate",
     "fo_tip_foundry_mult": "Autoforge Speed",
+    "fo_tip_others": "Other Foundries and Drydocks",
     "fo_tip_no_nanoforge": "No nanoforge",
     "fo_tip_installed": "%s, installed"
   },

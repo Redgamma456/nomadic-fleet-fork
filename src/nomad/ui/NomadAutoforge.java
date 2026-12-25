@@ -144,14 +144,13 @@ public final class NomadAutoforge {
     return Math.round(k.autoforgeDmodBase);
   }
 
-  // Used by the whole fleet, or in the Foundry or a Drydock (#54).
+  // Used by the whole fleet, or in a Foundry or a Drydock (#54).
   static boolean hasNanoforge(NomadFleetData data, String id) {
     WorkState foundry = data.getWorkState(Works.FOUNDRY);
     boolean has = data.getInstalledItems().contains(id)
         || foundry != null && id.equals(foundry.item);
-    for (NomadColony c : data.getColonies().values()) {
-      WorkState drydock = c.work(Works.DRYDOCK);
-      has |= drydock != null && id.equals(drydock.item);
+    for (WorkState w : shipForges(data)) {
+      has |= id.equals(w.item);
     }
     return has;
   }
@@ -268,31 +267,54 @@ public final class NomadAutoforge {
     if (held != null && key.equals(cachedKey)) {
       return held;
     }
-    Line built = withDrydocks(data, line(data, NomadModel.preview(data, null)));
+    Line built = withShips(data, line(data, NomadModel.preview(data, null)));
     cachedLine = built;
     cachedKey = key;
     return built;
   }
 
-  // A Drydock on a ship (#53) works the same queue. The line shown is the Flotilla's Foundry's,
-  // or a Drydock's when only that one works; the points of all that work add up.
-  private static Line withDrydocks(NomadFleetData data, Line own) {
+  // A Foundry (#72) or a Drydock (#53) on a ship works the same queue. The line shown is the
+  // Flotilla's Foundry's, or a ship's when only that one works; the points of all that work add
+  // up.
+  private static Line withShips(NomadFleetData data, Line own) {
     Line out = own;
     for (NomadColony c : data.getColonies().values()) {
-      FleetMemberAPI m = c.work(Works.DRYDOCK) == null ? null
+      List<WorkState> forges = forges(c);
+      FleetMemberAPI m = forges.isEmpty() ? null
           : NomadColonies.member(NomadColonies.playerFleet(), c.getMemberId());
       if (m == null) {
         continue;
       }
-      Line dock = line(NomadColonies.preview(c, m), Works.DRYDOCK);
-      boolean swap = out.foundry == null
-          || out.status != WorkStatus.RUNNING && dock.status == WorkStatus.RUNNING;
-      Line main = swap ? dock : out;
-      Line other = swap ? out : dock;
-      out = other.status == WorkStatus.RUNNING ? new Line(main.foundry, main.row, main.status,
-          main.reason, main.efficiency, main.noFlagship,
-          main.pointsPerMonth + other.pointsPerMonth, main.items, main.normalOrStory, main.k,
-          main.benchOn, main.residentsShort) : main;
+      TickSheet sheet = NomadColonies.preview(c, m);
+      for (WorkState w : forges) {
+        Line its = line(sheet, w.id);
+        boolean swap = out.foundry == null
+            || out.status != WorkStatus.RUNNING && its.status == WorkStatus.RUNNING;
+        Line main = swap ? its : out;
+        Line other = swap ? out : its;
+        out = other.status == WorkStatus.RUNNING ? new Line(main.foundry, main.row, main.status,
+            main.reason, main.efficiency, main.noFlagship,
+            main.pointsPerMonth + other.pointsPerMonth, main.items, main.normalOrStory, main.k,
+            main.benchOn, main.residentsShort) : main;
+      }
+    }
+    return out;
+  }
+
+  private static List<WorkState> forges(NomadColony c) {
+    List<WorkState> out = new ArrayList<WorkState>();
+    for (WorkState w : c.getWorks()) {
+      if (Works.forges(w.id)) {
+        out.add(w);
+      }
+    }
+    return out;
+  }
+
+  private static List<WorkState> shipForges(NomadFleetData data) {
+    List<WorkState> out = new ArrayList<WorkState>();
+    for (NomadColony c : data.getColonies().values()) {
+      out.addAll(forges(c));
     }
     return out;
   }
@@ -328,8 +350,8 @@ public final class NomadAutoforge {
     sb.append(';').append(data.getInstalledItems());
     List<WorkState> forges = new ArrayList<WorkState>();
     forges.add(data.getWorkState(Works.FOUNDRY));
+    forges.addAll(shipForges(data));
     for (NomadColony c : data.getColonies().values()) {
-      forges.add(c.work(Works.DRYDOCK));
       sb.append(';').append(c.getPops());
     }
     for (WorkState f : forges) {

@@ -248,9 +248,12 @@ public final class NomadModel {
   }
 
   static void foundryWants(NomadFleetData data, FlotillaState s) {
-    WorkState foundry = s.work(s.ship ? Works.DRYDOCK : Works.FOUNDRY);
-    if (foundry == null || !foundry.isBuilt() || data.getAutoforgeQueue().isEmpty()
-        || NomadAutoforge.isPaused()) {
+    // A Foundry or a Drydock, on the Flotilla or on a ship (#72).
+    boolean forges = false;
+    for (WorkState w : s.works) {
+      forges |= Works.forges(w.id) && w.isBuilt();
+    }
+    if (!forges || data.getAutoforgeQueue().isEmpty() || NomadAutoforge.isPaused()) {
       return;
     }
     final List<String> q = data.getAutoforgeQueue();
